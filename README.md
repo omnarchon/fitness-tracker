@@ -51,6 +51,7 @@ Progress > **Photos** keeps a weekly photo log. A card on Today asks for a start
 - **Compare** shows two photos of the same pose side by side, first and latest by default, with the weeks apart and the weight change. Pick any other pair from the two lists.
 - **Weeks** lists every photo under its week, newest first. Tap one to see it large, add a note, save or share it, or delete it.
 - **Weekly summary:** under Progress > Habits the summary has a Progress photo row for every week, and on the current week a reminder with an Add photo button when one is due. The shared summary text includes the photo count. Switching photos off in Settings hides both.
+- **Photo streak badges:** a week counts when it has at least one photo. Photos in 2, 4 and 8 weeks in a row unlock the **2-, 4- and 8-week photo streak** milestones. The Photos tab shows your current run, and if this week has no photo yet the run from last week stays alive until the week ends.
 - **Goal photo badge:** once your weight reaches your goal, Today asks for a goal photo. Any photo logged on or after the day you reached it unlocks the **Goal photo** milestone under Progress > Habits.
 - **Privacy:** pictures are shrunk on the phone and kept in the browser's own database (IndexedDB). They are never uploaded. Erase all data removes them.
 - **Backup:** the Excel workbook has a Photo Log sheet that lists date, pose, weight and note, but it cannot hold the pictures, so import does not bring them back. Use Save or share on a photo to keep a copy.

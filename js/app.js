@@ -755,7 +755,7 @@
     if ((!st.due && !goal) || ui.date !== today()) return "";
     if (goal) return '<section class="card checkin photo-nudge goal-photo"><div class="meal-h"><h2>Goal photo</h2><span class="pill ok">Goal reached</span></div><p class="muted">You reached your goal weight on ' + esc(shortDate(gp.date)) + '. Take a photo to unlock the Goal photo badge and see how far you have come.</p><div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button><button class="btn sm ghost" data-act="photoLater">Tomorrow</button></div></section>';
     return '<section class="card checkin photo-nudge"><div class="meal-h"><h2>' + (st.first ? "Starting photo" : "Weekly photo") + '</h2><span class="pill ok">Week ' + st.week + "</span></div><p class=\"muted\">" +
-      (st.first ? "Take a starting photo so you can see the change later. Same spot, same light and same pose each week works best." : "It has been " + st.days + " days since your last photo. Take this week's one so the progress shows.") +
+      (st.first ? "Take a starting photo so you can see the change later. Same spot, same light and same pose each week works best." : "It has been " + st.days + " days since your last photo. Take this week's one so the progress shows." + (Calc.photoStreak(S, today()).current ? " Keep your " + Calc.photoStreak(S, today()).current + "-week photo streak going." : "")) +
       '</p><div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button><button class="btn sm ghost" data-act="photoLater">Tomorrow</button></div></section>';
   }
 
@@ -766,7 +766,10 @@
       : st.first ? "No photos yet. Take a starting photo, then one a week. Same spot, same light and same pose makes the change easy to see."
       : st.days >= 7 ? "It has been " + st.days + " days since your last photo. Time for this week's."
       : "Last photo: " + esc(dayLabel(st.last)) + ". The next one is due around " + esc(shortDate(Calc.addDays(st.last, 7))) + ".";
-    let h = '<section class="card ph-hero"><div class="meal-h"><h2>Weekly photo</h2><span class="pill ' + (st.due ? "warn" : "ok") + '">Week ' + st.week + "</span></div><p class=\"muted\">" + msg + '</p><div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button></div><p class="hint">Photos stay on this phone. They are not part of the Excel backup.</p></section>';
+    const ps = Calc.photoStreak(S, t), nextTier = Calc.PHOTO_STREAK_TIERS.find((x) => x > ps.best);
+    const streakStrip = ps.current ? '<div class="wstreak"><span class="flame">' + ico("flame") + "</span><span><b>" + ps.current + "-week photo streak</b><small>" + (ps.atRisk ? "Take this week's photo to keep it going." : "Best so far: " + ps.best + (ps.best === 1 ? " week" : " weeks")) + (nextTier ? " · next badge at " + nextTier + " weeks" : "") + "</small></span></div>"
+      : ps.best ? '<div class="wstreak off"><span class="flame">' + ico("flame") + "</span><span><b>No photo streak right now</b><small>Best so far: " + ps.best + (ps.best === 1 ? " week" : " weeks") + ". A photo this week starts a new one.</small></span></div>" : "";
+    let h = '<section class="card ph-hero"><div class="meal-h"><h2>Weekly photo</h2><span class="pill ' + (st.due ? "warn" : "ok") + '">Week ' + st.week + "</span></div><p class=\"muted\">" + msg + "</p>" + streakStrip + '<div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button></div><p class="hint">Photos stay on this phone. They are not part of the Excel backup.</p></section>';
     if (!S.photos.length) return h;
     // compare two photos of the same pose
     const have = Calc.PHOTO_POSES.filter((p) => S.photos.some((x) => x.pose === p[0])), pose = have.some((p) => p[0] === ui.phPose) ? ui.phPose : have.slice().sort((a, b) => S.photos.filter((x) => x.pose === b[0]).length - S.photos.filter((x) => x.pose === a[0]).length)[0][0];
@@ -808,13 +811,13 @@
     const id = Store.uid();
     try { await FT.Photos.save(id, file); } catch (e) { if (go) go.disabled = false; const m = e && e.message ? e.message : "Could not save the photo."; if (msg) msg.textContent = m; toast(m); return; }
     const kg = S.weights[date] != null ? S.weights[date] : Calc.latestWeightKg(S, date);
-    const gpBefore = Calc.goalPhotoStatus(S, today()).done;
+    const photoBadges = () => Calc.milestones(S, today()).filter((m) => m.done && (m.id === "goalphoto" || m.id.indexOf("pstreak") === 0)), had = new Set(photoBadges().map((m) => m.id));
     S.photos.push({ id, date, pose, kg: Math.round(kg * 10) / 10, note }); S.photoSkip = null; commit();
-    const unlocked = !gpBefore && Calc.goalPhotoStatus(S, today()).done;
+    const unlocked = photoBadges().filter((m) => !had.has(m.id));
     ui.ps = "photos"; ui.phPose = pose; try { localStorage.setItem("ft.ps", ui.ps); } catch (e) { /* ignore */ }
     if (ui.tab !== "progress") { ui.enter = true; ui.dir = ui.tab === "settings" ? -1 : 1; ui.tab = "progress"; }
     window.scrollTo(0, 0); closeSheet(); render();
-    if (unlocked) { burst(); toast("Goal photo badge unlocked!"); } else toast("Photo saved · Week " + Calc.photoWeekNo(S.profile.startDate, date));
+    if (unlocked.length) { burst(); toast(unlocked.map((m) => m.title).join(" and ") + (unlocked.length === 1 ? " badge" : " badges") + " unlocked!"); } else toast("Photo saved · Week " + Calc.photoWeekNo(S.profile.startDate, date));
   }
   function photoViewSheet(p) {
     ui.sheet = { photoView: p.id };

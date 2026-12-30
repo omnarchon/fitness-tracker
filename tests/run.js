@@ -315,6 +315,20 @@ test("weekly digest: numbers, comparison with the week before, streak, new badge
   assert.equal(w.best.key, "log", "meal logging is the strongest area"); assert.equal(w.focus.key, "protein", "protein and water are both at zero; the first of them is the focus"); assert.equal(w.cur.workoutDays, 3); 
   const first = Calc.weeklyDigest(d, Calc.addDays(T0, 3)); assert.equal(first.days, 4, "a week that starts before the journey is shorter"); assert.equal(first.prev, null);
 });
+test("photo streak: consecutive journey weeks with a photo, a quiet current week keeps last week's run, a missed week resets it", () => {
+  const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n); // week 1 = days 0-6, week 2 = days 7-13 ...
+  assert.deepEqual(Calc.photoStreak(Store.emptyData(), day(3)), { current: 0, best: 0, thisWeek: false, atRisk: false, weeks: 0 });
+  d.photos = [1, 8, 9, 16, 17, 18, 24].map((n, i) => ({ id: "p" + i, date: day(n), pose: "front" }));
+  let s = Calc.photoStreak(d, day(26)); assert.deepEqual(s, { current: 4, best: 4, thisWeek: true, atRisk: false, weeks: 4 });
+  s = Calc.photoStreak(d, day(30)); assert.equal(s.current, 4, "week 5 has no photo yet, last week's run still counts"); assert(s.atRisk && !s.thisWeek);
+  s = Calc.photoStreak(d, day(37)); assert.equal(s.current, 0, "week 6 had none, so the run is over"); assert.equal(s.best, 4); assert.equal(s.atRisk, false);
+  d.photos.push({ id: "x", date: day(37), pose: "side" }); s = Calc.photoStreak(d, day(37)); assert.equal(s.current, 1, "a new run starts"); assert.equal(s.best, 4);
+  d.photos = [{ id: "a", date: day(0), pose: "front" }, { id: "b", date: day(14), pose: "front" }]; assert.equal(Calc.photoStreak(d, day(14)).best, 1, "a gap week breaks the run");
+  d.photos = [{ id: "a", date: day(3), pose: "front" }, { id: "b", date: day(10), pose: "front" }, { id: "c", date: day(19), pose: "front" }];
+  const m = (t) => Calc.milestones(Object.assign({}, d, { plan: { kcal: 1900, protein: 100, carbs: 200, fat: 60 } }), t).filter((x) => x.id.indexOf("pstreak") === 0);
+  assert.deepEqual(m(day(20)).map((x) => [x.id, x.done]), [["pstreak2", true], ["pstreak4", false], ["pstreak8", false]]); assert.equal(m(day(20))[1].value, 3);
+  assert.deepEqual(m(day(12)).map((x) => x.done), [true, false, false], "weeks 1 and 2 by then"); assert.deepEqual(m(day(5)).map((x) => x.done), [false, false, false], "only week 1 so far");
+});
 test("weekly digest: counts the week's photos and says whether one is needed", () => {
   const { d } = journeyData(80, 81, ["brisk"], 45), day = (n) => Calc.addDays(T0, n);
   for (let i = 0; i <= 13; i++) logDay(d, day(i), 1, 0);
