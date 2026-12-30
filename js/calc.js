@@ -158,6 +158,20 @@
     ];
   }
 
+  // ---- safety checks ----
+  const bmi = (kg, cm) => kg / Math.pow(cm / 100, 2);
+  const minGoalKg = (cm) => Math.ceil(18.5 * Math.pow(cm / 100, 2) * 10) / 10; // lowest weight with a healthy BMI
+  /* Problems that stop a plan from being built. fmt formats a kg value for display. */
+  function goalProblems(p, fmt) {
+    const errs = [], min = minGoalKg(p.heightCm), losing = p.goalKg < p.weightKg - 0.05;
+    if (losing && p.goalKg < min) errs.push("A goal of " + fmt(p.goalKg) + " would give a BMI of " + bmi(p.goalKg, p.heightCm).toFixed(1) + ", which is underweight (below 18.5). For your height, choose a goal of at least " + fmt(min) + ".");
+    if (losing && p.age < 18) errs.push("For anyone under 18 this app only builds maintenance or weight-gain plans. Please talk to a doctor or dietitian about weight loss.");
+    return errs;
+  }
+
+  // ---- calendar day change: keep viewing "today" when midnight passes ----
+  function rolloverDate(viewing, lastToday, now) { return viewing === lastToday ? now : viewing; }
+
   // ---- totals ----
   function sumFoods(list) {
     const t = { kcal: 0, p: 0, c: 0, f: 0 };
@@ -212,7 +226,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);

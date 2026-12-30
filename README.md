@@ -34,3 +34,7 @@ Change the files, then bump `CACHE` in `sw.js` (for example `fitness-tracker-v2`
 - `js/calc.js` calorie and macro plan, burn-off maths.
 - `js/store.js`, `js/xlsx.js` storage and Excel export/import.
 - `js/charts.js`, `js/app.js`, `styles.css` the screens.
+
+## Tests
+
+`node tests/run.js` (Node 18+, no install). Covers the plan maths, safety checks, workouts, drinks, and the Excel export/import round trip.

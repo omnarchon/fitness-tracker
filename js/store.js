@@ -71,14 +71,14 @@
     let first = pr.startDate || today;
     let last = today;
     dates.forEach((d) => { if (d < first) first = d; if (d > last) last = d; });
-    const summary = [["Date", "Calories eaten", "Calorie target", "Exercise burn (kcal)", "Calories left", "Protein (g)", "Carbs (g)", "Fat (g)", "Exercise (min)", "Steps", "Weight (kg)", "Water (ml)", "Other drinks (ml)", "Caffeine (mg)"]];
+    const summary = [["Date", "Calories eaten", "Calorie target", "Extra burn above plan (kcal)", "Calories left", "Protein (g)", "Carbs (g)", "Fat (g)", "Exercise (min)", "Steps", "Weight (kg)", "Water (ml)", "Other drinks (ml)", "Caffeine (mg)", "Total burn (kcal)"]];
     Calc.rangeDays(first, last).forEach((d, i) => {
       const s = Calc.daySummary(data, d);
       const r = i + 2;
-      summary.push([d, s.eaten || null, s.target || null, Math.round(s.burned) || null,
+      summary.push([d, s.eaten || null, s.target || null, Math.round(s.extra) || null,
         { f: "C" + r + "+D" + r + "-B" + r, v: s.budget - s.eaten },
         Calc.round(s.p, 1) || null, Calc.round(s.c, 1) || null, Calc.round(s.f, 1) || null,
-        s.actMin || null, s.steps || null, s.weight, s.waterMl || null, s.otherMl || null, Math.round(s.caffeine) || null]);
+        s.actMin || null, s.steps || null, s.weight, s.waterMl || null, s.otherMl || null, Math.round(s.caffeine) || null, Math.round(s.burned) || null]);
     });
     const sorted = (a) => a.slice().sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
     const foods = [["Date", "Meal", "Food", "Quantity", "Unit", "Calories", "Protein (g)", "Carbs (g)", "Fat (g)", "Mode", "Serving size (g)", "Per serving kcal", "Per serving protein", "Per serving carbs", "Per serving fat"]];
@@ -102,7 +102,7 @@
       ["planManual", pl.manual ? 1 : 0], ["planVer", pl.ver], ["planWorkoutKcal", pl.workoutKcal], ["planFinishDate", pl.finishDate], ["planFinishDays", pl.finishDays], ["bmr", pl.bmr], ["tdee", pl.tdee], ["deficit", pl.deficit], ["weeklyKg", pl.weeklyKg], ["planCreated", pl.createdAt],
       ["exportedOn", today]];
     return [
-      { name: "Daily Summary", widths: [12, 12, 12, 14, 12, 11, 11, 9, 12, 9, 12, 11, 14, 12], numFmt: [0, 3, 3, 3, 3, 2, 2, 2, 3, 3, 2, 3, 3, 3], rows: summary },
+      { name: "Daily Summary", widths: [12, 12, 12, 16, 12, 11, 11, 9, 12, 9, 12, 11, 14, 12, 12], numFmt: [0, 3, 3, 3, 3, 2, 2, 2, 3, 3, 2, 3, 3, 3, 3], rows: summary },
       { name: "Food Log", widths: [12, 11, 34, 10, 12, 10, 11, 10, 9, 10, 14, 14, 16, 16, 14], numFmt: [0, 0, 0, 2, 0, 3, 2, 2, 2, 0, 2, 2, 2, 2, 2], rows: foods },
       { name: "Exercise", widths: [12, 28, 10, 14, 13, 11, 11, 10], numFmt: [0, 0, 3, 3, 3, 0, 0, 0], rows: ex },
       { name: "Drinks", widths: [12, 30, 9, 10, 12, 12, 10, 11, 10, 9, 13, 14, 14, 16, 15, 14, 16], numFmt: [0, 0, 0, 2, 0, 3, 3, 2, 2, 2, 3, 3, 2, 2, 2, 2, 3], rows: dr },

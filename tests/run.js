@@ -1,0 +1,116 @@
+/* Run with: node tests/run.js   (Node 18+, no dependencies) */
+const assert = require("assert");
+const zlib = require("zlib");
+const Calc = require("../js/calc.js");
+const Store = require("../js/store.js");
+const X = require("../js/xlsx.js");
+const { FOODS } = require("../js/foods.js");
+const { DRINKS, WATER } = require("../js/drinks.js");
+
+const tests = [];
+const test = (name, fn) => tests.push([name, fn]);
+
+const base = { sex: "male", age: 32, heightCm: 175, weightKg: 88, goalKg: 80, days: 81, activity: "light", exerciseMin: 30 };
+function sampleData() {
+  const d = Store.emptyData(), t = "2026-12-30";
+  d.profile = { units: "metric", sex: "male", age: 32, heightCm: 175, activity: "light", startWeightKg: 88, goalWeightKg: 80, startDate: t, targetDate: "2027-03-20", exerciseGoalMin: 30, stepsGoal: 8000, waterGoalMl: 2500, countOtherFluids: true };
+  const p = Calc.makePlan(base);
+  d.plan = { ver: 2, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, manual: false, workoutKcal: p.workoutKcal, bmr: p.bmr, tdee: p.tdee, deficit: p.deficit, weeklyKg: p.weeklyKg, finishDays: p.finishDays };
+  d.weights[t] = 88; d.steps[t] = 9000;
+  d.foods.push(Store.makeEntry({ date: t, meal: "Lunch", food: FOODS.find((f) => f.name.startsWith("Dal tadka")), mode: "g", qty: 200 }));
+  d.foods.push(Store.makeEntry({ date: t, meal: "Dinner & <more>", food: { name: "Café “chai” & <b>", unit: "1 cup", g: 150, kcal: 90, p: 2.5, c: 13, f: 3 }, mode: "srv", qty: 2 }));
+  const pu = Calc.ACT_BY_ID.pushup, w = Calc.workoutCalc(pu, 88, { mode: "count", count: 40 });
+  d.exercise.push({ id: "e1", date: t, type: pu.name, aid: pu.id, mode: "count", min: w.min, count: 40, unit: "reps", intensity: null, kcal: w.kcal });
+  d.drinks.push(Store.makeDrink({ date: t, base: WATER, qty: 500 }), Store.makeDrink({ date: t, base: DRINKS.find((x) => x.name === "Masala chai with sugar"), qty: 2 }));
+  d.myFoods.push({ id: "m1", name: "Mom's sabzi", unit: "1 katori", g: 150, kcal: 140, p: 3, c: 12, f: 8, custom: true });
+  return { d, t };
+}
+
+test("plan: macros add up to calories and calories sit below maintenance when losing", () => {
+  const p = Calc.makePlan(base);
+  assert(p.kcal >= 1500 && p.kcal < p.tdee);
+  assert(Math.abs(p.kcal - (p.protein * 4 + p.carbs * 4 + p.fat * 9)) < 15);
+});
+test("plan: more exercise minutes means more calories and fewer days", () => {
+  const a = Calc.makePlan({ ...base, exerciseMin: 0 }), b = Calc.makePlan({ ...base, exerciseMin: 60 });
+  assert(b.kcal > a.kcal && b.finishDays < a.finishDays);
+});
+test("plan: calorie floor, gaining and maintaining", () => {
+  assert(Calc.makePlan({ sex: "female", age: 28, heightCm: 160, weightKg: 55, goalKg: 50, days: 30, activity: "sedentary", exerciseMin: 0 }).kcal >= 1200);
+  assert(Calc.makePlan({ ...base, weightKg: 65, goalKg: 70 }).kcal > Calc.makePlan({ ...base, weightKg: 65, goalKg: 70 }).tdee);
+  assert.equal(Calc.makePlan({ ...base, goalKg: 88 }).goal, "maintain");
+});
+test("safety: blocks underweight goals and weight loss under 18", () => {
+  const fmt = (kg) => kg + " kg";
+  assert.equal(Calc.goalProblems({ age: 28, heightCm: 175, weightKg: 70, goalKg: 48 }, fmt).length, 1);
+  assert.equal(Calc.goalProblems({ age: 15, heightCm: 170, weightKg: 80, goalKg: 65 }, fmt).length, 1);
+  assert.equal(Calc.goalProblems({ age: 15, heightCm: 170, weightKg: 60, goalKg: 62 }, fmt).length, 0, "gain is fine under 18");
+  assert.equal(Calc.goalProblems({ age: 30, heightCm: 175, weightKg: 56, goalKg: 57 }, fmt).length, 0, "gaining from underweight is allowed");
+  assert.equal(Calc.goalProblems(base && { age: 32, heightCm: 175, weightKg: 88, goalKg: 80 }, fmt).length, 0);
+});
+test("day rollover moves today forward only if you were viewing today", () => {
+  assert.equal(Calc.rolloverDate("2026-12-30", "2026-12-30", "2026-12-31"), "2026-12-31");
+  assert.equal(Calc.rolloverDate("2026-12-28", "2026-12-30", "2026-12-31"), "2026-12-28");
+});
+test("workouts: rep counts and minutes give sensible calories", () => {
+  const pu = Calc.ACT_BY_ID.pushup, jog = Calc.ACT_BY_ID.jog;
+  const r = Calc.workoutCalc(pu, 80, { mode: "count", count: 30 });
+  assert(r.kcal >= 10 && r.kcal <= 20 && r.min >= 1);
+  const easy = Calc.workoutCalc(jog, 80, { mode: "min", min: 30, intensity: "easy" }).kcal, hard = Calc.workoutCalc(jog, 80, { mode: "min", min: 30, intensity: "hard" }).kcal;
+  assert(easy < hard);
+  assert.equal(new Set(Calc.ACTIVITIES.map((a) => a.id)).size, Calc.ACTIVITIES.length, "unique workout ids");
+});
+test("burn-off options scale with calories", () => {
+  const a = Calc.burnOptions(200, 80), b = Calc.burnOptions(400, 80);
+  a.forEach((o, i) => assert(b[i].value >= o.value));
+});
+test("drinks: water, calories, caffeine and the water goal", () => {
+  const { d, t } = sampleData(), s = Calc.daySummary(d, t);
+  assert.equal(s.waterMl, 500); assert.equal(s.otherMl, 300); assert.equal(s.fluidMl, 800, "other drinks counted when enabled");
+  assert.equal(s.drinkKcal, 178); assert.equal(s.caffeine, 80); assert.equal(s.waterGoal, 2500);
+  assert.equal(Calc.waterGoalMl(Store.emptyData()), 2500, "default is about 35 ml per kg (70 kg assumed with no weight)");
+});
+test("food and drink data: calories roughly match macros", () => {
+  for (const f of FOODS) { if (f.alc) continue; const c = 4 * f.p + 4 * f.c + 9 * f.f; assert(Math.abs(c - f.kcal) / Math.max(f.kcal, 1) <= 0.15 || Math.abs(c - f.kcal) <= 8, f.name); }
+  for (const f of DRINKS) { const c = 4 * f.p + 4 * f.c + 9 * f.f; assert(Math.abs(c - f.kcal) <= 25 || Math.abs(c - f.kcal) / Math.max(f.kcal, 1) <= 0.2, f.name); }
+});
+test("excel: export then import keeps everything", async () => {
+  const { d, t } = sampleData(), back = await Store.importBytes(Store.exportBytes(d, t));
+  assert.equal(back.foods.length, 2); assert.equal(back.foods[1].name, "Café “chai” & <b>"); assert.equal(back.foods[0].mode, "g");
+  assert.equal(back.exercise[0].mode, "count"); assert.equal(back.exercise[0].count, 40);
+  assert.equal(back.drinks.length, 2); assert.equal(back.profile.waterGoalMl, 2500); assert.equal(back.profile.countOtherFluids, true);
+  assert.equal(back.myFoods[0].name, "Mom's sabzi"); assert.equal(back.plan.kcal, d.plan.kcal);
+  assert.equal(Calc.daySummary(back, t).eaten, Calc.daySummary(d, t).eaten);
+});
+test("excel: 'Calories left' formula equals the app's number", () => {
+  const { d, t } = sampleData(); d.exercise[0].kcal = 100; // less than the planned workout, so no extra budget
+  const s = Calc.daySummary(d, t), row = Store.buildWorkbook(d, t)[0].rows[1];
+  assert.equal(row[2] + row[3] - row[1], Math.round(s.left), "Excel would recalculate to the same value");
+  d.exercise[0].kcal = 600; const s2 = Calc.daySummary(d, t), row2 = Store.buildWorkbook(d, t)[0].rows[1];
+  assert.equal(row2[2] + row2[3] - row2[1], Math.round(s2.left), "also with burn above the plan");
+});
+test("excel: reads a deflate-compressed workbook as saved by Excel", async () => {
+  const { d, t } = sampleData(), files = await X.unzip(X.buildXlsx(Store.buildWorkbook(d, t)));
+  const parts = [], central = []; let off = 0;
+  for (const [name, data] of Object.entries(files)) {
+    const nm = Buffer.from(name), raw = Buffer.from(data), comp = zlib.deflateRawSync(raw), crc = X.crc32(raw);
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x0800, 6); lh.writeUInt16LE(8, 8); lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(raw.length, 22); lh.writeUInt16LE(nm.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x0800, 8); ch.writeUInt16LE(8, 10); ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(raw.length, 24); ch.writeUInt16LE(nm.length, 28); ch.writeUInt32LE(off, 42);
+    parts.push(lh, nm, comp); central.push(ch, nm); off += 30 + nm.length + comp.length;
+  }
+  const cd = Buffer.concat(central), end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(Object.keys(files).length, 8); end.writeUInt16LE(Object.keys(files).length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  const back = await Store.importBytes(new Uint8Array(Buffer.concat([...parts, cd, end])));
+  assert.equal(back.foods.length, 2);
+});
+test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
+  assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
+});
+
+(async () => {
+  let failed = 0;
+  for (const [name, fn] of tests) {
+    try { await fn(); console.log("ok   " + name); } catch (e) { failed++; console.log("FAIL " + name + "\n     " + (e && e.message)); }
+  }
+  console.log(failed ? "\n" + failed + " failed" : "\nall " + tests.length + " passed");
+  process.exit(failed ? 1 : 0);
+})();

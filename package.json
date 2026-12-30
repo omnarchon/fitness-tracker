@@ -1,0 +1,6 @@
+{
+  "name": "fitness-tracker",
+  "private": true,
+  "description": "Static Home Screen web app. No dependencies; tests use only Node.",
+  "scripts": { "test": "node tests/run.js" }
+}

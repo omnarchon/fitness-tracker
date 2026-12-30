@@ -162,10 +162,16 @@
 
   function burnCard(s) {
     const extra = s.eaten - s.budget;
-    const opts = Calc.burnOptions(extra, s.kg);
-    return '<section class="card over-card"><h2>' + n0(extra) + " kcal over today</h2><p>Burn it off with any one of these (estimates for " + wFmt(s.kg) + "):</p><div class=\"burn\">" +
-      opts.map((o) => '<div class="chip"><b>' + n0(o.value) + "</b><span>" + esc(o.unit) + "</span><small>" + esc(o.label) + (o.extra ? " · " + esc(o.extra) : "") + "</small></div>").join("") +
-      '</div><p class="muted">Pick one, not all. Or trim tomorrow by about ' + n0(Math.round(extra / 2 / 10) * 10) + " kcal and move a little today. Log it under Activity once done.</p>" +
+    const days = extra > 1200 ? 4 : extra > 800 ? 3 : extra > 500 ? 2 : 1;       // a big overage is spread out, not burned in one day
+    const part = days === 1 ? extra : Math.round(extra / days / 10) * 10;
+    const opts = Calc.burnOptions(part, s.kg);
+    const intro = days === 1 ? "Burn it off with any one of these (estimates for " + wFmt(s.kg) + "):"
+      : "That is a lot to burn in one day. Spread it over " + days + " days, about " + n0(part) + " kcal a day, with any one of these (estimates for " + wFmt(s.kg) + "):";
+    const tail = days === 1 ? "Pick one, not all. Or eat about " + n0(Math.round(extra / 2 / 10) * 10) + " kcal less tomorrow and move a little today."
+      : "Pick one a day, not all. Or eat about " + n0(part) + " kcal less on each of the next " + days + " days, or mix both.";
+    return '<section class="card over-card"><h2>' + n0(extra) + " kcal over today</h2><p>" + intro + '</p><div class="burn">' +
+      opts.map((o) => '<div class="chip"><b>' + n0(o.value) + "</b><span>" + esc(o.unit) + (days > 1 ? " a day" : "") + "</span><small>" + esc(o.label) + (o.extra ? " · " + esc(o.extra) : "") + "</small></div>").join("") +
+      '</div><p class="muted">' + tail + " Log what you do under Activity.</p>" +
       '<div class="row-btns"><button class="btn sm" data-act="addActivity">Log activity</button><button class="btn sm ghost" data-act="editSteps">Set steps</button></div></section>';
   }
 
@@ -376,7 +382,7 @@
       '<p class="muted">Goal: ' + wFmt(pr.startWeightKg) + " to " + wFmt(pr.goalWeightKg) + " by " + esc(shortDate(pr.targetDate)) + (pl.manual ? ". Targets set by hand." : ".") + "</p>" +
       '<div class="row-btns"><button class="btn sm" data-act="recalc">Recalculate from latest weight</button><button class="btn sm ghost" data-act="editProfile">Change goal or profile</button><button class="btn sm ghost" data-act="editTargets">Set targets by hand</button></div></section>';
     h += '<section class="card"><h2>Daily goals</h2><div class="kv"><span>Exercise</span><b>' + n0(pr.exerciseGoalMin) + ' min</b></div><div class="kv"><span>Steps</span><b>' + n0(pr.stepsGoal) + '</b></div><div class="kv"><span>Water</span><b>' + n0(Calc.waterGoalMl(S)) + " ml" + (pr.countOtherFluids ? " (incl. other drinks)" : "") + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="editGoals">Change goals</button></div></section>';
-    h += '<section class="card"><h2>Excel backup</h2><p class="muted">Your data lives on this phone. Export saves everything to an Excel workbook (daily summary, food log, exercise, weight, steps, goals). Import brings it back, for example on a new phone.</p><div class="kv"><span>Last export</span><b>' + (S.lastExport ? esc(dayLabel(S.lastExport, false)) : "Never") + '</b></div><div class="row-btns"><button class="btn" data-act="export">Export to Excel</button><button class="btn ghost" data-act="importPick">Import from Excel</button></div><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>';
+    h += '<section class="card"><h2>Excel backup</h2><p class="muted">Your data lives on this phone. Export saves everything to an Excel workbook (daily summary, food log, exercise, weight, steps, goals). Import brings it back, for example on a new phone.</p><p class="muted">' + (ui.persisted === true ? "Storage is protected on this phone." : "The phone may clear this data if it runs very low on space, so keep a recent Excel backup.") + '</p><div class="kv"><span>Last export</span><b>' + (S.lastExport ? esc(dayLabel(S.lastExport, false)) : "Never") + '</b></div><div class="row-btns"><button class="btn" data-act="export">Export to Excel</button><button class="btn ghost" data-act="importPick">Import from Excel</button></div><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>';
     const th = FT.Theme.get();
     h += '<section class="card"><h2>Appearance</h2><div class="seg">' + [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map((t) => '<button class="' + (th === t[0] ? "on" : "") + '" data-act="setTheme" data-t="' + t[0] + '">' + t[1] + "</button>").join("") + '</div><p class="muted">Auto follows your iPhone setting.</p></section>';
     h += '<section class="card"><h2>Units</h2><div class="seg"><button class="' + (!imperial() ? "on" : "") + '" data-act="units" data-u="metric">kg</button><button class="' + (imperial() ? "on" : "") + '" data-act="units" data-u="imperial">lb</button></div></section>';
@@ -572,6 +578,10 @@
     if (w === null || w < 30 || w > 300) errs.push("Enter your current weight.");
     if (g === null || g < 30 || g > 300) errs.push("Enter a goal weight.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(target) || Calc.daysBetween(today(), target) < 7) errs.push("Pick a date at least a week from today.");
+    if (!errs.length) {
+      const im2 = f.units === "imperial", fmt = (kg) => n1(im2 ? Calc.kgToLb(kg) : kg) + (im2 ? " lb" : " kg");
+      Calc.goalProblems({ age, heightCm: cm, weightKg: w, goalKg: g }, fmt).forEach((m) => errs.push(m));
+    }
     Object.assign(f, { age: age === null ? "" : age, heightCm: cm === null ? "" : cm, weightKg: w === null ? "" : w, goalKg: g === null ? "" : g, target: target || f.target, activity: val("su_a") || f.activity, exMin: exMin === null ? 30 : exMin, steps: steps === null ? 8000 : steps });
     return errs;
   }
@@ -768,7 +778,21 @@
   });
   document.addEventListener("change", (e) => { if (e.target.id === "dayPick") { const v = e.target.value; if (v && v <= today()) { ui.date = v; render(); } return; } if (e.target.id === "importFile" && e.target.files[0]) { doImport(e.target.files[0]); e.target.value = ""; } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.sheet) closeSheet(); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && ui.date !== today() && ui.tab === "today") { /* keep user's chosen day */ } });
+  // When midnight passes while the app is open, move "today" forward instead of logging to yesterday.
+  ui.lastToday = today();
+  function checkDay() {
+    const now = today();
+    if (now === ui.lastToday || $("#sheet-root").childElementCount) return; // wait until an open sheet is closed
+    ui.date = Calc.rolloverDate(ui.date, ui.lastToday, now); ui.lastToday = now;
+    if (S.profile && !ui.setup) { render(); toast("New day started"); }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
+  window.addEventListener("focus", checkDay);
+  setInterval(checkDay, 30000);
+  // Ask the browser to keep this data when the phone is low on space.
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().then((ok) => { ui.persisted = ok; }).catch(() => {});
+  }
 
   // test hooks (used by the automated check, harmless in production)
   self.FT.__app = { get S() { return S; }, ui, render, ACT };
