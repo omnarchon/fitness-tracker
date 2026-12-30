@@ -55,6 +55,7 @@
       if (!best) return;
       marker.setAttribute("x1", X(best.x)); marker.setAttribute("x2", X(best.x)); marker.style.display = "";
       showTip(box, best.tip, (X(best.x) / W) * 100, (Y(best.y) / H) * rect.height);
+      if (spec.onPick) spec.onPick(best);
     };
     svg.addEventListener("pointerdown", move); svg.addEventListener("pointermove", (e) => { if (e.buttons || e.pointerType === "mouse") move(e); });
   }
@@ -85,6 +86,7 @@
       const i = +t.dataset.i, b = spec.bars[i], rect = svg.getBoundingClientRect();
       svg.querySelectorAll(".bar").forEach((r) => r.classList.toggle("dim", +r.dataset.i !== i));
       showTip(box, b.tip, ((L + slot * i + slot / 2) / W) * 100, (Y(b.v) / H) * rect.height);
+      if (spec.onPick) spec.onPick(i, b);
     });
   }
 

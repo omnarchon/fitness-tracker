@@ -265,6 +265,26 @@ test("Indian dishes, snacks and sweets: the usual ones are in the list under the
   for (const n of ["Rasmalai", "Kaju katli", "Gajar halwa", "Kulfi", "Shrikhand", "Gulab jamun", "Jalebi", "Motichoor ladoo"]) assert.equal((byName(n) || {}).cat, "sweet", n);
   assert(FOODS.length >= 300, "a big list");
 });
+// ---- progress insights ----
+test("progress: run statistics count the current and best run, and an empty today does not break yesterday's run", () => {
+  assert.deepEqual(Calc.runStats([true, true, false, true, true, true]), { current: 3, best: 3 });
+  assert.deepEqual(Calc.runStats([true, true, true, false]), { current: 3, best: 3 }, "today still empty");
+  assert.deepEqual(Calc.runStats([true, false, false]), { current: 0, best: 1 });
+  assert.deepEqual(Calc.runStats([]), { current: 0, best: 0 });
+});
+test("progress: day status, range stats and streaks follow what was logged", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), today = Calc.addDays(T0, 9);
+  for (let i = 0; i <= 9; i++) { if (i === 4) continue; logDay(d, Calc.addDays(T0, i), i === 7 ? 1.25 : 1, i % 2 ? 1 : 0); }
+  assert.equal(Calc.dayStatus(d, Calc.addDays(T0, 2)).state, "on"); assert.equal(Calc.dayStatus(d, Calc.addDays(T0, 7)).state, "over"); assert.equal(Calc.dayStatus(d, Calc.addDays(T0, 4)).state, "none");
+  const r = Calc.rangeStats(d, T0, today); assert.equal(r.logged, 9); assert.equal(r.within, 8); assert.equal(r.workoutDays, 5);
+  const s = Calc.streaks(d, today); assert.equal(s.food.current, 5); assert.equal(s.food.best, 5);
+});
+test("progress: milestones unlock as the numbers are reached", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45); for (let i = 0; i <= 7; i++) logDay(d, Calc.addDays(T0, i), 1, 1); for (const i of [5, 6, 7]) d.weights[Calc.addDays(T0, i)] = 86.8; // the current weight is an average of the last few weigh-ins
+  const ms = Calc.milestones(d, Calc.addDays(T0, 7)), by = (id) => ms.find((m) => m.id === id);
+  assert.equal(by("log7").done, true); assert.equal(by("log30").done, false); assert(by("log30").pct > 0.2 && by("log30").pct < 0.3);
+  assert.equal(by("kg1").done, true); assert.equal(by("kg5").done, false); assert.equal(by("goal").done, false);
+});
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
 });

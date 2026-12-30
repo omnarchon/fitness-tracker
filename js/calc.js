@@ -359,6 +359,61 @@
     return () => { data.plan = snapshot.plan; data.profile = snapshot.profile; data.planHistory = snapshot.planHistory; data.checkIns = snapshot.checkIns; };
   }
 
+  // ---------- progress: stats, streaks, milestones ----------
+  /* How one day looks on the consistency calendar. */
+  function dayStatus(data, date) {
+    const s = daySummary(data, date); let state = "none";
+    if (s.logged) { const r = s.budget ? s.eaten / s.budget : 0; state = r <= 1 ? "on" : r <= 1.1 ? "near" : "over"; }
+    return { state, workout: s.actMin > 0 || s.actKcal > 0, water: s.fluidMl > 0 && s.fluidMl >= s.waterGoal };
+  }
+  /* The numbers behind a stretch of days. */
+  function rangeStats(data, from, to) {
+    const days = rangeDays(from, to), pl = data.plan; let logged = 0, eaten = 0, within = 0, prot = 0, protHit = 0, wMin = 0, wDays = 0, wKcal = 0, stepSum = 0, stepDays = 0, waterHit = 0, waterSum = 0;
+    for (const d of days) {
+      const s = daySummary(data, d);
+      if (s.logged) { logged++; eaten += s.eaten; if (s.eaten <= s.budget) within++; prot += s.p; if (s.p >= 0.9 * pl.protein) protHit++; }
+      wMin += s.actMin; wKcal += s.actKcal; if (s.actMin > 0 || s.actKcal > 0) wDays++;
+      if (s.steps) { stepSum += s.steps; stepDays++; }
+      waterSum += s.fluidMl; if (s.fluidMl > 0 && s.fluidMl >= s.waterGoal) waterHit++;
+    }
+    const weighed = Object.keys(data.weights).filter((d) => d >= from && d <= to).sort();
+    return {
+      days: days.length, logged, avgEaten: logged ? eaten / logged : null, within, avgProtein: logged ? prot / logged : null, protHit, workoutMinutes: wMin, workoutDays: wDays, workoutKcal: wKcal,
+      avgSteps: stepDays ? stepSum / stepDays : null, waterHit, avgWater: days.length ? waterSum / days.length : 0,
+      weightChange: weighed.length > 1 ? data.weights[weighed[weighed.length - 1]] - data.weights[weighed[0]] : null, weighIns: weighed.length,
+    };
+  }
+  /* Current and best run of true values. A day that is still empty today does not break a run that ran to yesterday. */
+  function runStats(flags) {
+    let best = 0, run = 0; for (const f of flags) { run = f ? run + 1 : 0; if (run > best) best = run; }
+    let cur = 0, i = flags.length - 1; if (i >= 0 && !flags[i]) i--; while (i >= 0 && flags[i]) { cur++; i--; }
+    return { current: cur, best };
+  }
+  function streaks(data, today) {
+    const f = [], w = [], h = [];
+    for (const d of rangeDays(data.profile.startDate, today)) { const st = dayStatus(data, d); f.push(st.state !== "none"); w.push(st.workout); h.push(st.water); }
+    return { food: runStats(f), workout: runStats(w), water: runStats(h) };
+  }
+  /* Things to work toward, each with how far along it is. */
+  function milestones(data, today) {
+    const pr = data.profile, pl = data.plan; let logDays = 0, workoutDays = 0, waterDays = 0, proteinDays = 0;
+    for (const d of rangeDays(pr.startDate, today)) { const s = daySummary(data, d); if (s.logged) { logDays++; if (s.p >= 0.9 * pl.protein) proteinDays++; } if (s.actMin > 0 || s.actKcal > 0) workoutDays++; if (s.fluidMl > 0 && s.fluidMl >= s.waterGoal) waterDays++; }
+    const j = journey(data, today), list = [
+      { id: "log7", title: "First week", desc: "Log your food on 7 days", value: logDays, target: 7, unit: "days" },
+      { id: "log30", title: "30 days logged", desc: "Log your food on 30 days", value: logDays, target: 30, unit: "days" },
+      { id: "wk10", title: "Workout habit", desc: "Work out on 10 days", value: workoutDays, target: 10, unit: "days" },
+      { id: "wk30", title: "30 workouts", desc: "Work out on 30 days", value: workoutDays, target: 30, unit: "days" },
+      { id: "water7", title: "Hydration hero", desc: "Reach your water goal on 7 days", value: waterDays, target: 7, unit: "days" },
+      { id: "prot10", title: "Protein pro", desc: "Reach your protein goal on 10 days", value: proteinDays, target: 10, unit: "days" },
+    ];
+    if (j && !j.maintain) {
+      const moved = Math.max(0, j.dir * (pr.startWeightKg - j.currentKg));
+      list.push({ id: "kg1", title: "First kilo", desc: "Move 1 kg toward your goal", value: moved, target: 1, unit: "kg" }, { id: "kg5", title: "Five kilos", desc: "Move 5 kg toward your goal", value: moved, target: 5, unit: "kg" },
+        { id: "half", title: "Halfway there", desc: "Cover half the distance to your goal weight", value: j.progress * 100, target: 50, unit: "%" }, { id: "goal", title: "Goal reached", desc: "Reach your goal weight", value: j.reached ? 1 : 0, target: 1, unit: "" });
+    }
+    return list.map((m) => Object.assign(m, { done: m.value >= m.target, pct: Math.min(1, m.value / m.target) }));
+  }
+
   // ---------- weight history ----------
   const RANGE_DAYS = { "7": 7, "30": 30, "90": 90, "180": 180, "365": 365 };
   /* The span a weight graph covers. The journey's first day is the left edge when the range reaches back further,
@@ -452,7 +507,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);
