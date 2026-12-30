@@ -2,6 +2,15 @@
 
 Plain HTML, CSS and JavaScript. No build step, no accounts, no server code. All data stays in the phone's own storage; Excel export and import are built in.
 
+## Preview
+
+Every tab in the dark theme (the default) and the light theme. Both follow the phone's setting when the theme is set to Auto. The screenshots use made-up demo data.
+
+| | Today | Food | Drinks | Activity | Progress |
+|---|---|---|---|---|---|
+| **Dark** | <img src="docs/screenshots/today-dark.png" alt="Today tab, dark theme" width="150"> | <img src="docs/screenshots/food-dark.png" alt="Food tab, dark theme" width="150"> | <img src="docs/screenshots/drinks-dark.png" alt="Drinks tab, dark theme" width="150"> | <img src="docs/screenshots/move-dark.png" alt="Activity tab, dark theme" width="150"> | <img src="docs/screenshots/progress-dark.png" alt="Progress tab, dark theme" width="150"> |
+| **Light** | <img src="docs/screenshots/today-light.png" alt="Today tab, light theme" width="150"> | <img src="docs/screenshots/food-light.png" alt="Food tab, light theme" width="150"> | <img src="docs/screenshots/drinks-light.png" alt="Drinks tab, light theme" width="150"> | <img src="docs/screenshots/move-light.png" alt="Activity tab, light theme" width="150"> | <img src="docs/screenshots/progress-light.png" alt="Progress tab, light theme" width="150"> |
+
 ## Put it on your iPhone
 
 The app has to be served from an HTTPS address so iOS can install it and keep it working offline. Any static host works. Upload the contents of this folder (index.html at the top level):
@@ -52,6 +61,7 @@ Change the files, then bump `CACHE` in `sw.js` (for example `fitness-tracker-v2`
 - `js/calc.js` calorie and macro plan, burn-off maths.
 - `js/store.js`, `js/xlsx.js` storage and Excel export/import.
 - `js/charts.js`, `js/app.js`, `styles.css` the screens.
+- `docs/screenshots/` the dark and light previews shown at the top of this file.
 
 ## Tests
 
