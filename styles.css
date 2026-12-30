@@ -62,7 +62,7 @@ b, .tile b, .stat b { font-variant-numeric: tabular-nums; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
 .hero { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; }
 .ring { display: block; }
-.ring-bg { stroke: var(--ring-bg); }
+.ring-bg { stroke: color-mix(in srgb, var(--ink) 14%, transparent); }
 .ring-big { font-size: 30px; font-weight: 700; fill: var(--ink); font-family: var(--font); letter-spacing: -.02em; }
 .ring-small { font-size: 12px; fill: var(--muted); font-family: var(--font); }
 .hero-stats { display: grid; gap: 10px; }
@@ -755,3 +755,7 @@ button.wday:active i { transform: scale(.88); } .wday i { transition: transform 
 .glass-btn { padding-bottom: 16px; } .glass-tip { bottom: 0; }
 .burn-card.folded .mbody { grid-template-rows: 0fr; }
 .folded > .mbody > .mbody-in, .folded .mbody > .mbody-in { visibility: hidden; transition: visibility 0s .3s; }
+
+/* Ring tracks on plain cards follow the text colour so they show in both themes (the purple hero card keeps its own white track). */
+.card .ring-bg, .rings .ring-bg { stroke: color-mix(in srgb, var(--ink) 14%, transparent); }
+.card.hero .ring-bg { stroke: var(--ring-bg); }
