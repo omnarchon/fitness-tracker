@@ -11,26 +11,49 @@
   };
   const PLAN_WORKOUT_MET = 5; // a typical mix of walking, gym and sport
 
-  // MET values (compendium-style estimates). Burn is net of resting: (MET - 1).
-  const ACTIVITIES = [
-    { id: "walk", name: "Walking, easy", met: 2.8 },
-    { id: "brisk", name: "Brisk walk", met: 4.3 },
-    { id: "jog", name: "Jogging", met: 7 },
-    { id: "run", name: "Running", met: 9.8 },
-    { id: "cycle", name: "Cycling", met: 7.5 },
-    { id: "swim", name: "Swimming", met: 6 },
-    { id: "strength", name: "Strength training", met: 5 },
-    { id: "hiit", name: "HIIT / circuit", met: 8 },
-    { id: "skip", name: "Skipping rope", met: 11 },
-    { id: "stairs", name: "Climbing stairs", met: 8 },
-    { id: "yoga", name: "Yoga", met: 2.5 },
-    { id: "surya", name: "Surya namaskar", met: 4 },
-    { id: "dance", name: "Dance / Zumba", met: 6 },
-    { id: "badminton", name: "Badminton", met: 5.5 },
-    { id: "cricket", name: "Cricket", met: 4.8 },
-    { id: "football", name: "Football", met: 8 },
-    { id: "other", name: "Other workout", met: 5 },
+  // Workout list. MET = effort at a steady pace; burn is net of resting: (MET - 1) x kg x hours.
+  // Rep-based moves also have a unit and seconds per rep, so reps convert to minutes at the same pace.
+  // Row: [category, id, name, MET, rep unit, seconds per rep]
+  const ACT_CATS = ["Walk & run", "Cardio & cycling", "Strength & gym", "Bodyweight", "HIIT & circuits", "Sports", "Water", "Mind & body", "Dance & classes", "Home & outdoors"];
+  const ACT_ROWS = [
+    ["Walk & run", "walk", "Walking, easy", 2.8], ["Walk & run", "brisk", "Brisk walk", 4.3], ["Walk & run", "powerwalk", "Power walking", 5],
+    ["Walk & run", "hike", "Hiking", 6], ["Walk & run", "incline", "Treadmill, incline walk", 6], ["Walk & run", "jog", "Jogging", 7],
+    ["Walk & run", "run8", "Running, steady (8 km/h)", 8.3], ["Walk & run", "run10", "Running, fast (10 km/h)", 10],
+    ["Walk & run", "run12", "Running, very fast (12 km/h)", 11.8], ["Walk & run", "trail", "Trail running", 9],
+    ["Walk & run", "sprints", "Sprint intervals", 12], ["Walk & run", "stairs", "Climbing stairs", 8, "flights", 20],
+    ["Cardio & cycling", "cycleeasy", "Cycling, leisurely", 5.8], ["Cardio & cycling", "cycle", "Cycling, moderate", 7.5], ["Cardio & cycling", "cyclefast", "Cycling, fast", 10],
+    ["Cardio & cycling", "bike", "Stationary bike", 7], ["Cardio & cycling", "spin", "Spin class", 8.5], ["Cardio & cycling", "elliptical", "Elliptical / cross trainer", 5],
+    ["Cardio & cycling", "rower", "Rowing machine", 7], ["Cardio & cycling", "stairmachine", "Stair machine", 9], ["Cardio & cycling", "skip", "Skipping rope", 11, "jumps", 0.5],
+    ["Cardio & cycling", "ropes", "Battle ropes", 8],
+    ["Strength & gym", "strength", "Strength training, general", 5], ["Strength & gym", "lightlift", "Weights, light", 3.5], ["Strength & gym", "heavylift", "Weights, heavy", 6],
+    ["Strength & gym", "powerlift", "Powerlifting", 6], ["Strength & gym", "kettlebell", "Kettlebell workout", 9.8], ["Strength & gym", "bands", "Resistance bands", 3.5],
+    ["Strength & gym", "curl", "Dumbbell curls", 5, "reps", 3], ["Strength & gym", "press", "Shoulder press", 5, "reps", 3.5], ["Strength & gym", "bench", "Bench press", 6, "reps", 4],
+    ["Strength & gym", "deadlift", "Deadlifts", 7, "reps", 4.5], ["Strength & gym", "rows", "Rows (dumbbell or barbell)", 6, "reps", 3.5], ["Strength & gym", "pulldown", "Lat pulldown", 5, "reps", 3],
+    ["Strength & gym", "legpress", "Leg press", 6, "reps", 3.5], ["Strength & gym", "kbswing", "Kettlebell swings", 9.8, "reps", 2],
+    ["Bodyweight", "pushup", "Push-ups", 8, "reps", 3], ["Bodyweight", "pullup", "Pull-ups", 8, "reps", 4], ["Bodyweight", "squat", "Squats, bodyweight", 8, "reps", 3],
+    ["Bodyweight", "lunge", "Lunges", 7, "reps", 3], ["Bodyweight", "situp", "Sit-ups", 5, "reps", 3], ["Bodyweight", "crunch", "Crunches", 5, "reps", 2.5],
+    ["Bodyweight", "plank", "Plank", 3.3], ["Bodyweight", "burpee", "Burpees", 12, "reps", 4], ["Bodyweight", "jj", "Jumping jacks", 8, "reps", 1.2],
+    ["Bodyweight", "mc", "Mountain climbers", 8, "reps", 0.7], ["Bodyweight", "legraise", "Leg raises", 5, "reps", 3], ["Bodyweight", "dips", "Dips", 7, "reps", 3.5],
+    ["Bodyweight", "glute", "Glute bridges", 4, "reps", 3], ["Bodyweight", "box", "Box jumps", 8, "reps", 3], ["Bodyweight", "wallsit", "Wall sit", 3.5],
+    ["HIIT & circuits", "hiit", "HIIT", 8], ["HIIT & circuits", "tabata", "Tabata", 9], ["HIIT & circuits", "crossfit", "CrossFit", 8],
+    ["HIIT & circuits", "circuit", "Circuit training", 8], ["HIIT & circuits", "bootcamp", "Boot camp", 8], ["HIIT & circuits", "plyo", "Plyometrics", 8], ["HIIT & circuits", "calisthenics", "Calisthenics", 6],
+    ["Sports", "badminton", "Badminton", 5.5], ["Sports", "tennis", "Tennis", 7.3], ["Sports", "tabletennis", "Table tennis", 4], ["Sports", "squash", "Squash", 12],
+    ["Sports", "cricket", "Cricket", 4.8], ["Sports", "football", "Football / soccer", 8], ["Sports", "basketball", "Basketball", 6.5], ["Sports", "volleyball", "Volleyball", 4],
+    ["Sports", "hockey", "Hockey", 8], ["Sports", "kabaddi", "Kabaddi", 7], ["Sports", "khokho", "Kho-kho", 7], ["Sports", "boxing", "Boxing / bag work", 7.8],
+    ["Sports", "martial", "Martial arts", 10], ["Sports", "wrestling", "Wrestling", 6], ["Sports", "golf", "Golf, walking", 4.3], ["Sports", "skating", "Skating / rollerblading", 7],
+    ["Sports", "climbing", "Rock climbing", 8], ["Sports", "frisbee", "Frisbee", 3],
+    ["Water", "swim", "Swimming, easy", 6, "laps", 35], ["Water", "swimfast", "Swimming, hard", 9.8, "laps", 25], ["Water", "aqua", "Water aerobics", 5.5], ["Water", "kayak", "Kayaking", 5],
+    ["Mind & body", "yoga", "Yoga", 2.5], ["Mind & body", "poweryoga", "Power yoga", 4], ["Mind & body", "surya", "Surya namaskar", 5, "rounds", 60],
+    ["Mind & body", "pilates", "Pilates", 3], ["Mind & body", "stretch", "Stretching", 2.3], ["Mind & body", "taichi", "Tai chi", 3],
+    ["Dance & classes", "zumba", "Zumba", 6.5], ["Dance & classes", "aerobics", "Aerobics", 6.5], ["Dance & classes", "stepaerobics", "Step aerobics", 8.5],
+    ["Dance & classes", "dance", "Dance, general", 5], ["Dance & classes", "bollywood", "Bollywood dance", 5.5], ["Dance & classes", "garba", "Garba / bhangra", 6],
+    ["Home & outdoors", "chores", "House cleaning", 3.3], ["Home & outdoors", "gardening", "Gardening", 3.8], ["Home & outdoors", "dogwalk", "Walking the dog", 3.5],
+    ["Home & outdoors", "kids", "Playing with kids", 4], ["Home & outdoors", "heavy", "Carrying or moving loads", 6], ["Home & outdoors", "commute", "Cycling to work", 6.8],
+    ["Home & outdoors", "other", "Other workout", 5],
   ];
+  const ACTIVITIES = ACT_ROWS.map((r) => ({ cat: r[0], id: r[1], name: r[2], met: r[3], unit: r[4] || null, sec: r[5] || null }));
+  const ACT_BY_ID = {}; ACTIVITIES.forEach((a) => { ACT_BY_ID[a.id] = a; });
+  const INTENSITY = { easy: { label: "Easy", k: 0.8 }, moderate: { label: "Moderate", k: 1 }, hard: { label: "Hard", k: 1.25 } };
 
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
   const round = (x, n = 0) => { const m = Math.pow(10, n); return Math.round(x * m) / m; };
@@ -103,21 +126,35 @@
 
   // ---- activity energy ----
   function activityKcal(met, kg, minutes) { return Math.max(0, (met - 1) * kg * minutes / 60); }
+  /* Calories and minutes for one logged workout.
+     o: { mode: "min" | "count", min, count, intensity }. Counts convert to minutes at a steady pace. */
+  function workoutCalc(act, kg, o) {
+    if (o.mode === "count" && act.unit) {
+      const count = Math.max(0, o.count || 0), minutes = Math.max(count ? 1 : 0, Math.round((count * act.sec) / 60));
+      return { min: minutes, kcal: Math.round(activityKcal(act.met, kg, (count * act.sec) / 60)), count };
+    }
+    const k = (INTENSITY[o.intensity] || INTENSITY.moderate).k, minutes = Math.max(0, o.min || 0);
+    return { min: minutes, kcal: Math.round(activityKcal(act.met, kg, minutes) * k), count: 0 };
+  }
   function kcalPerStep(kg) { return 0.0005 * kg; }
   function stepsBaseline(activity) { return (ACTIVITY[activity] || ACTIVITY.light).steps; }
 
-  /* Ways to burn `kcal` extra calories. */
+  /* Ways to burn `kcal` extra calories: minutes, steps and rep counts. */
   function burnOptions(kcal, kg) {
     const k = Math.max(0, kcal);
-    const minsFor = (met) => Math.ceil(k / ((met - 1) * kg / 60));
+    const minsFor = (id) => Math.ceil(k / ((ACT_BY_ID[id].met - 1) * kg / 60));
+    const repsFor = (id) => { const a = ACT_BY_ID[id]; return Math.ceil(k / ((a.met - 1) * kg * a.sec / 3600)); };
     const steps = Math.ceil(k / kcalPerStep(kg) / 100) * 100;
     return [
       { id: "steps", label: "Extra steps", value: steps, unit: "steps", extra: round(steps * 0.00075, 1) + " km" },
-      { id: "brisk", label: "Brisk walk", value: minsFor(4.3), unit: "min" },
-      { id: "jog", label: "Jogging", value: minsFor(7), unit: "min" },
-      { id: "cycle", label: "Cycling", value: minsFor(7.5), unit: "min" },
-      { id: "skip", label: "Skipping rope", value: minsFor(11), unit: "min" },
-      { id: "swim", label: "Swimming", value: minsFor(6), unit: "min" },
+      { id: "brisk", label: "Brisk walk", value: minsFor("brisk"), unit: "min" },
+      { id: "jog", label: "Jogging", value: minsFor("jog"), unit: "min" },
+      { id: "cycle", label: "Cycling", value: minsFor("cycle"), unit: "min" },
+      { id: "skip", label: "Skipping rope", value: minsFor("skip"), unit: "min" },
+      { id: "swim", label: "Swimming", value: minsFor("swim"), unit: "min" },
+      { id: "burpee", label: "Burpees", value: repsFor("burpee"), unit: "reps" },
+      { id: "pushup", label: "Push-ups", value: repsFor("pushup"), unit: "reps" },
+      { id: "surya", label: "Surya namaskar", value: repsFor("surya"), unit: "rounds" },
     ];
   }
 
@@ -159,7 +196,7 @@
   }
 
   const api = {
-    KCAL_PER_KG, ACTIVITY, ACTIVITIES, clamp, round, kgToLb, lbToKg,
+    KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
     sumFoods, daySummary, latestWeightKg,

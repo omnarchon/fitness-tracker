@@ -71,8 +71,8 @@
     const sorted = (a) => a.slice().sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
     const foods = [["Date", "Meal", "Food", "Quantity", "Unit", "Calories", "Protein (g)", "Carbs (g)", "Fat (g)", "Mode", "Serving size (g)", "Per serving kcal", "Per serving protein", "Per serving carbs", "Per serving fat"]];
     sorted(data.foods).forEach((x) => foods.push([x.date, x.meal, x.name, x.qty, x.unit, x.kcal, x.p, x.c, x.f, x.mode === "g" ? "grams" : "servings", x.sg, x.per.kcal, x.per.p, x.per.c, x.per.f]));
-    const ex = [["Date", "Activity", "Minutes", "Calories burned"]];
-    sorted(data.exercise).forEach((x) => ex.push([x.date, x.type, x.min, x.kcal]));
+    const ex = [["Date", "Activity", "Minutes", "Calories burned", "Reps / count", "Count unit", "Intensity", "Mode"]];
+    sorted(data.exercise).forEach((x) => ex.push([x.date, x.type, x.min, x.kcal, x.count || null, x.unit || null, x.intensity || null, x.mode === "count" ? "count" : "minutes"]));
     const wt = [["Date", "Weight (kg)"]];
     Object.keys(data.weights).sort().forEach((d) => wt.push([d, data.weights[d]]));
     const st = [["Date", "Steps"]];
@@ -90,7 +90,7 @@
     return [
       { name: "Daily Summary", widths: [12, 12, 12, 14, 12, 11, 11, 9, 12, 9, 12], numFmt: [0, 3, 3, 3, 3, 2, 2, 2, 3, 3, 2], rows: summary },
       { name: "Food Log", widths: [12, 11, 34, 10, 12, 10, 11, 10, 9, 10, 14, 14, 16, 16, 14], numFmt: [0, 0, 0, 2, 0, 3, 2, 2, 2, 0, 2, 2, 2, 2, 2], rows: foods },
-      { name: "Exercise", widths: [12, 24, 10, 14], numFmt: [0, 0, 3, 3], rows: ex },
+      { name: "Exercise", widths: [12, 28, 10, 14, 13, 11, 11, 10], numFmt: [0, 0, 3, 3, 3, 0, 0, 0], rows: ex },
       { name: "Weight", widths: [12, 12], numFmt: [0, 2], rows: wt },
       { name: "Steps", widths: [12, 10], numFmt: [0, 3], rows: st },
       { name: "My Foods", widths: [30, 14, 14, 10, 11, 10, 9], numFmt: [0, 0, 2, 3, 2, 2, 2], rows: mf },
@@ -160,7 +160,10 @@
     }
     for (const r of rowsToObjects(sheets["Exercise"])) {
       const date = normDate(r["Date"]);
-      if (date && r["Activity"]) d.exercise.push({ id: uid(), date, type: String(r["Activity"]), min: num(r["Minutes"]), kcal: num(r["Calories burned"]) });
+      if (date && r["Activity"]) {
+        const name = String(r["Activity"]), act = Calc.ACTIVITIES.find((a) => a.name === name), isCount = String(r["Mode"] || "").toLowerCase() === "count" && num(r["Reps / count"]) > 0;
+        d.exercise.push({ id: uid(), date, type: name, aid: act ? act.id : undefined, mode: isCount ? "count" : "min", min: num(r["Minutes"]), count: isCount ? num(r["Reps / count"]) : 0, unit: isCount ? String(r["Count unit"] || "reps") : null, intensity: r["Intensity"] ? String(r["Intensity"]) : null, kcal: num(r["Calories burned"]) });
+      }
     }
     for (const r of rowsToObjects(sheets["Weight"])) { const date = normDate(r["Date"]); if (date && r["Weight (kg)"] != null) d.weights[date] = num(r["Weight (kg)"]); }
     for (const r of rowsToObjects(sheets["Steps"])) { const date = normDate(r["Date"]); if (date && r["Steps"] != null) d.steps[date] = num(r["Steps"]); }

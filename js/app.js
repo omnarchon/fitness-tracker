@@ -25,9 +25,11 @@
     return Calc.parseISO(d).toLocaleDateString("en-US", long ? { weekday: "long", month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric" });
   }
   const shortDate = (d) => Calc.parseISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  function toast(msg) {
-    const t = $("#toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(ui.toastTimer); ui.toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  function toast(msg, undo) {
+    const t = $("#toast"); ui.undo = undo || null;
+    t.innerHTML = "<span>" + esc(msg) + "</span>" + (undo ? '<button type="button" data-act="undo">Undo</button>' : "");
+    t.classList.toggle("has-undo", !!undo); t.classList.add("show");
+    clearTimeout(ui.toastTimer); ui.toastTimer = setTimeout(() => t.classList.remove("show"), undo ? 5000 : 2600);
   }
   const allFoods = () => [...S.myFoods, ...FT.FOODS];
   function findFood(name) { return allFoods().find((f) => f.name === name); }
@@ -61,6 +63,8 @@
     food: '<path d="M6 3v8a2 2 0 0 0 2 2v8M10 3v8M8 3v8"/><path d="M16 3c-2 1.5-3 4-3 7 0 1.5 1 2.5 3 3v8"/>',
     move: '<path d="M13 3 6 14h5l-1 7 8-12h-5z"/>',
     progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>',
   };
   const ico = (k) => '<svg viewBox="0 0 24 24" class="ico" aria-hidden="true">' + ICON[k] + "</svg>";
@@ -72,15 +76,37 @@
     const title = { today: "Today", food: "Food log", move: "Activity", progress: "Progress", settings: "Settings" }[ui.tab];
     const dated = ui.tab === "today" || ui.tab === "food" || ui.tab === "move";
     let head = '<div class="top-row"><h1>' + title + "</h1>" +
-      (ui.tab === "settings" ? '<button class="icon-btn" data-act="tab" data-tab="today" aria-label="Close settings">Done</button>' : '<button class="icon-btn" data-act="tab" data-tab="settings" aria-label="Settings">' + ico("gear") + "</button>") + "</div>";
+      (ui.tab === "settings" ? '<button class="icon-btn" data-act="tab" data-tab="today" aria-label="Close settings">Done</button>' : '<div class="top-btns"><button class="icon-btn" data-act="theme" aria-label="Switch to ' + (FT.Theme.isDark() ? "light" : "dark") + ' theme">' + ico(FT.Theme.isDark() ? "sun" : "moon") + '</button><button class="icon-btn" data-act="tab" data-tab="settings" aria-label="Settings">' + ico("gear") + "</button></div>") + "</div>";
     if (dated) head += '<div class="datebar"><button data-act="day" data-d="-1" aria-label="Previous day">‹</button><label class="dl"><span>' + esc(dayLabel(ui.date, true)) + '</span><input id="dayPick" type="date" max="' + today() + '" value="' + ui.date + '" aria-label="Pick a date"></label><button data-act="day" data-d="1" aria-label="Next day"' + (ui.date >= today() ? " disabled" : "") + ">›</button></div>";
     $("#top").innerHTML = head;
     const views = { today: viewToday, food: viewFood, move: viewMove, progress: viewProgress, settings: viewSettings };
+    $("#main").className = ui.enter ? "enter" : ""; ui.enter = false;
     $("#main").innerHTML = views[ui.tab]();
     $("#tabs").innerHTML = ["today", "food", "move", "progress"].map((t) => '<button class="tab' + (ui.tab === t ? " on" : "") + '" data-act="tab" data-tab="' + t + '">' + ico(t) + "<span>" + { today: "Today", food: "Food", move: "Activity", progress: "Progress" }[t] + "</span></button>").join("");
     $("#tabs").hidden = ui.tab === "settings";
     if (ui.tab === "progress") drawProgress();
     if (ui.tab === "move") drawMoveChart();
+    animateIn();
+  }
+
+  // ---------- motion ----------
+  const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function animateIn() {
+    document.querySelectorAll(".ring-fg").forEach((el) => { const d = el.dataset.dash; if (calm()) el.style.strokeDasharray = d; else requestAnimationFrame(() => requestAnimationFrame(() => { el.style.strokeDasharray = d; })); });
+    document.querySelectorAll(".cu").forEach((el) => {
+      const to = +el.dataset.to, pre = el.dataset.pre || "";
+      if (calm() || !to) return;
+      const t0 = performance.now(), dur = 650;
+      const tick = (now) => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = pre + n0(to * e); if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+  }
+  function burst() {
+    if (calm()) return;
+    const box = document.createElement("div"); box.className = "burst";
+    const cols = ["--accent", "--carbs", "--protein", "--fat", "--good"];
+    for (let i = 0; i < 24; i++) { const p = document.createElement("i"), a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 120; p.style.cssText = "--dx:" + Math.cos(a) * d + "px;--dy:" + (Math.sin(a) * d - 50) + "px;background:var(" + cols[i % 5] + ");animation-delay:" + Math.random() * 90 + "ms"; box.appendChild(p); }
+    document.body.appendChild(box); setTimeout(() => box.remove(), 1400);
   }
 
   // ---------- Today ----------
@@ -97,6 +123,8 @@
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small) + '</div><div class="hero-stats">' +
       stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
       (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + "</section>";
+    const qa = recentFoods().slice(0, 6);
+    if (qa.length) h += '<section class="card"><h2>Quick add</h2><div class="qadd">' + qa.map((f) => '<button class="qa" data-act="quickAdd" data-name="' + esc(f.name) + '"><span>+ ' + esc(f.name) + "</span><small>" + n0(f.kcal) + " kcal</small></button>").join("") + "</div></section>";
     h += '<section class="card"><h2>Macros</h2>' + macroBar("Protein", s.p, pl.protein, "var(--protein)") + macroBar("Carbs", s.c, pl.carbs, "var(--carbs)") + macroBar("Fat", s.f, pl.fat, "var(--fat)") + "</section>";
     if (s.eaten > s.budget) h += burnCard(s);
     else if (s.eaten > pl.kcal) h += '<section class="card good"><h2>Covered by your activity</h2><p>You ate ' + n0(s.eaten - pl.kcal) + " kcal over your target, and today's activity (" + n0(s.burned) + " kcal) balances it.</p></section>";
@@ -109,10 +137,10 @@
     h += '<button class="fab" data-act="addFood" data-meal="' + guessMeal() + '">+ Add food</button>';
     return h;
   }
-  const stat = (l, v) => '<div class="stat"><b>' + v + "</b><span>" + l + "</span></div>";
+  const stat = (l, v) => { const m = /^(\+?)([\d,]+)$/.exec(v); return '<div class="stat"><b' + (m ? ' class="cu" data-to="' + m[2].replace(/,/g, "") + '" data-pre="' + m[1] + '"' : "") + ">" + v + "</b><span>" + l + "</span></div>"; };
   function macroBar(label, v, t, color) {
     const pct = t ? Math.min(100, (v / t) * 100) : 0, over = t && v > t * 1.1;
-    return '<div class="mb"><div class="mb-top"><span>' + label + "</span><span><b>" + n0(v) + "</b> / " + n0(t) + " g" + (over ? ' <em class="over">over</em>' : "") + '</span></div><div class="pbar"><i style="width:' + pct + "%;background:" + color + '"></i></div></div>';
+    return '<div class="mb"><div class="mb-top"><span>' + label + "</span><span><b>" + n0(v) + "</b> / " + n0(t) + " g" + (over ? ' <em class="over">over</em>' : t - v > 0 ? ' <em class="left">· ' + n0(t - v) + " left</em>" : "") + '</span></div><div class="pbar"><i style="width:' + pct + "%;background:" + color + '"></i></div></div>';
   }
   const prog = (label, text, pct, color) => '<div class="mb"><div class="mb-top"><span>' + label + "</span><span>" + text + '</span></div><div class="pbar"><i style="width:' + pct + "%;background:" + color + '"></i></div></div>';
   function guessMeal() { const h = new Date().getHours(); return h < 11 ? "Breakfast" : h < 16 ? "Lunch" : h < 21 ? "Dinner" : "Snack"; }
@@ -152,6 +180,10 @@
   const qtyText = (x) => (x.mode === "g" ? n1(x.qty) + " g" : n1(x.qty) + " × " + x.unit);
 
   // ---------- Activity ----------
+  function actText(x) {
+    if (x.mode === "count" && x.count) return n0(x.count) + " " + (x.unit || "reps") + " · about " + n0(x.min) + " min";
+    return n0(x.min) + " min" + (x.intensity && x.intensity !== "moderate" ? " · " + (Calc.INTENSITY[x.intensity] || {}).label.toLowerCase() : "");
+  }
   function viewMove() {
     const s = Calc.daySummary(S, ui.date), pr = S.profile;
     const acts = S.exercise.filter((x) => x.date === ui.date);
@@ -159,7 +191,7 @@
       prog("", s.steps ? n0(Math.min(100, (s.steps / pr.stepsGoal) * 100)) + "%" : "0%", Math.min(100, (s.steps / pr.stepsGoal) * 100), "var(--accent)") +
       '<p class="muted">Steps above your usual ' + n0(Calc.stepsBaseline(pr.activity)) + " a day count as extra burn (" + n0(s.stepKcal) + ' kcal today).</p><button class="btn sm" data-act="editSteps">Set steps</button></section>';
     h += '<section class="card"><div class="meal-h"><h2>Workouts</h2><span>' + n0(s.actMin) + " / " + n0(pr.exerciseGoalMin) + " min</span></div>";
-    h += acts.length ? acts.map((x) => '<button class="item" data-act="editAct" data-id="' + x.id + '"><span class="nm">' + esc(x.type) + "<small>" + n0(x.min) + " min</small></span><b>" + n0(x.kcal) + "</b></button>").join("") : '<p class="muted pad">No workouts logged for this day.</p>';
+    h += acts.length ? acts.map((x) => '<button class="item" data-act="editAct" data-id="' + x.id + '"><span class="nm">' + esc(x.type) + "<small>" + esc(actText(x)) + "</small></span><b>" + n0(x.kcal) + "</b></button>").join("") : '<p class="muted pad">No workouts logged for this day.</p>';
     h += '<button class="add-row" data-act="addActivity">+ Log a workout</button></section>';
     h += '<section class="card"><h2>Exercise minutes, last 14 days</h2><div id="chMove"></div></section>';
     return h;
@@ -265,6 +297,8 @@
       '<div class="row-btns"><button class="btn sm" data-act="recalc">Recalculate from latest weight</button><button class="btn sm ghost" data-act="editProfile">Change goal or profile</button><button class="btn sm ghost" data-act="editTargets">Set targets by hand</button></div></section>';
     h += '<section class="card"><h2>Daily goals</h2><div class="kv"><span>Exercise</span><b>' + n0(pr.exerciseGoalMin) + ' min</b></div><div class="kv"><span>Steps</span><b>' + n0(pr.stepsGoal) + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="editGoals">Change goals</button></div></section>';
     h += '<section class="card"><h2>Excel backup</h2><p class="muted">Your data lives on this phone. Export saves everything to an Excel workbook (daily summary, food log, exercise, weight, steps, goals). Import brings it back, for example on a new phone.</p><div class="kv"><span>Last export</span><b>' + (S.lastExport ? esc(dayLabel(S.lastExport, false)) : "Never") + '</b></div><div class="row-btns"><button class="btn" data-act="export">Export to Excel</button><button class="btn ghost" data-act="importPick">Import from Excel</button></div><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>';
+    const th = FT.Theme.get();
+    h += '<section class="card"><h2>Appearance</h2><div class="seg">' + [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map((t) => '<button class="' + (th === t[0] ? "on" : "") + '" data-act="setTheme" data-t="' + t[0] + '">' + t[1] + "</button>").join("") + '</div><p class="muted">Auto follows your iPhone setting.</p></section>';
     h += '<section class="card"><h2>Units</h2><div class="seg"><button class="' + (!imperial() ? "on" : "") + '" data-act="units" data-u="metric">kg</button><button class="' + (imperial() ? "on" : "") + '" data-act="units" data-u="imperial">lb</button></div></section>';
     h += '<section class="card"><h2>About the numbers</h2><p class="muted">Calories come from the Mifflin-St Jeor equation and your activity level. Weight change uses about 7,700 kcal per kg. Food values are typical estimates, so portions and recipes will differ. Activity burn uses MET values and your weight. This is general guidance, not medical advice.</p></section>';
     h += '<section class="card"><button class="btn danger" data-act="reset">Erase all data on this phone</button></section>';
@@ -278,7 +312,15 @@
     r.innerHTML = '<div class="scrim" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="grab"></div><div class="sheet-h"><h2>' + esc(title) + '</h2><button class="icon-btn" data-act="closeSheet" aria-label="Close">Close</button></div><div class="sheet-b">' + body + "</div></div>";
     document.body.classList.add("sheet-open");
     requestAnimationFrame(() => r.classList.add("show"));
+    enableDrag(r);
     if (after) after();
+  }
+  function enableDrag(root) {
+    const sheet = root.querySelector(".sheet"); let y0 = null, dy = 0;
+    const start = (e) => { if (e.target.closest("button")) return; y0 = e.clientY; dy = 0; sheet.style.transition = "none"; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } };
+    const move = (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sheet.style.transform = "translateY(" + dy + "px)"; };
+    const end = () => { if (y0 === null) return; y0 = null; sheet.style.transition = ""; if (dy > 110) closeSheet(); else sheet.style.transform = ""; };
+    root.querySelectorAll(".grab, .sheet-h").forEach((el) => { el.addEventListener("pointerdown", start); el.addEventListener("pointermove", move); el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end); });
   }
   function closeSheet(quick) { const r = $("#sheet-root"); r.classList.remove("show"); r.innerHTML = ""; document.body.classList.remove("sheet-open"); }
 
@@ -342,14 +384,68 @@
   }
 
   // --- activity ---
-  function activitySheet(entry) {
+  const UNIT_DEFAULT = { reps: 20, jumps: 100, flights: 10, laps: 8, rounds: 12 };
+  const UNIT_STEP = { reps: 5, jumps: 50, flights: 2, laps: 2, rounds: 1 };
+  const UNIT_QUICK = { reps: [10, 15, 20, 30, 50], jumps: [50, 100, 200, 300, 500], flights: [5, 10, 15, 20, 30], laps: [4, 8, 12, 16, 20], rounds: [5, 10, 12, 24, 36] };
+  const MIN_QUICK = [10, 15, 20, 30, 45, 60];
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const actFor = (x) => Calc.ACT_BY_ID[x.aid] || Calc.ACTIVITIES.find((a) => a.name === x.type) || Calc.ACT_BY_ID.other;
+
+  function activityPicker(entry) {
+    ui.sheet = { editing: entry || null, cat: "All" };
+    const body = '<input id="as" class="search" type="search" placeholder="Search: push-ups, yoga, cricket, running" autocomplete="off" autocapitalize="off" enterkeyhint="search">' +
+      '<div class="cats" id="acats">' + ["All"].concat(Calc.ACT_CATS).map((c) => '<button type="button" class="cat' + (c === "All" ? " on" : "") + '" data-act="actCat" data-c="' + esc(c) + '">' + esc(c) + "</button>").join("") + '</div><div id="ares"></div>';
+    openSheet("Choose a workout", body, () => { listActs(); $("#as").addEventListener("input", listActs); });
+  }
+  function actRow(a, kg) {
+    const k30 = Calc.workoutCalc(a, kg, { mode: "min", min: 30 }).kcal;
+    return '<button class="item" data-act="pickAct" data-id="' + a.id + '"><span class="nm">' + esc(a.name) + "<small>" + esc(a.cat) + " · 30 min is about " + n0(k30) + " kcal" + (a.unit ? " · or log " + a.unit : "") + "</small></span><b>›</b></button>";
+  }
+  function listActs() {
+    const q = val("as").toLowerCase(), cat = ui.sheet.cat, kg = Calc.latestWeightKg(S, ui.date);
+    const match = (a) => (q || cat === "All" || a.cat === cat) && (!q || a.name.toLowerCase().includes(q) || a.cat.toLowerCase().includes(q) || (a.unit || "").includes(q));
+    let h = "";
+    if (!q && cat === "All") {
+      const seen = new Set(), rec = [];
+      for (const e of S.exercise.slice().reverse()) { const a = actFor(e); if (!seen.has(a.id)) { seen.add(a.id); rec.push(a); } if (rec.length >= 5) break; }
+      if (rec.length) h += "<h3>Recent</h3>" + rec.map((a) => actRow(a, kg)).join("");
+    }
+    const list = Calc.ACTIVITIES.filter(match);
+    if (!list.length) { $("#ares").innerHTML = '<p class="muted pad">No match. Try another word.</p>'; return; }
+    let last = "";
+    for (const a of list) { if (a.cat !== last) { last = a.cat; if (cat === "All" || q) h += "<h3>" + esc(a.cat) + "</h3>"; } h += actRow(a, kg); }
+    $("#ares").innerHTML = h;
+  }
+  function activityDetail(act, entry) {
     const kg = Calc.latestWeightKg(S, ui.date);
-    ui.sheet = { editing: entry || null, kg };
-    const sel = entry ? (Calc.ACTIVITIES.find((a) => a.name === entry.type) || {}).id : "brisk";
-    const body = '<label class="lbl" for="at">Activity</label><select id="at">' + Calc.ACTIVITIES.map((a) => '<option value="' + a.id + '"' + (a.id === sel ? " selected" : "") + ">" + esc(a.name) + "</option>").join("") + "</select>" +
-      '<label class="lbl" for="am">Minutes</label><input id="am" type="text" inputmode="numeric" value="' + (entry ? entry.min : 30) + '"><div class="preview" id="aprev"></div><p class="muted">Estimated for ' + wFmt(kg) + ".</p>" +
+    const mode = entry ? (entry.mode === "count" && act.unit ? "count" : "min") : (act.unit ? "count" : "min");
+    ui.sheet = { act, editing: entry || null, kg, mode, intensity: (entry && entry.intensity) || "moderate" };
+    const amt = entry ? (mode === "count" ? entry.count : entry.min) : (mode === "count" ? UNIT_DEFAULT[act.unit] : 30);
+    const body = '<p class="muted">' + esc(act.cat) + "</p>" +
+      (act.unit ? '<div class="seg"><button type="button" id="mMin" data-act="amode" data-m="min">Minutes</button><button type="button" id="mCnt" data-act="amode" data-m="count">' + cap(act.unit) + "</button></div>" : "") +
+      '<div class="stepper"><button type="button" data-act="astep" data-s="-1" aria-label="Less">−</button><input id="aq" type="text" inputmode="decimal" value="' + amt + '" aria-label="Amount"><button type="button" data-act="astep" data-s="1" aria-label="More">+</button></div>' +
+      '<p id="aunit" class="muted center"></p><div class="qk" id="aquick"></div>' +
+      '<div id="aint"><label class="lbl">Intensity</label><div class="seg" id="intSeg">' + Object.keys(Calc.INTENSITY).map((k) => '<button type="button" data-act="aint" data-i="' + k + '">' + Calc.INTENSITY[k].label + "</button>").join("") + "</div></div>" +
+      '<div class="kcal-card"><b id="akcal">0</b><span>kcal burned</span><small id="amins"></small></div>' +
+      '<p class="muted">Estimate for ' + wFmt(kg) + ". Steady pace; use Easy if you rest a lot.</p>" +
       '<div class="row-btns"><button class="btn block" data-act="saveAct">' + (entry ? "Save changes" : "Log workout") + "</button>" + (entry ? '<button class="btn danger block" data-act="delAct">Delete</button>' : "") + "</div>";
-    openSheet(entry ? "Edit workout" : "Log a workout", body, () => { const u = () => { const a = Calc.ACTIVITIES.find((x) => x.id === val("at")), m = num("am") || 0; $("#aprev").innerHTML = "<div><b>" + n0(Calc.activityKcal(a.met, kg, m)) + "</b><span>kcal burned</span></div><div><b>" + n0(m) + "</b><span>minutes</span></div>"; }; $("#at").addEventListener("change", u); $("#am").addEventListener("input", u); u(); });
+    openSheet(entry ? "Edit workout" : act.name, body, () => { $("#aq").addEventListener("input", updateAct); refreshAct(); });
+  }
+  function refreshAct() {
+    const st = ui.sheet, a = st.act, cnt = st.mode === "count";
+    if ($("#mMin")) { $("#mMin").classList.toggle("on", !cnt); $("#mCnt").classList.toggle("on", cnt); }
+    $("#aunit").textContent = cnt ? a.unit + " (a steady pace)" : "minutes";
+    $("#aquick").innerHTML = (cnt ? UNIT_QUICK[a.unit] : MIN_QUICK).map((v) => '<button type="button" data-act="aquick" data-v="' + v + '">' + v + "</button>").join("");
+    $("#aint").hidden = cnt;
+    document.querySelectorAll("#intSeg button").forEach((b) => b.classList.toggle("on", b.dataset.i === st.intensity));
+    updateAct();
+  }
+  function updateAct() {
+    const st = ui.sheet, amt = num("aq") || 0;
+    const r = Calc.workoutCalc(st.act, st.kg, { mode: st.mode, min: amt, count: amt, intensity: st.intensity });
+    const el = $("#akcal"); el.textContent = n0(r.kcal); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+    $("#amins").textContent = st.mode === "count" ? "about " + n0(r.min) + " min of work" : n0(r.min) + " min, " + Calc.INTENSITY[st.intensity].label.toLowerCase();
+    document.querySelectorAll("#aquick button").forEach((b) => b.classList.toggle("on", +b.dataset.v === amt));
   }
   function simpleNumberSheet(title, label, value, act, extra) {
     openSheet(title, '<label class="lbl" for="nv">' + esc(label) + '</label><input id="nv" type="text" inputmode="decimal" value="' + esc(value) + '">' + (extra || "") + '<button class="btn block" data-act="' + act + '">Save</button>', () => { const el = $("#nv"); el.focus(); el.select(); });
@@ -456,7 +552,7 @@
 
   // ---------- actions ----------
   const ACT = {
-    tab(el) { ui.tab = el.dataset.tab; window.scrollTo(0, 0); render(); },
+    tab(el) { if (ui.tab !== el.dataset.tab) ui.enter = true; ui.tab = el.dataset.tab; window.scrollTo(0, 0); render(); },
     day(el) { const d = Calc.addDays(ui.date, +el.dataset.d); if (d <= today()) { ui.date = d; render(); } },
     addFood(el) { foodSheet(el.dataset.meal || guessMeal()); },
     pickFood(el) { const f = findFood(el.dataset.name) || recentFoods().find((x) => x.name === el.dataset.name); if (f) detailSheet(f, {}); },
@@ -479,17 +575,36 @@
       if ($("#csave").checked) { S.myFoods = S.myFoods.filter((x) => x.name !== name); S.myFoods.unshift(food); commit(); }
       detailSheet(food, {});
     },
-    addActivity() { activitySheet(null); },
-    editAct(el) { const e = S.exercise.find((x) => x.id === el.dataset.id); if (e) activitySheet(e); },
+    addActivity() { activityPicker(null); },
+    actCat(el) { ui.sheet.cat = el.dataset.c; document.querySelectorAll("#acats .cat").forEach((b) => b.classList.toggle("on", b === el)); listActs(); },
+    pickAct(el) { const a = Calc.ACT_BY_ID[el.dataset.id]; if (a) activityDetail(a, null); },
+    editAct(el) { const e = S.exercise.find((x) => x.id === el.dataset.id); if (e) activityDetail(actFor(e), e); },
+    amode(el) { const st = ui.sheet, m = el.dataset.m; if (st.mode === m) return; st.mode = m; $("#aq").value = m === "count" ? UNIT_DEFAULT[st.act.unit] : 30; refreshAct(); },
+    astep(el) { const st = ui.sheet, step = st.mode === "count" ? UNIT_STEP[st.act.unit] : 5, v = Math.max(step, Calc.round((num("aq") || 0) + (+el.dataset.s) * step, 1)); $("#aq").value = v; updateAct(); },
+    aquick(el) { $("#aq").value = el.dataset.v; updateAct(); },
+    aint(el) { ui.sheet.intensity = el.dataset.i; document.querySelectorAll("#intSeg button").forEach((b) => b.classList.toggle("on", b === el)); updateAct(); },
     saveAct() {
-      const a = Calc.ACTIVITIES.find((x) => x.id === val("at")), m = num("am");
-      if (!m || m <= 0) { toast("Enter the minutes."); return; }
-      const kcal = Math.round(Calc.activityKcal(a.met, ui.sheet.kg, m)), ed = ui.sheet.editing;
-      if (ed) { const e = S.exercise.find((x) => x.id === ed.id); Object.assign(e, { type: a.name, min: m, kcal }); }
-      else S.exercise.push({ id: Store.uid(), date: ui.date, type: a.name, min: m, kcal });
-      commit(); closeSheet(); toast("Logged " + a.name); render();
+      const st = ui.sheet, a = st.act, amt = num("aq");
+      if (!amt || amt <= 0) { toast("Enter an amount above zero."); return; }
+      const r = Calc.workoutCalc(a, st.kg, { mode: st.mode, min: amt, count: amt, intensity: st.intensity });
+      const fields = { type: a.name, aid: a.id, mode: st.mode === "count" ? "count" : "min", min: r.min, count: r.count, unit: st.mode === "count" ? a.unit : null, intensity: st.mode === "count" ? null : st.intensity, kcal: r.kcal };
+      const before = Calc.daySummary(S, ui.date).actMin, goal = S.profile.exerciseGoalMin;
+      if (st.editing) Object.assign(S.exercise.find((x) => x.id === st.editing.id), fields);
+      else S.exercise.push(Object.assign({ id: Store.uid(), date: ui.date }, fields));
+      const after = Calc.daySummary(S, ui.date).actMin;
+      commit(); closeSheet(); render();
+      if (before < goal && after >= goal) { burst(); toast("Exercise goal reached for the day"); } else toast("Logged " + a.name + ", " + n0(r.kcal) + " kcal");
     },
     delAct() { const id = ui.sheet.editing.id; S.exercise = S.exercise.filter((x) => x.id !== id); commit(); closeSheet(); render(); },
+    quickAdd(el) {
+      const f = findFood(el.dataset.name) || recentFoods().find((x) => x.name === el.dataset.name); if (!f) return;
+      const e = Store.makeEntry({ date: ui.date, meal: guessMeal(), food: f, mode: "srv", qty: 1 });
+      S.foods.push(e); commit(); render();
+      toast("Added " + f.name + " to " + e.meal.toLowerCase(), () => { S.foods = S.foods.filter((x) => x.id !== e.id); commit(); render(); });
+    },
+    undo() { const u = ui.undo; ui.undo = null; $("#toast").classList.remove("show"); if (u) u(); },
+    theme() { FT.Theme.set(FT.Theme.isDark() ? "light" : "dark"); render(); },
+    setTheme(el) { FT.Theme.set(el.dataset.t); render(); },
     editSteps() { simpleNumberSheet("Steps for " + dayLabel(ui.date).toLowerCase(), "Total steps", S.steps[ui.date] || "", "saveSteps"); },
     saveSteps() { const v = num("nv"); if (v === null || v < 0) { toast("Enter a number."); return; } if (v === 0) delete S.steps[ui.date]; else S.steps[ui.date] = Math.round(v); commit(); closeSheet(); render(); },
     weigh() { const cur = S.weights[ui.date]; simpleNumberSheet("Weight for " + dayLabel(ui.date).toLowerCase(), "Weight (" + wUnit() + ")", cur != null ? n1(wDisp(cur)) : n1(wDisp(Calc.latestWeightKg(S, ui.date))), "saveWeight", cur != null ? '<button class="btn ghost block" data-act="clearWeight">Remove this weigh-in</button>' : ""); },
