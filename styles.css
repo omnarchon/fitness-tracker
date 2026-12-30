@@ -779,3 +779,8 @@ button.wday:active i { transform: scale(.88); } .wday i { transition: transform 
 .ph-big { position: relative; margin: 0 0 8px; border-radius: 14px; overflow: hidden; background: var(--card-2); display: grid; place-items: center; min-height: 180px; }
 .ph-big img { width: 100%; max-height: 44vh; object-fit: contain; display: block; opacity: 0; transition: opacity .3s ease; }
 @media (prefers-reduced-motion: reduce) { .ph-th img, .ph-big img { transition: none; } }
+
+/* v25: photo reminder inside the weekly summary */
+.wphoto { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.wphoto span { display: grid; gap: 2px; min-width: 0; } .wphoto b { font-size: 14px; } .wphoto small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.wphoto .btn { flex: none; }

@@ -315,6 +315,16 @@ test("weekly digest: numbers, comparison with the week before, streak, new badge
   assert.equal(w.best.key, "log", "meal logging is the strongest area"); assert.equal(w.focus.key, "protein", "protein and water are both at zero; the first of them is the focus"); assert.equal(w.cur.workoutDays, 3); 
   const first = Calc.weeklyDigest(d, Calc.addDays(T0, 3)); assert.equal(first.days, 4, "a week that starts before the journey is shorter"); assert.equal(first.prev, null);
 });
+test("weekly digest: counts the week's photos and says whether one is needed", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), day = (n) => Calc.addDays(T0, n);
+  for (let i = 0; i <= 13; i++) logDay(d, day(i), 1, 0);
+  let w = Calc.weeklyDigest(d, day(13)); assert.equal(w.photo.count, 0); assert(w.photo.first && w.photo.needed, "no photos yet: the first one is needed");
+  d.photos = [{ id: "a", date: day(2), pose: "front", kg: 88 }, { id: "b", date: day(9), pose: "side", kg: 87 }, { id: "c", date: day(11), pose: "front", kg: 87 }];
+  w = Calc.weeklyDigest(d, day(13)); assert.equal(w.photo.count, 2, "only the 7 days of this week"); assert.deepEqual(w.photo.poses, ["side", "front"]); assert.equal(w.photo.last, day(11)); assert.equal(w.photo.needed, false); assert.equal(w.photo.days, 2);
+  w = Calc.weeklyDigest(d, day(6)); assert.equal(w.photo.count, 1); assert.equal(w.photo.last, day(2));
+  assert.equal(Calc.weeklyDigest(d, day(17)).photo.needed, false, "six days after the last photo"); assert.equal(Calc.weeklyDigest(d, day(18)).photo.needed, true, "seven days after it");
+  assert.equal(Calc.weeklyDigest(d, day(13)).photo.goal.pending, false, "goal not reached, so no goal photo");
+});
 // ---- overeating and reminders ----
 test("burn plan: today's burn goal is capped, extra burn counts toward it, and the rest carries to tomorrow", () => {
   const { d } = journeyData(80, 81, ["brisk"], 45), t = Calc.addDays(T0, 3), big = Math.round(d.plan.kcal + 800);

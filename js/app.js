@@ -679,12 +679,16 @@
       row("Water goal", c.waterHit + " of " + c.days + " days", wkDelta(c.waterHit, p && p.waterHit, "")) +
       row("Average calories", c.avgEaten !== null ? n0(c.avgEaten) + " kcal" : "—", "") +
       (c.avgSteps !== null ? row("Average steps", n0(c.avgSteps), wkDelta(c.avgSteps, p && p.avgSteps, "")) : "") +
-      row("Weight", c.weightChange === null ? (c.weighDays ? "1 weigh-in" : "No weigh-ins") : sgnW(c.weightChange), "");
+      row("Weight", c.weightChange === null ? (c.weighDays ? "1 weigh-in" : "No weigh-ins") : sgnW(c.weightChange), "") +
+      (S.photoOff ? "" : row("Progress photo", w.photo.count ? w.photo.count + (w.photo.count === 1 ? " photo" : " photos") + " · " + w.photo.poses.map((x) => poseName(x).toLowerCase()).join(", ") : "None this week", ""));
+    // a reminder on the current week only, when a photo is due (or the goal photo is still to take)
+    const ph = w.photo, remind = off === 0 && !S.photoOff && (ph.goal.pending || ph.needed);
+    const photoRemind = remind ? '<div class="wphoto"><span><b>' + (ph.goal.pending ? "Take your goal photo" : ph.first ? "Take a starting photo" : "Time for this week's photo") + "</b><small>" + (ph.goal.pending ? "You reached your goal weight. A photo unlocks the Goal photo badge." : ph.first ? "A photo now lets you compare later." : "It has been " + ph.days + " days since your last one.") + '</small></span><button type="button" class="btn sm" data-act="photoAdd">Add photo</button></div>' : "";
     const sk = w.streak;
     const streak = sk.current ? '<div class="wstreak"><span class="flame">' + ico("flame") + "</span><span><b>" + sk.current + "-day meal streak" + (sk.name ? " · " + esc(sk.name) : "") + "</b><small>Best so far: " + sk.best + (sk.best === 1 ? " day" : " days") + "</small></span></div>" : '<div class="wstreak off"><span class="flame">' + ico("flame") + '</span><span><b>No meal streak right now</b><small>' + (sk.best ? "Best so far: " + sk.best + (sk.best === 1 ? " day" : " days") + ". " : "") + "Log a meal today to start one.</small></span></div>";
     return '<section class="card wsum"><div class="meal-h"><h2>Weekly summary</h2><span class="pill">' + label + '</span></div>' +
       '<div class="datebar wknav"><button type="button" data-act="wkNav" data-d="1" aria-label="Previous week"' + (canBack ? "" : " disabled") + '>‹</button><span class="dl">' + esc(shortDate(w.from)) + " – " + esc(shortDate(w.to)) + '</span><button type="button" data-act="wkNav" data-d="-1" aria-label="Next week"' + (off === 0 ? " disabled" : "") + ">›</button></div>" +
-      '<div class="wdays" role="img" aria-label="Days with a meal logged">' + dots + "</div>" + streak +
+      '<div class="wdays" role="img" aria-label="Days with a meal logged">' + dots + "</div>" + streak + photoRemind +
       (w.badges.length ? '<p class="wbadge"><b>New badges:</b> ' + w.badges.map(esc).join(", ") + "</p>" : "") +
       '<div class="wrows">' + rows + "</div>" +
       (w.best ? '<p class="wnote good-n"><b>Best:</b> ' + esc(w.best.text) + "</p>" : "") + (w.focus ? '<p class="wnote"><b>Next:</b> ' + esc(w.focus.text) + "</p>" : "") +
@@ -697,7 +701,7 @@
       "Meal streak: " + sk.current + (sk.current === 1 ? " day" : " days") + " (best " + sk.best + ")",
       "Meals logged: " + c.foodDays + " of " + c.days + " days", "Within calories: " + (c.logged ? c.within + " of " + c.logged + " days" : "n/a"), "Protein goal: " + c.protHit + " of " + c.days + " days",
       "Workouts: " + c.workoutDays + " days, " + n0(c.workoutMin) + " min", "Water goal: " + c.waterHit + " of " + c.days + " days",
-      "Weight: " + (c.weightChange === null ? "n/a" : sgnW(c.weightChange))].concat(w.badges.length ? ["New badges: " + w.badges.join(", ")] : []).join("\n");
+      "Weight: " + (c.weightChange === null ? "n/a" : sgnW(c.weightChange))].concat(S.photoOff ? [] : ["Progress photos: " + w.photo.count]).concat(w.badges.length ? ["New badges: " + w.badges.join(", ")] : []).join("\n");
   }
 
   // ---------- Progress ----------

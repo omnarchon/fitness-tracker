@@ -525,8 +525,10 @@
       { key: "water", ratio: cur.waterHit / n, good: "Reached your water goal on " + cur.waterHit + " of " + n + " days.", next: "Keep a glass of water next to you to reach your water goal." },
       { key: "weigh", ratio: cur.weighDays / n, good: "Weighed in on " + cur.weighDays + " of " + n + " days.", next: "Weigh in every morning so your trend is accurate." },
     ];
+    const pics = (data.photos || []).filter((p) => p.date >= from && p.date <= end).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), ps = photoStatus(data, end);
+    const photo = { count: pics.length, last: pics.length ? pics[pics.length - 1].date : null, poses: pics.map((p) => p.pose).filter((p, i, a) => a.indexOf(p) === i), needed: ps.first || (ps.days !== null && ps.days >= 7), first: ps.first, days: ps.days, goal: goalPhotoStatus(data, end) };
     const best = areas.reduce((a, b) => (b.ratio > a.ratio ? b : a)), focus = areas.reduce((a, b) => (b.ratio < a.ratio ? b : a));
-    return { from, to: end, days: n, cur, prev, dots, streak: { current: sk.current, best: sk.best, tier, name: STREAK_NAME[tier] || "" }, badges, best: best.ratio > 0 ? { key: best.key, text: best.good } : null, focus: focus.ratio < 1 ? { key: focus.key, text: focus.next } : null, target: pl.kcal };
+    return { photo, from, to: end, days: n, cur, prev, dots, streak: { current: sk.current, best: sk.best, tier, name: STREAK_NAME[tier] || "" }, badges, best: best.ratio > 0 ? { key: best.key, text: best.good } : null, focus: focus.ratio < 1 ? { key: focus.key, text: focus.next } : null, target: pl.kcal };
   }
 
   // ---------- weight history ----------
