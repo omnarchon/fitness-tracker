@@ -514,3 +514,5 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 .cmp { margin-bottom: 8px; }
 .cmp .kv b em { font-style: normal; font-weight: 700; font-size: 12px; margin-left: 6px; color: var(--muted); }
 .cmp .kv b em.up { color: var(--accent-ink); } .cmp .kv b em.down { color: var(--accent-ink); }
+
+.copyy { border-color: var(--edge-strong); }

@@ -128,7 +128,7 @@
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small) + '</div><div class="hero-stats">' +
       stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
       (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + "</section>";
-    h += weightCard() + checkInCard();
+    h += weightCard() + checkInCard() + copyYesterdayCard();
     if (ui.date === today()) { const j = Calc.journey(S, today()); h += workoutCard(Calc.workoutToday(S, today(), j)) + journeyCard(j); }
     const qa = recentFoods().slice(0, 6);
     if (qa.length) h += '<section class="card"><h2>Quick add</h2><div class="qadd">' + qa.map((f) => '<button class="qa" data-act="quickAdd" data-name="' + esc(f.name) + '"><span>+ ' + esc(f.name) + "</span><small>" + n0(f.kcal) + " kcal</small></button>").join("") + "</div></section>";
@@ -653,17 +653,28 @@
     }).join("") + '<button class="btn block" data-act="doCopy">Copy to ' + esc(dayLabel(st.target)) + "</button>";
     $("#cpList").innerHTML = h;
   }
-  function doCopy() {
-    const st = ui.sheet, keys = [...document.querySelectorAll(".cpk:checked")].map((c) => c.dataset.g);
-    if (!keys.length) { toast("Tick at least one meal."); return; }
+  // copy the chosen meal groups (all of them when keys is null) from one day to another, with undo
+  function performCopy(fromDate, targetDate, keys) {
     const addedF = [], addedD = [];
-    for (const g of copyGroups(st.copyDate)) {
-      if (!keys.includes(g.key)) continue;
-      g.foods.forEach((e) => { const c = Store.cloneEntry(e, st.target); S.foods.push(c); addedF.push(c.id); });
-      g.drinks.forEach((e) => { const c = Store.cloneDrink(e, st.target); S.drinks.push(c); addedD.push(c.id); });
+    for (const g of copyGroups(fromDate)) {
+      if (keys && !keys.includes(g.key)) continue;
+      g.foods.forEach((e) => { const c = Store.cloneEntry(e, targetDate); S.foods.push(c); addedF.push(c.id); });
+      g.drinks.forEach((e) => { const c = Store.cloneDrink(e, targetDate); S.drinks.push(c); addedD.push(c.id); });
     }
     commit(); closeSheet(); render();
     toast("Copied " + (addedF.length + addedD.length) + " items", () => { S.foods = S.foods.filter((x) => !addedF.includes(x.id)); S.drinks = S.drinks.filter((x) => !addedD.includes(x.id)); commit(); render(); });
+  }
+  function doCopy() {
+    const st = ui.sheet, keys = [...document.querySelectorAll(".cpk:checked")].map((c) => c.dataset.g);
+    if (!keys.length) { toast("Tick at least one meal."); return; }
+    performCopy(st.copyDate, st.target, keys);
+  }
+  // Today: a one-tap shortcut when today is still empty and yesterday has meals
+  function copyYesterdayCard() {
+    const t = today(); if (ui.date !== t || S.foods.some((x) => x.date === t)) return "";
+    const y = Calc.addDays(t, -1), g = copyGroups(y); if (!g.length) return "";
+    const items = g.reduce((a, x) => a + x.foods.length + x.drinks.length, 0), kcal = g.reduce((a, x) => a + kcalOf(x.foods) + kcalOf(x.drinks), 0);
+    return '<section class="card copyy"><div class="meal-h"><h2>Same as yesterday?</h2><span>' + n0(kcal) + ' kcal</span></div><p class="muted">Yesterday you logged ' + items + (items === 1 ? " item" : " items") + '. Add them to today in one tap, or pick which meals.</p><div class="row-btns"><button class="btn sm" data-act="copyAll">Copy all</button><button class="btn sm ghost" data-act="copyOpen">Choose meals</button></div></section>';
   }
 
   // saved meals
@@ -1152,6 +1163,7 @@
     wRange(el) { ui.wr = el.dataset.r; try { localStorage.setItem("ft.wr", ui.wr); } catch (e) { /* ignore */ } render(); },
     backfill: backfillSheet,
     checkIn: checkInOpen,
+    copyAll() { performCopy(Calc.addDays(today(), -1), today(), null); },
     ciFeel(el) { ui.sheet.feeling = el.dataset.f; renderCheckIn(); },
     ciApply() { recordCheckIn(true); },
     ciKeep() { recordCheckIn(false); },
