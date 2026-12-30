@@ -360,6 +360,19 @@ test("reminders: the weekly photo repeats weekly on the weekday the journey star
   assert.deepEqual(Calc.dueReminders(d, "2026-12-30", 9 * 60, 0, { dismissed: [], snooze: {} }).map((r) => r.id).filter((id) => id === "photo"), [], "not in the timed list");
   d.profile.reminders = { photo: { on: false, time: "08:00" } }; ics = Calc.remindersICS(d.profile, "2026-12-31", "2027-04-20", stamp, ""); assert(!ics.includes("Weekly photo"));
 });
+test("goal photo badge: needs a photo on or after the day the goal weight was reached", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), day = (n) => Calc.addDays(T0, n), badge = (data, t) => Calc.milestones(data, t).find((m) => m.id === "goalphoto");
+  d.photos = [{ id: "p0", date: day(1), pose: "front", kg: 88 }];
+  assert(badge(d, day(20)) && !badge(d, day(20)).done, "the badge is listed from the start"); assert.deepEqual(Calc.goalPhotoStatus(d, day(20)), { reached: false, done: false, pending: false }, "no prompt before the goal");
+  d.weights[day(30)] = 80;
+  let g = Calc.goalPhotoStatus(d, day(31)); assert(g.reached && g.pending && !g.done && g.date === day(30), "goal reached, photo still to take"); assert.equal(badge(d, day(31)).done, false, "an earlier photo does not count");
+  d.photos.push({ id: "p1", date: day(30), pose: "front", kg: 80 });
+  g = Calc.goalPhotoStatus(d, day(31)); assert(g.done && !g.pending && g.photo.id === "p1"); assert.equal(badge(d, day(31)).done, true);
+  assert.equal(badge(d, day(29)).done, false, "looking back to before the goal, it is not unlocked");
+  d.photos = [{ id: "p2", date: day(40), pose: "side", kg: 80 }]; assert.equal(Calc.goalPhotoStatus(d, day(31)).done, false, "a photo dated in the future does not count yet"); assert.equal(Calc.goalPhotoStatus(d, day(40)).done, true);
+  const m = journeyData(88, 81, ["brisk"], 45).d; assert(!Calc.milestones(m, day(5)).some((x) => x.id === "goalphoto"), "no goal-photo badge when maintaining weight");
+  assert.equal(Calc.milestones(d, day(40)).filter((x) => x.done).length, Calc.milestones(d, day(40)).filter((x) => x.pct === 1).length);
+});
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
 });

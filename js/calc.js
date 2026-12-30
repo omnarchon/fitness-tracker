@@ -473,6 +473,13 @@
     return { current: sk.current, best: sk.best, loggedToday, atRisk: sk.current > 0 && !loggedToday, tier, name: STREAK_NAME[tier] || "", next, toNext: next ? next - sk.current : 0 };
   }
   /* Things to work toward, each with how far along it is. */
+  /* The goal weight photo: a photo logged on or after the day the goal weight was first reached. */
+  function goalPhotoStatus(data, today) {
+    const pr = data.profile; if (!pr || !data.plan) return { reached: false, done: false, pending: false };
+    const j = journey(data, today); if (!j || j.maintain || !j.reached) return { reached: false, done: false, pending: false };
+    const photo = (data.photos || []).filter((p) => p.date >= j.achievedDate && p.date <= today).sort((a, b) => (a.date < b.date ? -1 : 1))[0] || null;
+    return { reached: true, date: j.achievedDate, done: !!photo, photo, pending: !photo };
+  }
   function milestones(data, today) {
     const pr = data.profile, pl = data.plan; let logDays = 0, workoutDays = 0, waterDays = 0, proteinDays = 0;
     for (const d of rangeDays(pr.startDate, today)) { const s = daySummary(data, d); if (s.logged) { logDays++; if (s.p >= 0.9 * pl.protein) proteinDays++; } if (s.actMin > 0 || s.actKcal > 0) workoutDays++; if (s.fluidMl > 0 && s.fluidMl >= s.waterGoal) waterDays++; }
@@ -487,7 +494,8 @@
     if (j && !j.maintain) {
       const moved = Math.max(0, j.dir * (pr.startWeightKg - j.currentKg));
       list.push({ id: "kg1", title: "First kilo", desc: "Move 1 kg toward your goal", value: moved, target: 1, unit: "kg" }, { id: "kg5", title: "Five kilos", desc: "Move 5 kg toward your goal", value: moved, target: 5, unit: "kg" },
-        { id: "half", title: "Halfway there", desc: "Cover half the distance to your goal weight", value: j.progress * 100, target: 50, unit: "%" }, { id: "goal", title: "Goal reached", desc: "Reach your goal weight", value: j.reached ? 1 : 0, target: 1, unit: "" });
+        { id: "half", title: "Halfway there", desc: "Cover half the distance to your goal weight", value: j.progress * 100, target: 50, unit: "%" }, { id: "goal", title: "Goal reached", desc: "Reach your goal weight", value: j.reached ? 1 : 0, target: 1, unit: "" },
+        { id: "goalphoto", title: "Goal photo", desc: "Take a progress photo once you reach your goal weight", value: goalPhotoStatus(data, today).done ? 1 : 0, target: 1, unit: "" });
     }
     const best = streaks(data, today).food.best;
     for (const t of [3, 7, 14, 30]) list.push({ id: "streak" + t, title: t + "-day streak", desc: "Log a meal " + t + " days in a row", value: best, target: t, unit: "days" });
@@ -638,7 +646,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);

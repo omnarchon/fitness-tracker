@@ -50,6 +50,7 @@ Progress > **Photos** keeps a weekly photo log. A card on Today asks for a start
 - **Add photo** takes or picks a picture, a pose (front, side or back), a date and an optional note. It saves your weight for that day with it.
 - **Compare** shows two photos of the same pose side by side, first and latest by default, with the weeks apart and the weight change. Pick any other pair from the two lists.
 - **Weeks** lists every photo under its week, newest first. Tap one to see it large, add a note, save or share it, or delete it.
+- **Goal photo badge:** once your weight reaches your goal, Today asks for a goal photo. Any photo logged on or after the day you reached it unlocks the **Goal photo** milestone under Progress > Habits.
 - **Privacy:** pictures are shrunk on the phone and kept in the browser's own database (IndexedDB). They are never uploaded. Erase all data removes them.
 - **Backup:** the Excel workbook has a Photo Log sheet that lists date, pose, weight and note, but it cannot hold the pictures, so import does not bring them back. Use Save or share on a photo to keep a copy.
 

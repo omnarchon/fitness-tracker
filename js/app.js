@@ -747,7 +747,9 @@
   const photoLine = (p) => "Week " + Calc.photoWeekNo(S.profile.startDate, p.date) + " · " + shortDate(p.date) + (typeof p.kg === "number" ? " · " + wFmt(p.kg) : "");
 
   function photoNudge() {
-    const st = Calc.photoStatus(S, today()); if (!st.due || ui.date !== today()) return "";
+    const st = Calc.photoStatus(S, today()), gp = Calc.goalPhotoStatus(S, today()), goal = gp.pending && !S.photoOff && !(S.photoSkip && S.photoSkip > today());
+    if ((!st.due && !goal) || ui.date !== today()) return "";
+    if (goal) return '<section class="card checkin photo-nudge goal-photo"><div class="meal-h"><h2>Goal photo</h2><span class="pill ok">Goal reached</span></div><p class="muted">You reached your goal weight on ' + esc(shortDate(gp.date)) + '. Take a photo to unlock the Goal photo badge and see how far you have come.</p><div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button><button class="btn sm ghost" data-act="photoLater">Tomorrow</button></div></section>';
     return '<section class="card checkin photo-nudge"><div class="meal-h"><h2>' + (st.first ? "Starting photo" : "Weekly photo") + '</h2><span class="pill ok">Week ' + st.week + "</span></div><p class=\"muted\">" +
       (st.first ? "Take a starting photo so you can see the change later. Same spot, same light and same pose each week works best." : "It has been " + st.days + " days since your last photo. Take this week's one so the progress shows.") +
       '</p><div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button><button class="btn sm ghost" data-act="photoLater">Tomorrow</button></div></section>';
@@ -755,7 +757,9 @@
 
   function photosView() {
     const t = today(), st = Calc.photoStatus(S, t), weeks = Calc.photoWeeks(S, t);
-    const msg = st.first ? "No photos yet. Take a starting photo, then one a week. Same spot, same light and same pose makes the change easy to see."
+    const gp = Calc.goalPhotoStatus(S, t);
+    const msg = gp.pending ? "You reached your goal weight on " + esc(shortDate(gp.date)) + ". Take a photo to unlock the Goal photo badge."
+      : st.first ? "No photos yet. Take a starting photo, then one a week. Same spot, same light and same pose makes the change easy to see."
       : st.days >= 7 ? "It has been " + st.days + " days since your last photo. Time for this week's."
       : "Last photo: " + esc(dayLabel(st.last)) + ". The next one is due around " + esc(shortDate(Calc.addDays(st.last, 7))) + ".";
     let h = '<section class="card ph-hero"><div class="meal-h"><h2>Weekly photo</h2><span class="pill ' + (st.due ? "warn" : "ok") + '">Week ' + st.week + "</span></div><p class=\"muted\">" + msg + '</p><div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button></div><p class="hint">Photos stay on this phone. They are not part of the Excel backup.</p></section>';
@@ -800,10 +804,13 @@
     const id = Store.uid();
     try { await FT.Photos.save(id, file); } catch (e) { if (go) go.disabled = false; const m = e && e.message ? e.message : "Could not save the photo."; if (msg) msg.textContent = m; toast(m); return; }
     const kg = S.weights[date] != null ? S.weights[date] : Calc.latestWeightKg(S, date);
+    const gpBefore = Calc.goalPhotoStatus(S, today()).done;
     S.photos.push({ id, date, pose, kg: Math.round(kg * 10) / 10, note }); S.photoSkip = null; commit();
+    const unlocked = !gpBefore && Calc.goalPhotoStatus(S, today()).done;
     ui.ps = "photos"; ui.phPose = pose; try { localStorage.setItem("ft.ps", ui.ps); } catch (e) { /* ignore */ }
     if (ui.tab !== "progress") { ui.enter = true; ui.dir = ui.tab === "settings" ? -1 : 1; ui.tab = "progress"; }
-    window.scrollTo(0, 0); closeSheet(); render(); toast("Photo saved · Week " + Calc.photoWeekNo(S.profile.startDate, date));
+    window.scrollTo(0, 0); closeSheet(); render();
+    if (unlocked) { burst(); toast("Goal photo badge unlocked!"); } else toast("Photo saved · Week " + Calc.photoWeekNo(S.profile.startDate, date));
   }
   function photoViewSheet(p) {
     ui.sheet = { photoView: p.id };
