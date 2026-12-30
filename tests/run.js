@@ -258,6 +258,13 @@ test("fruits, vegetables and nuts: mango, carrot and the usual Indian ones are i
   assert.equal(new Set(FOODS.map((f) => f.name)).size, FOODS.length, "food names are unique");
   assert(/aam/.test(byName("Mango, fresh").alias) && /gajar/.test(byName("Carrot").alias), "Hindi names work in search");
 });
+test("Indian dishes, snacks and sweets: the usual ones are in the list under the right filter", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n);
+  for (const n of ["Appam", "Puttu", "Chole bhature", "Misal pav", "Sabudana khichdi", "Dal baati churma", "Paneer tikka", "Mutton biryani", "Rasam", "Sarson ka saag", "Roti / chapati, plain", "Dal tadka"]) assert.equal((byName(n) || {}).cat, "dish", n);
+  for (const n of ["Mathri", "Dahi vada", "Sev puri", "Aloo tikki", "Papdi chaat", "Popcorn, plain", "Samosa", "Pani puri", "Maska pav"]) assert.equal((byName(n) || {}).cat, "snack", n);
+  for (const n of ["Rasmalai", "Kaju katli", "Gajar halwa", "Kulfi", "Shrikhand", "Gulab jamun", "Jalebi", "Motichoor ladoo"]) assert.equal((byName(n) || {}).cat, "sweet", n);
+  assert(FOODS.length >= 300, "a big list");
+});
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
 });

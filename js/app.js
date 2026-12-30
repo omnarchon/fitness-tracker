@@ -128,17 +128,17 @@
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small) + '</div><div class="hero-stats">' +
       stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
       (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + "</section>";
-    h += weightCard() + checkInCard() + copyYesterdayCard();
-    if (ui.date === today()) { const j = Calc.journey(S, today()); h += workoutCard(Calc.workoutToday(S, today(), j)) + journeyCard(j); }
-    const qa = recentFoods().slice(0, 6);
-    if (qa.length) h += '<section class="card"><h2>Quick add</h2><div class="qadd">' + qa.map((f) => '<button class="qa" data-act="quickAdd" data-name="' + esc(f.name) + '"><span>+ ' + esc(f.name) + "</span><small>" + n0(f.kcal) + " kcal</small></button>").join("") + "</div></section>";
-    h += '<section class="card"><h2>Macros</h2>' + macroBar("Protein", s.p, pl.protein, "var(--protein)") + macroBar("Carbs", s.c, pl.carbs, "var(--carbs)") + macroBar("Fat", s.f, pl.fat, "var(--fat)") + "</section>";
     if (s.eaten > s.budget) h += burnCard(s);
     else if (s.eaten > pl.kcal) h += '<section class="card good"><h2>Covered by your activity</h2><p>You ate ' + n0(s.eaten - pl.kcal) + " kcal over your target, and today's activity (" + n0(s.burned) + " kcal) balances it.</p></section>";
+    h += '<section class="card"><h2>Macros</h2>' + macroBar("Protein", s.p, pl.protein, "var(--protein)") + macroBar("Carbs", s.c, pl.carbs, "var(--carbs)") + macroBar("Fat", s.f, pl.fat, "var(--fat)") + "</section>";
     h += hydrationCard(s);
     const stPct = pr.stepsGoal ? Math.min(100, (s.steps / pr.stepsGoal) * 100) : 0;
     h += '<section class="card"><h2>Steps</h2>' + prog("Steps", n0(s.steps) + " / " + n0(pr.stepsGoal), stPct, "var(--accent)") +
       '<div class="row-btns"><button class="btn sm" data-act="addActivity">Log activity</button><button class="btn sm ghost" data-act="editSteps">Set steps</button></div></section>';
+    h += weightCard() + checkInCard() + copyYesterdayCard();
+    if (ui.date === today()) { const j = Calc.journey(S, today()); h += workoutCard(Calc.workoutToday(S, today(), j)) + journeyCard(j); }
+    const qa = recentFoods().slice(0, 6);
+    if (qa.length) h += '<section class="card"><h2>Quick add</h2><div class="qadd">' + qa.map((f) => '<button class="qa" data-act="quickAdd" data-name="' + esc(f.name) + '"><span>+ ' + esc(f.name) + "</span><small>" + n0(f.kcal) + " kcal</small></button>").join("") + "</div></section>";
     h += '<button class="fab" data-act="addFood" data-meal="' + guessMeal() + '">+ Add food</button>';
     return h;
   }
@@ -932,7 +932,7 @@
   function renderWelcome() {
     const feat = (k, t, s) => '<li><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">' + ICON[k] + "</svg><span><b>" + t + "</b><small>" + s + "</small></span></li>";
     return '<div class="welcome enter"><img class="logo" src="icons/icon-192.png" width="88" height="88" alt=""><h1>Fitness Tracker</h1><p class="lead">Set your goal and get daily calories, protein, carbs and fat. Then log meals, drinks and workouts in a few taps.</p>' +
-      '<ul class="feats">' + feat("food", "Indian foods, fruits and vegetables", "About " + Math.floor(FT.FOODS.length / 10) * 10 + " foods, counted for you") + feat("drinks", "Water, tea, coffee and juice", "Calories and caffeine included") + feat("move", Calc.ACTIVITIES.length + " workouts", "Home, gym and outdoor, by minutes or reps") + feat("progress", "Charts and Excel backup", "Your data stays on this phone") + "</ul>" +
+      '<ul class="feats">' + feat("food", "Indian foods, fruits and vegetables", "About " + Math.floor(FT.FOODS.length / 10) * 10 + " foods, snacks and sweets, counted for you") + feat("drinks", "Water, tea, coffee and juice", "Calories and caffeine included") + feat("move", Calc.ACTIVITIES.length + " workouts", "Home, gym and outdoor, by minutes or reps") + feat("progress", "Charts and Excel backup", "Your data stays on this phone") + "</ul>" +
       '<button class="btn block" data-act="begin">Get started</button><button class="link center" data-act="importPick">I already have an Excel backup</button><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><p class="muted center fine">Takes about a minute.</p></div>';
   }
   function renderSetup() {
