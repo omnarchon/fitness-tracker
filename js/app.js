@@ -539,6 +539,46 @@
     if (from < pr.startDate) from = pr.startDate;
     return { from, end };
   }
+  // ---------- weekly summary (top of Progress) ----------
+  const wkDelta = (c, p, unit) => { if (p === null || p === undefined || c === null || c === undefined) return ""; const d = c - p; return Math.abs(d) < 0.5 ? '<small class="wd">same</small>' : '<small class="wd ' + (d > 0 ? "pos" : "neg") + '">' + (d > 0 ? "▲ " : "▼ ") + n0(Math.abs(d)) + (unit || "") + "</small>"; };
+  function weekRange() {
+    const t = today(), pr = S.profile; let off = ui.wk || 0, end = Calc.addDays(t, -7 * off);
+    while (off > 0 && end < pr.startDate) { off--; end = Calc.addDays(t, -7 * off); }
+    ui.wk = off; return { off, end };
+  }
+  function weekCard() {
+    const pr = S.profile, { off, end } = weekRange(), w = Calc.weeklyDigest(S, end), p = w.prev, c = w.cur;
+    const canBack = Calc.addDays(end, -7) >= pr.startDate, label = off === 0 ? "This week" : off === 1 ? "Last week" : off + " weeks ago";
+    const dots = w.dots.map((d) => '<span class="wday' + (d.date === today() ? " now" : "") + '"><em>' + Calc.parseISO(d.date).toLocaleDateString("en-US", { weekday: "narrow" }) + '</em><i class="' + (d.food ? d.state : "none") + '" title="' + esc(shortDate(d.date)) + '"></i></span>').join("");
+    const row = (l, v, dl) => '<div class="wrow"><span>' + l + "</span><b>" + v + "</b>" + (dl || "") + "</div>";
+    const rows = row("Meals logged", c.foodDays + " of " + c.days + " days", wkDelta(c.foodDays, p && p.foodDays, "")) +
+      row("Within calories", c.logged ? c.within + " of " + c.logged + " days" : "—", wkDelta(c.within, p && p.within, "")) +
+      row("Protein goal", c.protHit + " of " + c.days + " days", wkDelta(c.protHit, p && p.protHit, "")) +
+      row("Workouts", c.workoutDays + (c.workoutDays === 1 ? " day" : " days") + " · " + n0(c.workoutMin) + " min", wkDelta(c.workoutMin, p && p.workoutMin, " min")) +
+      row("Water goal", c.waterHit + " of " + c.days + " days", wkDelta(c.waterHit, p && p.waterHit, "")) +
+      row("Average calories", c.avgEaten !== null ? n0(c.avgEaten) + " kcal" : "—", "") +
+      (c.avgSteps !== null ? row("Average steps", n0(c.avgSteps), wkDelta(c.avgSteps, p && p.avgSteps, "")) : "") +
+      row("Weight", c.weightChange === null ? (c.weighDays ? "1 weigh-in" : "No weigh-ins") : sgnW(c.weightChange), "");
+    const sk = w.streak;
+    const streak = sk.current ? '<div class="wstreak"><span class="flame">' + ico("flame") + "</span><span><b>" + sk.current + "-day meal streak" + (sk.name ? " · " + esc(sk.name) : "") + "</b><small>Best so far: " + sk.best + (sk.best === 1 ? " day" : " days") + "</small></span></div>" : '<div class="wstreak off"><span class="flame">' + ico("flame") + '</span><span><b>No meal streak right now</b><small>' + (sk.best ? "Best so far: " + sk.best + (sk.best === 1 ? " day" : " days") + ". " : "") + "Log a meal today to start one.</small></span></div>";
+    return '<section class="card wsum"><div class="meal-h"><h2>Weekly summary</h2><span class="pill">' + label + '</span></div>' +
+      '<div class="datebar wknav"><button type="button" data-act="wkNav" data-d="1" aria-label="Previous week"' + (canBack ? "" : " disabled") + '>‹</button><span class="dl">' + esc(shortDate(w.from)) + " – " + esc(shortDate(w.to)) + '</span><button type="button" data-act="wkNav" data-d="-1" aria-label="Next week"' + (off === 0 ? " disabled" : "") + ">›</button></div>" +
+      '<div class="wdays" role="img" aria-label="Days with a meal logged">' + dots + "</div>" + streak +
+      (w.badges.length ? '<p class="wbadge"><b>New badges:</b> ' + w.badges.map(esc).join(", ") + "</p>" : "") +
+      '<div class="wrows">' + rows + "</div>" +
+      (w.best ? '<p class="wnote good-n"><b>Best:</b> ' + esc(w.best.text) + "</p>" : "") + (w.focus ? '<p class="wnote"><b>Next:</b> ' + esc(w.focus.text) + "</p>" : "") +
+      (p ? '<p class="muted">Arrows compare with the 7 days before.</p>' : '<p class="muted">' + (w.days < 7 ? "Your journey started partway through this week." : "No earlier week to compare with yet.") + "</p>") +
+      '<div class="row-btns"><button class="btn sm ghost" data-act="wkShare">Share summary</button></div></section>';
+  }
+  function weekText() {
+    const { end } = weekRange(), w = Calc.weeklyDigest(S, end), c = w.cur, sk = w.streak;
+    return ["My week, " + shortDate(w.from) + " to " + shortDate(w.to),
+      "Meal streak: " + sk.current + (sk.current === 1 ? " day" : " days") + " (best " + sk.best + ")",
+      "Meals logged: " + c.foodDays + " of " + c.days + " days", "Within calories: " + (c.logged ? c.within + " of " + c.logged + " days" : "n/a"), "Protein goal: " + c.protHit + " of " + c.days + " days",
+      "Workouts: " + c.workoutDays + " days, " + n0(c.workoutMin) + " min", "Water goal: " + c.waterHit + " of " + c.days + " days",
+      "Weight: " + (c.weightChange === null ? "n/a" : sgnW(c.weightChange))].concat(w.badges.length ? ["New badges: " + w.badges.join(", ")] : []).join("\n");
+  }
+
   // ---------- Progress ----------
   const PM = [["weight", "Weight"], ["cal", "Calories"], ["prot", "Protein"], ["water", "Water"], ["work", "Workouts"], ["steps", "Steps"]];
   const tile = (l, v) => '<div class="tile"><span>' + l + "</span><b>" + v + "</b></div>";
@@ -566,7 +606,7 @@
     const cur = Calc.rangeStats(S, from, end), pf = Calc.addDays(from, -n), pt = Calc.addDays(from, -1);
     const prev = ui.range !== "all" && pf >= pr.startDate ? Calc.rangeStats(S, pf, pt) : null, losing = pr.goalWeightKg < pr.startWeightKg - 0.05;
     const tileBtn = (m, label, big, sub, dl) => '<button type="button" class="ptile' + (ui.pm === m ? " on" : "") + '" data-act="pm" data-m="' + m + '"><span>' + label + "</span><b>" + big + "</b><small>" + sub + "</small>" + dl + "</button>";
-    let h = '<div class="seg scroll" role="tablist" aria-label="Range">' + [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 months"], ["365", "Year"], ["all", "Plan"]].map((r) => '<button type="button" class="' + (ui.range === r[0] ? "on" : "") + '" data-act="range" data-r="' + r[0] + '">' + r[1] + "</button>").join("") + "</div>";
+    let h = weekCard() + '<div class="seg scroll" role="tablist" aria-label="Range">' + [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 months"], ["365", "Year"], ["all", "Plan"]].map((r) => '<button type="button" class="' + (ui.range === r[0] ? "on" : "") + '" data-act="range" data-r="' + r[0] + '">' + r[1] + "</button>").join("") + "</div>";
     h += '<div class="ptiles">' +
       tileBtn("cal", "Calories", cur.avgEaten !== null ? n0(cur.avgEaten) : "—", "avg a day · target " + n0(pl.kcal), delta(cur.avgEaten, prev && prev.avgEaten, " kcal", false)) +
       tileBtn("prot", "Protein", cur.avgProtein !== null ? n0(cur.avgProtein) + " g" : "—", "avg a day · goal " + n0(pl.protein) + " g", delta(cur.avgProtein, prev && prev.avgProtein, " g", true)) +
@@ -1342,6 +1382,12 @@
     },
     closeSheet() { closeSheet(); },
     range(el) { ui.range = el.dataset.r; render(); },
+    wkNav(el) { ui.wk = Math.max(0, (ui.wk || 0) + (+el.dataset.d)); render(); },
+    async wkShare() {
+      const text = weekText();
+      try { if (navigator.share) await navigator.share({ text, title: "My week" }); else { await navigator.clipboard.writeText(text); toast("Summary copied."); } }
+      catch (e) { if (e && e.name !== "AbortError") { try { await navigator.clipboard.writeText(text); toast("Summary copied."); } catch (x) { toast("Could not share the summary."); } } }
+    },
     units(el) { S.profile.units = el.dataset.u; commit(); render(); },
     // setup wizard
     begin() { ui.setup.step = "about"; ui.setup.dir = "fwd"; render(); },

@@ -302,6 +302,19 @@ test("meal streak: counts days with a meal, earns badges, and a day not yet logg
   const ms = Calc.milestones(d, Calc.addDays(T0, 8)), by = (id) => ms.find((x) => x.id === id);
   assert.equal(by("streak3").done, true); assert.equal(by("streak7").done, true, "badges keep the best run"); assert.equal(by("streak14").done, false);
 });
+// ---- weekly summary ----
+test("weekly digest: numbers, comparison with the week before, streak, new badges, best and next focus", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45);
+  for (let i = 0; i <= 13; i++) if (i !== 9) logDay(d, Calc.addDays(T0, i), 1, i % 2 ? 1 : 0);   // day 9 missed; workouts on odd days
+  d.weights[Calc.addDays(T0, 8)] = 87; d.weights[Calc.addDays(T0, 13)] = 86;
+  const w = Calc.weeklyDigest(d, Calc.addDays(T0, 13)); assert.equal(w.days, 7); assert.equal(w.from, Calc.addDays(T0, 7));
+  assert.equal(w.cur.foodDays, 6); assert.equal(w.prev.foodDays, 7); assert.equal(w.prev.days, 7);
+  assert.equal(w.streak.current, 4); assert.equal(w.streak.best, 9); assert.equal(w.cur.weighDays, 2); assert(Math.abs(w.cur.weightChange + 1) < 1e-9);
+  assert.equal(w.dots.length, 7); assert.equal(w.dots[2].state, "none"); assert.equal(w.dots[2].food, false);
+  assert(!w.badges.includes("7-day streak"), "that badge was earned the week before"); const w1 = Calc.weeklyDigest(d, Calc.addDays(T0, 8)); assert(w1.badges.includes("3-day streak") && w1.badges.includes("7-day streak"), "earned during week one: " + w1.badges.join(","));
+  assert.equal(w.best.key, "log", "meal logging is the strongest area"); assert.equal(w.focus.key, "protein", "protein and water are both at zero; the first of them is the focus"); assert.equal(w.cur.workoutDays, 3); 
+  const first = Calc.weeklyDigest(d, Calc.addDays(T0, 3)); assert.equal(first.days, 4, "a week that starts before the journey is shorter"); assert.equal(first.prev, null);
+});
 // ---- overeating and reminders ----
 test("burn plan: today's burn goal is capped, extra burn counts toward it, and the rest carries to tomorrow", () => {
   const { d } = journeyData(80, 81, ["brisk"], 45), t = Calc.addDays(T0, 3), big = Math.round(d.plan.kcal + 800);

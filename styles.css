@@ -609,3 +609,26 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 .streak .st-t small { color: var(--muted); font-size: 13px; }
 .streak.risk { border-color: color-mix(in srgb, var(--over) 45%, var(--line)); background: color-mix(in srgb, var(--over) 7%, var(--card)); }
 .streak.risk .flame svg { fill: none; }
+
+/* v19: weekly summary */
+.wsum .datebar.wknav { margin: 4px 0 10px; }
+.wdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 4px 0 12px; }
+.wday { display: grid; justify-items: center; gap: 4px; }
+.wday em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); }
+.wday.now em { color: var(--ink); }
+.wday i { width: 100%; max-width: 34px; aspect-ratio: 1; border-radius: 9px; background: var(--grid); display: block; }
+.wday i.on { background: var(--good); } .wday i.near { background: var(--warn); } .wday i.over { background: var(--over); }
+.wday i.none { background: none; border: 1.5px dashed var(--line); }
+.wday.now i { outline: 2px solid var(--ink); outline-offset: 1px; }
+.wstreak { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--warn) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.wstreak .flame { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--warn) 25%, var(--card)); }
+.wstreak .flame svg { width: 22px; height: 22px; fill: var(--warn); stroke: var(--warn-ink); stroke-width: 1.5; stroke-linejoin: round; }
+.wstreak.off { background: var(--card-2, var(--card)); border-color: var(--line); } .wstreak.off .flame svg { fill: none; stroke: var(--muted); } .wstreak.off .flame { background: var(--grid); }
+.wstreak span:last-child { display: grid; } .wstreak small { color: var(--muted); font-size: 12.5px; }
+.wbadge { margin: 10px 0 0; font-size: 14px; }
+.wrows { margin-top: 10px; }
+.wrow { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.wrow span { color: var(--muted); font-size: 14px; } .wrow b { font-variant-numeric: tabular-nums; text-align: right; }
+.wrow .wd { grid-column: 2; text-align: right; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.wrow .wd.pos { color: var(--good-ink); } .wrow .wd.neg { color: var(--over-ink); }
+.wnote { margin: 10px 0 0; font-size: 14px; } .wnote.good-n b { color: var(--good-ink); }

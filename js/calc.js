@@ -492,6 +492,33 @@
     return list.map((m) => Object.assign(m, { done: m.value >= m.target, pct: Math.min(1, m.value / m.target) }));
   }
 
+  // ---------- weekly summary ----------
+  /* A seven-day digest ending on `end`: the numbers, the same numbers a week earlier, the meal streak at the end
+     of the week, badges earned during it, the strongest area and the one to work on next. */
+  function weeklyDigest(data, end) {
+    const pr = data.profile, pl = data.plan, from0 = addDays(end, -6), from = from0 < pr.startDate ? pr.startDate : from0;
+    const stats = (a, b) => {
+      const days = rangeDays(a, b), r = rangeStats(data, a, b); let foodDays = 0;
+      for (const d of days) if (data.foods.some((x) => x.date === d)) foodDays++;
+      return { days: days.length, foodDays, within: r.within, logged: r.logged, protHit: r.protHit, workoutDays: r.workoutDays, workoutMin: r.workoutMinutes, workoutKcal: r.workoutKcal, waterHit: r.waterHit, weighDays: r.weighIns, avgEaten: r.avgEaten, avgSteps: r.avgSteps, weightChange: r.weightChange };
+    };
+    const cur = stats(from, end), pf = addDays(from0, -7), prev = pf >= pr.startDate ? stats(pf, addDays(from0, -1)) : null;
+    const dots = rangeDays(from, end).map((d) => ({ date: d, state: dayStatus(data, d).state, food: data.foods.some((x) => x.date === d) }));
+    const sk = streaks(data, end).food, tier = STREAK_TIERS.filter((t) => sk.current >= t).pop() || 0;
+    const doneAt = (d) => (d >= pr.startDate ? milestones(data, d).filter((m) => m.done).map((m) => m.id) : []);
+    const was = new Set(from > pr.startDate ? doneAt(addDays(from, -1)) : []);
+    const badges = milestones(data, end).filter((m) => m.done && !was.has(m.id)).map((m) => m.title);
+    const n = cur.days, areas = [
+      { key: "log", ratio: cur.foodDays / n, good: "Logged meals on " + cur.foodDays + " of " + n + " days.", next: "Log at least one meal every day to build your streak." },
+      { key: "protein", ratio: cur.protHit / n, good: "Hit your protein goal on " + cur.protHit + " of " + n + " days.", next: "Add a protein-rich food to one meal a day." },
+      { key: "workout", ratio: Math.min(1, cur.workoutDays / Math.min(n, 5)), good: "Worked out on " + cur.workoutDays + " of " + n + " days.", next: "Fit in a short workout on the days you skipped." },
+      { key: "water", ratio: cur.waterHit / n, good: "Reached your water goal on " + cur.waterHit + " of " + n + " days.", next: "Keep a glass of water next to you to reach your water goal." },
+      { key: "weigh", ratio: cur.weighDays / n, good: "Weighed in on " + cur.weighDays + " of " + n + " days.", next: "Weigh in every morning so your trend is accurate." },
+    ];
+    const best = areas.reduce((a, b) => (b.ratio > a.ratio ? b : a)), focus = areas.reduce((a, b) => (b.ratio < a.ratio ? b : a));
+    return { from, to: end, days: n, cur, prev, dots, streak: { current: sk.current, best: sk.best, tier, name: STREAK_NAME[tier] || "" }, badges, best: best.ratio > 0 ? { key: best.key, text: best.good } : null, focus: focus.ratio < 1 ? { key: focus.key, text: focus.next } : null, target: pl.kcal };
+  }
+
   // ---------- weight history ----------
   const RANGE_DAYS = { "7": 7, "30": 30, "90": 90, "180": 180, "365": 365 };
   /* The span a weight graph covers. The journey's first day is the left edge when the range reaches back further,
@@ -585,7 +612,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);
