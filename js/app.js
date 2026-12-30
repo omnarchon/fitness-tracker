@@ -792,8 +792,13 @@
   // the latest photo of each pose, as a small collage in the photo reminders: a reference for the same pose and light
   function lastPhotosStrip(cls) {
     const ps = Calc.lastPhotos(S, today()); if (!ps.length) return "";
-    return '<div class="lastp ' + (cls || "") + '"><p class="lastp-h">Your last photos</p><div class="lastp-g" style="--n:' + ps.length + '">' +
+    return '<div class="lastp ' + (cls || "") + '"><div class="lastp-top"><p class="lastp-h">Your last photos</p><button type="button" class="btn sm ghost" data-act="lastCollage">Save or share</button></div><div class="lastp-g" style="--n:' + ps.length + '">' +
       ps.map((p) => '<button type="button" class="ph-th" data-act="photoView" data-id="' + p.id + '">' + photoImg("t:" + p.id, "", poseName(p.pose) + " photo, " + shortDate(p.date)) + '<span class="ph-tag">' + esc(poseName(p.pose)) + " · " + esc(shortDate(p.date)) + "</span></button>").join("") + "</div></div>";
+  }
+  function lastCollage() {
+    const ps = Calc.lastPhotos(S, today()); if (!ps.length) { toast("No photos yet"); return; }
+    const plan = { rows: [{ pose: ps[0].pose, cells: ps }], blank: true, count: ps.length, kgFirst: null, kgLast: null, title: "Your last photos", sub: "Latest photo of each pose, to match next time" };
+    return collageOpen(plan, "last-photos-" + today() + ".jpg", "Your latest photo of each pose", "Your last photos");
   }
   function photoNudge() {
     const st = Calc.photoStatus(S, today()), gp = Calc.goalPhotoStatus(S, today()), goal = gp.pending && !S.photoOff && !(S.photoSkip && S.photoSkip > today());
@@ -1858,6 +1863,7 @@
     collageMonth(el) { ui.phMonth = el.dataset.m; ui.sub = true; render(); },
     collageMake(el) { collageSheet(el.dataset.m); },
     wkCollage(el) { wkCollage(el); },
+    lastCollage() { lastCollage(); },
     collageShare,
     photoLater() { S.photoSkip = Calc.addDays(today(), 1); commit(); render(); toast("I will ask again tomorrow"); },
     photoNudgeSet(el) { S.photoOff = el.dataset.v === "off"; const rem = Calc.remindersOf(S.profile); rem.photo.on = !S.photoOff; S.profile.reminders = rem; commit(); render(); },

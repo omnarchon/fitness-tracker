@@ -804,3 +804,7 @@ button.wday:active i { transform: scale(.88); } .wday i { transition: transform 
 .lastp-h { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .lastp-g { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; max-width: 330px; }
 .lastp .ph-tag { left: 4px; right: 4px; bottom: 4px; font-size: 10.5px; padding: 2px 5px; }
+
+/* v32: save or share the last photos as one picture */
+.lastp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.lastp-top .lastp-h { margin: 0; }
