@@ -111,9 +111,9 @@
     const prof = [["Setting", "Value"],
       ["units", pr.units], ["sex", pr.sex], ["age", pr.age], ["heightCm", pr.heightCm], ["activity", pr.activity],
       ["startWeightKg", pr.startWeightKg], ["goalWeightKg", pr.goalWeightKg], ["startDate", pr.startDate], ["targetDate", pr.targetDate],
-      ["exerciseGoalMin", pr.exerciseGoalMin], ["stepsGoal", pr.stepsGoal], ["waterGoalMl", pr.waterGoalMl], ["countOtherFluids", pr.countOtherFluids ? 1 : 0],
+      ["exerciseGoalMin", pr.exerciseGoalMin], ["stepsGoal", pr.stepsGoal], ["waterGoalMl", pr.waterGoalMl], ["countOtherFluids", pr.countOtherFluids ? 1 : 0], ["workoutPrefs", (pr.workoutPrefs || []).join(",")], ["workoutCapMin", pr.workoutCapMin],
       ["planKcal", pl.kcal], ["planProtein", pl.protein], ["planCarbs", pl.carbs], ["planFat", pl.fat],
-      ["planManual", pl.manual ? 1 : 0], ["planVer", pl.ver], ["planWorkoutKcal", pl.workoutKcal], ["planFinishDate", pl.finishDate], ["planFinishDays", pl.finishDays], ["bmr", pl.bmr], ["tdee", pl.tdee], ["deficit", pl.deficit], ["weeklyKg", pl.weeklyKg], ["planCreated", pl.createdAt],
+      ["planManual", pl.manual ? 1 : 0], ["planVer", pl.ver], ["planBaseTdee", pl.baseTdee], ["planWorkoutKcal", pl.workoutKcal], ["planWorkoutMin", pl.workout && pl.workout.minutes], ["planWorkoutRate", pl.workout && pl.workout.rate], ["planFinishDate", pl.finishDate], ["planFinishDays", pl.finishDays], ["bmr", pl.bmr], ["tdee", pl.tdee], ["deficit", pl.deficit], ["weeklyKg", pl.weeklyKg], ["planCreated", pl.createdAt],
       ["exportedOn", today]];
     return [
       { name: "Daily Summary", widths: [12, 12, 12, 16, 12, 11, 11, 9, 12, 9, 12, 11, 14, 12, 12], numFmt: [0, 3, 3, 3, 3, 2, 2, 2, 3, 3, 2, 3, 3, 3, 3], rows: summary },
@@ -167,11 +167,11 @@
         heightCm: num(prof.heightCm, 170), activity: Calc.ACTIVITY[prof.activity] ? prof.activity : "light",
         startWeightKg: num(prof.startWeightKg), goalWeightKg: num(prof.goalWeightKg),
         startDate: normDate(prof.startDate) || Calc.todayISO(), targetDate: normDate(prof.targetDate) || Calc.todayISO(),
-        exerciseGoalMin: num(prof.exerciseGoalMin, 30), stepsGoal: num(prof.stepsGoal, 8000), waterGoalMl: num(prof.waterGoalMl) || undefined, countOtherFluids: num(prof.countOtherFluids) === 1,
+        exerciseGoalMin: num(prof.exerciseGoalMin, 30), stepsGoal: num(prof.stepsGoal, 8000), waterGoalMl: num(prof.waterGoalMl) || undefined, countOtherFluids: num(prof.countOtherFluids) === 1, workoutPrefs: prof.workoutPrefs ? String(prof.workoutPrefs).split(",").filter((id) => Calc.ACT_BY_ID[id]) : ["brisk"], workoutCapMin: num(prof.workoutCapMin) || 45,
       };
       d.plan = {
         kcal: num(prof.planKcal), protein: num(prof.planProtein), carbs: num(prof.planCarbs), fat: num(prof.planFat),
-        manual: num(prof.planManual) === 1, ver: num(prof.planVer) || undefined, workoutKcal: num(prof.planWorkoutKcal), finishDate: normDate(prof.planFinishDate), finishDays: num(prof.planFinishDays) || null, bmr: num(prof.bmr), tdee: num(prof.tdee), deficit: num(prof.deficit), weeklyKg: num(prof.weeklyKg),
+        manual: num(prof.planManual) === 1, ver: num(prof.planVer) || undefined, baseTdee: num(prof.planBaseTdee) || undefined, workout: prof.planWorkoutMin ? { minutes: num(prof.planWorkoutMin), rate: num(prof.planWorkoutRate), kcal: num(prof.planWorkoutKcal), short: false, prefs: prof.workoutPrefs ? String(prof.workoutPrefs).split(",") : ["brisk"] } : undefined, workoutKcal: num(prof.planWorkoutKcal), finishDate: normDate(prof.planFinishDate), finishDays: num(prof.planFinishDays) || null, bmr: num(prof.bmr), tdee: num(prof.tdee), deficit: num(prof.deficit), weeklyKg: num(prof.weeklyKg),
         createdAt: normDate(prof.planCreated) || d.profile.startDate,
       };
     }

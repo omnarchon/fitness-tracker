@@ -129,6 +129,63 @@ test("corrections: changing numbers or moving the day updates the totals", () =>
 test("gud ki chai is in the drinks list", () => {
   const g = DRINKS.filter((x) => /^Gud ki chai/.test(x.name)); assert(g.length >= 2); assert(g.every((x) => x.kind === "tea" && x.kcal > 0));
 });
+// ---- workout plan and goal timeline ----
+const T0 = "2026-12-30";
+function journeyData(goal, days, prefs, cap) {
+  const f = { sex: "male", age: 32, heightCm: 175, weightKg: 88, goalKg: goal, days, activity: "light", prefs, capMin: cap }, p = Calc.buildPlan(f), d = Store.emptyData();
+  d.profile = { units: "metric", sex: "male", age: 32, heightCm: 175, activity: "light", startWeightKg: 88, goalWeightKg: goal, startDate: T0, targetDate: Calc.addDays(T0, days), exerciseGoalMin: p.workout.minutes, stepsGoal: 8000, workoutPrefs: prefs, workoutCapMin: cap };
+  d.plan = { ver: 2, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, bmr: p.bmr, tdee: p.tdee, baseTdee: p.baseTdee, workoutKcal: p.workoutKcal, deficit: p.deficit, weeklyKg: p.weeklyKg, finishDays: p.finishDays, workout: p.workout };
+  d.weights[T0] = 88; return { d, p };
+}
+function logDay(d, date, eat, work) {
+  const e = d.plan.kcal * eat; d.foods.push({ id: "f" + date, date, meal: "Lunch", name: "x", mode: "srv", qty: 1, unit: "1", sg: 100, per: { kcal: e, p: 0, c: 0, f: 0 }, kcal: e, p: 0, c: 0, f: 0 });
+  const kcal = Math.round(d.plan.workout.kcal * work); if (kcal > 0) d.exercise.push({ id: "e" + date, date, type: "Brisk walk", aid: "brisk", mode: "min", min: Math.round(d.plan.workout.minutes * work), count: 0, unit: null, intensity: "moderate", kcal });
+}
+function projectAfter(eat, work, goal = 80, days = 81) { const { d } = journeyData(goal, days, ["brisk"], 45), today = Calc.addDays(T0, 14); for (let i = 0; i <= 14; i++) logDay(d, Calc.addDays(T0, i), eat, work); return { d, j: Calc.journey(d, today), today }; }
+test("home workouts: chin tucks, side and front leg raises are in the list and burn calories", () => {
+  for (const id of ["chintuck", "sidelegraise", "frontlegraise"]) { const a = Calc.ACT_BY_ID[id]; assert(a && a.unit === "reps", id); assert(Calc.workoutCalc(a, 70, { mode: "count", count: 30 }).kcal >= 1); assert(Calc.workoutCalc(a, 70, { mode: "min", min: 10 }).kcal > 0); }
+  assert(Calc.ACTIVITIES.length >= 150);
+});
+test("workout plan: minutes stay between the floor and the user's limit, and more time asked for means a later date when capped", () => {
+  const a = journeyData(80, 81, ["brisk"], 45).p, b = journeyData(80, 81, ["brisk"], 20).p, gentle = journeyData(85, 81, ["brisk"], 45).p;
+  assert(a.workout.minutes >= 15 && a.workout.minutes <= 45); assert(b.workout.minutes <= 20); assert(b.finishDays > a.finishDays, "a tighter limit moves the finish later");
+  assert.equal(gentle.workout.minutes, 15); assert.equal(gentle.workout.short, false);
+});
+test("workout plan: items add up to the minute total and rep moves become rep counts", () => {
+  const items = Calc.workoutItems(["brisk", "sidelegraise", "chintuck"], 45, 80);
+  assert.equal(items.length, 3); assert.equal(items.find((x) => x.aid === "brisk").reps, 0); assert(items.find((x) => x.aid === "sidelegraise").reps > 0);
+  assert(Math.abs(items.reduce((a, x) => a + x.minutes, 0) - 45) <= 2);
+});
+test("goal timeline: skipping workouts pushes the date later, doing extra pulls it earlier", () => {
+  const onPlan = projectAfter(1, 1).j, skip = projectAfter(1, 0).j, extra = projectAfter(1, 2).j, overeat = projectAfter(1.15, 1).j;
+  assert(skip.projectedTotal > onPlan.projectedTotal && extra.projectedTotal < onPlan.projectedTotal && overeat.projectedTotal > onPlan.projectedTotal);
+  assert.equal(onPlan.basis, "recent"); assert(onPlan.daysEarly === onPlan.totalDays - onPlan.projectedTotal);
+});
+test("goal timeline: a day with only a snack logged is treated as an unfinished log, not a big deficit", () => {
+  const full = projectAfter(1, 1).j, partial = projectAfter(0.2, 1).j;
+  assert.equal(partial.projectedTotal, full.projectedTotal, "unfinished logs do not make the date look better");
+});
+test("goal timeline: before any data it follows the plan", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), j = Calc.journey(d, T0);
+  assert.equal(j.basis, "plan"); assert(j.projectedTotal > 0); assert.equal(j.reached, false);
+});
+test("goal timeline: reaching the goal reports how many days it took and how early", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45); for (let i = 0; i <= 60; i++) logDay(d, Calc.addDays(T0, i), 1, 1);
+  d.weights[Calc.addDays(T0, 60)] = 79.8; const j = Calc.journey(d, Calc.addDays(T0, 61));
+  assert.equal(j.reached, true); assert.equal(j.achievedDays, 60); assert.equal(j.achievedEarly, 21);
+});
+test("daily workout target: tracks progress in calories, shows minutes left, and re-works itself when you fall behind", () => {
+  const { d } = projectAfter(1, 0), today = Calc.addDays(T0, 14), j = Calc.journey(d, today), w = Calc.workoutToday(d, today, j);
+  assert(w.minutes >= 15 && w.minutes <= 45); assert.equal(w.doneKcal, 0); assert(w.leftMin > 0 && !w.done);
+  d.exercise.push({ id: "t", date: today, type: "Brisk walk", aid: "brisk", mode: "min", min: w.minutes, count: 0, unit: null, intensity: "moderate", kcal: Math.ceil(w.goalKcal) });
+  const w2 = Calc.workoutToday(d, today, Calc.journey(d, today)); assert(w2.done && w2.leftMin === 0 && w2.pct === 1);
+  const fresh = journeyData(80, 81, ["brisk"], 45), wf = Calc.workoutToday(fresh.d, T0, Calc.journey(fresh.d, T0));
+  assert(w.rawMinutes >= wf.rawMinutes, "after skipping workouts the daily need is not lower than at the start");
+});
+test("excel: workout choices survive a backup", async () => {
+  const { d } = journeyData(80, 81, ["brisk", "sidelegraise", "chintuck"], 60), back = await Store.importBytes(Store.exportBytes(d, T0));
+  assert.deepEqual(back.profile.workoutPrefs, ["brisk", "sidelegraise", "chintuck"]); assert.equal(back.profile.workoutCapMin, 60); assert.equal(back.plan.workout.minutes, d.plan.workout.minutes);
+});
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
 });

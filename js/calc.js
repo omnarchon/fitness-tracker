@@ -14,7 +14,7 @@
   // Workout list. MET = effort at a steady pace; burn is net of resting: (MET - 1) x kg x hours.
   // Rep-based moves also have a unit and seconds per rep, so reps convert to minutes at the same pace.
   // Row: [category, id, name, MET, rep unit, seconds per rep]
-  const ACT_CATS = ["Walk & run", "Cardio & cycling", "Strength & gym", "Bodyweight", "HIIT & circuits", "Sports", "Water", "Mind & body", "Dance & classes", "Home & outdoors"];
+  const ACT_CATS = ["Walk & run", "Cardio & cycling", "Strength & gym", "Bodyweight", "HIIT & circuits", "Home: neck & posture", "Home: legs & glutes", "Home: core", "Home: upper body", "Home: cardio", "Stretch & mobility", "Sports", "Water", "Mind & body", "Dance & classes", "Home & outdoors"];
   const ACT_ROWS = [
     ["Walk & run", "walk", "Walking, easy", 2.8], ["Walk & run", "brisk", "Brisk walk", 4.3], ["Walk & run", "powerwalk", "Power walking", 5],
     ["Walk & run", "hike", "Hiking", 6], ["Walk & run", "incline", "Treadmill, incline walk", 6], ["Walk & run", "jog", "Jogging", 7],
@@ -37,6 +37,41 @@
     ["Bodyweight", "glute", "Glute bridges", 4, "reps", 3], ["Bodyweight", "box", "Box jumps", 8, "reps", 3], ["Bodyweight", "wallsit", "Wall sit", 3.5],
     ["HIIT & circuits", "hiit", "HIIT", 8], ["HIIT & circuits", "tabata", "Tabata", 9], ["HIIT & circuits", "crossfit", "CrossFit", 8],
     ["HIIT & circuits", "circuit", "Circuit training", 8], ["HIIT & circuits", "bootcamp", "Boot camp", 8], ["HIIT & circuits", "plyo", "Plyometrics", 8], ["HIIT & circuits", "calisthenics", "Calisthenics", 6],
+    // Home workouts: no equipment. Low-effort moves burn little per rep; the numbers are honest estimates.
+    ["Home: neck & posture", "chintuck", "Chin tucks", 2, "reps", 4], ["Home: neck & posture", "neckrot", "Neck rotations", 2, "reps", 5],
+    ["Home: neck & posture", "neckside", "Neck side tilts", 2, "reps", 4], ["Home: neck & posture", "shoulderroll", "Shoulder rolls", 2.3, "reps", 2],
+    ["Home: neck & posture", "armcircle", "Arm circles", 2.8, "reps", 1.5], ["Home: neck & posture", "wallangel", "Wall angels", 2.8, "reps", 4],
+    ["Home: neck & posture", "scapsqueeze", "Shoulder blade squeezes", 2.5, "reps", 3], ["Home: neck & posture", "catcow", "Cat-cow stretch", 2.5, "reps", 4],
+    ["Home: neck & posture", "neckstretch", "Neck and shoulder stretch", 2],
+    ["Home: legs & glutes", "sidelegraise", "Side leg raises", 3.5, "reps", 3], ["Home: legs & glutes", "frontlegraise", "Front leg raises", 3.5, "reps", 3],
+    ["Home: legs & glutes", "backlegraise", "Back leg raises", 3.5, "reps", 3], ["Home: legs & glutes", "donkeykick", "Donkey kicks", 4, "reps", 3],
+    ["Home: legs & glutes", "hydrant", "Fire hydrants", 4, "reps", 3], ["Home: legs & glutes", "clamshell", "Clamshells", 3, "reps", 3],
+    ["Home: legs & glutes", "calfraise", "Calf raises", 3.5, "reps", 2], ["Home: legs & glutes", "sumosquat", "Sumo squats", 5.5, "reps", 3],
+    ["Home: legs & glutes", "jumpsquat", "Squat jumps", 8.5, "reps", 2], ["Home: legs & glutes", "reverselunge", "Reverse lunges", 6, "reps", 3],
+    ["Home: legs & glutes", "sidelunge", "Side lunges", 5.5, "reps", 3], ["Home: legs & glutes", "curtsy", "Curtsy lunges", 5.5, "reps", 3],
+    ["Home: legs & glutes", "splitsquat", "Bulgarian split squats", 6, "reps", 4], ["Home: legs & glutes", "stepup", "Step-ups (stairs or chair)", 6, "reps", 2.5],
+    ["Home: legs & glutes", "singlebridge", "Single-leg glute bridges", 4.5, "reps", 3], ["Home: legs & glutes", "hipabduct", "Standing hip abduction", 3.5, "reps", 3],
+    ["Home: legs & glutes", "legswing", "Standing leg swings", 3.5, "reps", 2.5],
+    ["Home: core", "sideplank", "Side plank", 3.3], ["Home: core", "bicyclecrunch", "Bicycle crunches", 5, "reps", 1.5],
+    ["Home: core", "russiantwist", "Russian twists", 4.5, "reps", 1.5], ["Home: core", "flutter", "Flutter kicks", 4.5, "reps", 1],
+    ["Home: core", "scissor", "Scissor kicks", 4.5, "reps", 1], ["Home: core", "reversecrunch", "Reverse crunches", 4.5, "reps", 2.5],
+    ["Home: core", "deadbug", "Dead bug", 3.5, "reps", 3], ["Home: core", "birddog", "Bird dog", 3.5, "reps", 4],
+    ["Home: core", "superman", "Superman hold", 3.5, "reps", 3], ["Home: core", "vup", "V-ups", 6, "reps", 3],
+    ["Home: core", "heeltouch", "Heel touches", 4, "reps", 1.5], ["Home: core", "hollow", "Hollow body hold", 3.5],
+    ["Home: core", "toetouch", "Toe touches", 4, "reps", 2], ["Home: core", "sidecrunch", "Standing side crunches", 3.5, "reps", 2],
+    ["Home: upper body", "kneepushup", "Knee push-ups", 5, "reps", 3], ["Home: upper body", "wallpushup", "Wall push-ups", 3.5, "reps", 3],
+    ["Home: upper body", "inclinepushup", "Incline push-ups", 6, "reps", 3], ["Home: upper body", "diamondpushup", "Diamond push-ups", 8, "reps", 3],
+    ["Home: upper body", "pikepushup", "Pike push-ups", 8, "reps", 3], ["Home: upper body", "chairdip", "Chair tricep dips", 5, "reps", 3],
+    ["Home: upper body", "shadowbox", "Shadow boxing", 6],
+    ["Home: cardio", "highknees", "High knees", 8, "reps", 0.7], ["Home: cardio", "buttkicks", "Butt kicks", 7, "reps", 0.7],
+    ["Home: cardio", "marching", "Marching in place", 3.5], ["Home: cardio", "skater", "Skater hops", 8, "reps", 1.5],
+    ["Home: cardio", "starjump", "Star jumps", 8.5, "reps", 1.2], ["Home: cardio", "shuffle", "Side shuffles", 7],
+    ["Home: cardio", "homedance", "Dancing at home", 4.5], ["Home: cardio", "jogplace", "Jogging in place", 6.5],
+    ["Stretch & mobility", "hamstringstretch", "Hamstring stretch", 2.3], ["Stretch & mobility", "quadstretch", "Quad stretch", 2.3],
+    ["Stretch & mobility", "hipflexor", "Hip flexor stretch", 2.3], ["Stretch & mobility", "childpose", "Child's pose", 2],
+    ["Stretch & mobility", "downdog", "Downward dog", 3], ["Stretch & mobility", "cobra", "Cobra pose", 2.5],
+    ["Stretch & mobility", "foamroll", "Foam rolling", 2.5], ["Stretch & mobility", "warrior", "Warrior poses", 3],
+    ["Stretch & mobility", "treepose", "Tree pose", 2.5], ["Stretch & mobility", "fullstretch", "Full-body stretch routine", 2.3],
     ["Sports", "badminton", "Badminton", 5.5], ["Sports", "tennis", "Tennis", 7.3], ["Sports", "tabletennis", "Table tennis", 4], ["Sports", "squash", "Squash", 12],
     ["Sports", "cricket", "Cricket", 4.8], ["Sports", "football", "Football / soccer", 8], ["Sports", "basketball", "Basketball", 6.5], ["Sports", "volleyball", "Volleyball", 4],
     ["Sports", "hockey", "Hockey", 8], ["Sports", "kabaddi", "Kabaddi", 7], ["Sports", "khokho", "Kho-kho", 7], ["Sports", "boxing", "Boxing / bag work", 7.8],
@@ -82,8 +117,10 @@
      Daily burn = resting burn x activity outside workouts + the planned workout minutes. */
   function makePlan(p) {
     const b = bmr(p);
-    const workoutKcal = Math.round(activityKcal(PLAN_WORKOUT_MET, p.weightKg, p.exerciseMin || 0));
-    const tdee = b * (ACTIVITY[p.activity] || ACTIVITY.light).f + workoutKcal;
+    const perMin = p.workoutRate != null ? p.workoutRate : activityKcal(PLAN_WORKOUT_MET, p.weightKg, 1); // net kcal per minute of the workouts you chose
+    const workoutKcal = Math.round((p.exerciseMin || 0) * perMin);
+    const baseTdee = b * (ACTIVITY[p.activity] || ACTIVITY.light).f;
+    const tdee = baseTdee + workoutKcal;
     const days = Math.max(1, p.days);
     const diffKg = p.weightKg - p.goalKg; // positive = lose
     const wanted = (diffKg * KCAL_PER_KG) / days; // positive = daily deficit wanted
@@ -110,7 +147,7 @@
     const onTime = !(losing || gaining) || (finishDays !== null && finishDays <= days + 1);
 
     return {
-      bmr: Math.round(b), tdee: Math.round(tdee), workoutKcal, kcal, protein, carbs, fat,
+      bmr: Math.round(b), tdee: Math.round(tdee), baseTdee: Math.round(baseTdee), workoutKcal, kcal, protein, carbs, fat,
       deficit: Math.round(deficit), weeklyKg: round((deficit * 7) / KCAL_PER_KG, 2),
       days, finishDays, onTime, capped: wanted > maxDeficit + 1 || wanted < -maxSurplus - 1, floored,
       goal: losing ? "lose" : gaining ? "gain" : "maintain",
@@ -156,6 +193,115 @@
       { id: "pushup", label: "Push-ups", value: repsFor("pushup"), unit: "reps" },
       { id: "surya", label: "Surya namaskar", value: repsFor("surya"), unit: "rounds" },
     ];
+  }
+
+  // ---------- workout plan and goal timeline ----------
+  const POPULAR_PREFS = ["brisk", "jog", "cycle", "yoga", "surya", "pushup", "squat", "sidelegraise", "frontlegraise", "chintuck", "bicyclecrunch", "skip"];
+  const MIN_WORKOUT = 15; // a sensible daily floor, in minutes
+  const prefIds = (prefs) => { const ok = (prefs || []).filter((id) => ACT_BY_ID[id]); return ok.length ? ok : ["brisk"]; };
+  // average net kcal per minute across the workouts the user picked
+  function prefRate(prefs, kg) { const ids = prefIds(prefs); return (ids.reduce((s, id) => s + (ACT_BY_ID[id].met - 1), 0) / ids.length) * kg / 60; }
+
+  /* Daily minimum minutes. The diet carries a comfortable share of the deficit and workouts cover the rest,
+     rounded up to 5 minutes, never below 15 and never above what the person said they can give. */
+  function planWorkoutMinutes(p) {
+    const cap = Math.max(MIN_WORKOUT, p.capMin || 45), need = ((p.weightKg - p.goalKg) * KCAL_PER_KG) / Math.max(1, p.days);
+    if (need <= 0) return MIN_WORKOUT;
+    const comfortable = Math.min(0.18 * p.tdeeBase, 500), minutes = (need - comfortable) / Math.max(0.1, p.rate);
+    return clamp(Math.ceil(minutes / 5) * 5, MIN_WORKOUT, cap);
+  }
+  /* One call: the calorie and macro plan plus the daily minimum workout.
+     p: { sex, age, heightCm, weightKg, goalKg, days, activity, prefs, capMin } */
+  function buildPlan(p) {
+    const rate = prefRate(p.prefs, p.weightKg), tdeeBase = bmr(p) * (ACTIVITY[p.activity] || ACTIVITY.light).f;
+    const wanted = planWorkoutMinutes({ tdeeBase, weightKg: p.weightKg, goalKg: p.goalKg, days: p.days, rate, capMin: p.capMin });
+    const plan = makePlan({ sex: p.sex, age: p.age, heightCm: p.heightCm, weightKg: p.weightKg, goalKg: p.goalKg, days: p.days, activity: p.activity, exerciseMin: wanted, workoutRate: rate });
+    const rawNeed = (((p.weightKg - p.goalKg) * KCAL_PER_KG) / Math.max(1, p.days) - Math.min(0.18 * tdeeBase, 500)) / Math.max(0.1, rate);
+    plan.workout = { minutes: wanted, rate, kcal: plan.workoutKcal, short: p.goalKg < p.weightKg && Math.ceil(rawNeed / 5) * 5 > Math.max(MIN_WORKOUT, p.capMin || 45), prefs: prefIds(p.prefs) };
+    return plan;
+  }
+  /* Split a minute total across the chosen workouts.
+     Rep moves are capped at about 3 minutes of work each (60 push-ups, say); the rest goes to time-based picks like walking.
+     If every pick is a rep move the caps widen step by step. Reps come back as sets of about 20 to 25. */
+  function workoutItems(prefs, minutes, kg) {
+    const acts = prefIds(prefs).map((id) => ACT_BY_ID[id]), n = acts.length;
+    let alloc = new Array(n).fill(0);
+    for (let mult = 1; mult <= 4; mult++) {
+      alloc = new Array(n).fill(0); let remaining = minutes, open = acts.map((_, i) => i);
+      while (remaining > 0.01 && open.length) {
+        const share = remaining / open.length;
+        for (const i of open.slice()) {
+          const room = acts[i].unit ? 3 * mult - alloc[i] : Infinity, give = Math.min(share, room);
+          alloc[i] += give; remaining -= give; if (room - give <= 0.001) open.splice(open.indexOf(i), 1);
+        }
+      }
+      if (remaining <= 0.01) break;
+    }
+    return acts.map((a, i) => {
+      const rate = ((a.met - 1) * kg) / 60, raw = a.unit ? (alloc[i] * 60) / a.sec : 0, reps = a.unit ? Math.max(1, raw >= 20 ? Math.round(raw / 5) * 5 : Math.round(raw)) : 0;
+      const sets = reps ? Math.ceil(reps / 25) : 0;
+      return { aid: a.id, name: a.name, unit: a.unit, minutes: Math.max(1, Math.round(alloc[i])), reps, sets, perSet: sets ? Math.ceil(reps / sets) : 0, kcal: Math.round(rate * alloc[i]) };
+    });
+  }
+  const baseTdeeOf = (plan) => (plan.baseTdee != null ? plan.baseTdee : (plan.tdee || 0) - (plan.workoutKcal || 0));
+
+  // What one day really added up to: resting + activity burn minus what was eaten (the plan's target on days with no food logged).
+  function dayActual(data, date) {
+    const s = daySummary(data, date), hasData = s.logged || s.burned > 0.5 || s.actMin > 0;
+    // A day with only a snack logged is probably an unfinished log, not a fast: below 60% of the target counts as on-plan.
+    const eaten = s.logged && s.eaten >= 0.6 * data.plan.kcal ? s.eaten : data.plan.kcal;
+    return { hasData, deficit: baseTdeeOf(data.plan) + s.burned - eaten, burned: s.burned };
+  }
+
+  /* Where the person is on the way to the goal and when they will get there at their recent pace. */
+  function journey(data, today) {
+    const pr = data.profile, pl = data.plan; if (!pr || !pl) return null;
+    const goal = pr.goalWeightKg, start = pr.startWeightKg, totalDays = Math.max(1, daysBetween(pr.startDate, pr.targetDate));
+    const dir = goal < start - 0.05 ? 1 : goal > start + 0.05 ? -1 : 0;
+    if (!dir) return { maintain: true, totalDays };
+    const elapsed = Math.max(0, daysBetween(pr.startDate, today)), planDef = pl.deficit || 0;
+    let cum = 0; const recent = [];
+    for (const d of rangeDays(pr.startDate, today > pr.startDate ? today : pr.startDate)) {
+      const a = dayActual(data, d); cum += a.hasData ? a.deficit : planDef;
+      if (a.hasData && daysBetween(d, today) < 7) recent.push(a.deficit);
+    }
+    const estimated = start - cum / KCAL_PER_KG;
+    const lastWeighIns = Object.keys(data.weights).filter((d) => d >= pr.startDate && d <= today && daysBetween(d, today) <= 7).sort().slice(-3);
+    const measured = lastWeighIns.length ? lastWeighIns.reduce((a, d) => a + data.weights[d], 0) / lastWeighIns.length : null;
+    const currentKg = measured != null ? measured : estimated;
+    // first weigh-in at or past the goal
+    let achievedDate = null;
+    for (const d of Object.keys(data.weights).filter((x) => x >= pr.startDate).sort()) { if (dir === 1 ? data.weights[d] <= goal + 0.05 : data.weights[d] >= goal - 0.05) { achievedDate = d; break; } }
+    const reached = achievedDate !== null;
+    const remainingKg = reached ? 0 : Math.max(0, dir === 1 ? currentKg - goal : goal - currentKg), remainingKcal = remainingKg * KCAL_PER_KG;
+    const basis = recent.length >= 3 ? "recent" : "plan", fwd = basis === "recent" ? recent.reduce((a, x) => a + x, 0) / recent.length : planDef;
+    const effective = dir * fwd;
+    const daysToTarget = Math.max(1, daysBetween(today, pr.targetDate));
+    let projectedLeft = null;
+    if (!reached) projectedLeft = effective > 50 ? Math.ceil(remainingKcal / effective) : null;
+    if (projectedLeft !== null && projectedLeft > 365) projectedLeft = null;
+    const projectedFinish = projectedLeft !== null ? addDays(today, projectedLeft) : null;
+    const projectedTotal = projectedLeft !== null ? elapsed + projectedLeft : null;
+    const achievedDays = reached ? Math.max(1, daysBetween(pr.startDate, achievedDate)) : null;
+    return {
+      dir, totalDays, elapsed, dayNo: Math.min(elapsed + 1, totalDays), daysToTarget, currentKg, measured: measured != null, remainingKg, remainingKcal,
+      requiredPerDay: remainingKcal / daysToTarget, basis, dailyDeficit: fwd, projectedLeft, projectedFinish, projectedTotal,
+      daysEarly: projectedTotal !== null ? totalDays - projectedTotal : null, reached, achievedDate, achievedDays, achievedEarly: reached ? totalDays - achievedDays : null,
+      progress: Math.max(0, Math.min(1, Math.abs(start - goal) < 0.05 ? 1 : (dir * (start - currentKg)) / Math.abs(start - goal))), startKg: start, goalKg: goal,
+    };
+  }
+
+  /* Today's workout target, re-worked from what is left to lose and the days left. */
+  function workoutToday(data, date, j) {
+    const pr = data.profile, pl = data.plan; if (!pr || !pl) return null;
+    const kg = latestWeightKg(data, date), prefs = prefIds(pr.workoutPrefs), rate = prefRate(prefs, kg), cap = Math.max(MIN_WORKOUT, pr.workoutCapMin || 45);
+    const eatingDeficit = baseTdeeOf(pl) - pl.kcal;                 // what the calorie target alone gives per day
+    const needKcal = j && !j.maintain && !j.reached ? Math.max(0, j.requiredPerDay - eatingDeficit) : 0;
+    const raw = Math.ceil(needKcal / Math.max(0.1, rate) / 5) * 5, minutes = clamp(raw || MIN_WORKOUT, MIN_WORKOUT, cap), planned = workoutItems(prefs, minutes, kg), goalKcal = planned.reduce((a, x) => a + x.kcal, 0) || minutes * rate;
+    const entries = data.exercise.filter((x) => x.date === date), doneKcal = entries.reduce((a, x) => a + x.kcal, 0), doneMin = entries.reduce((a, x) => a + x.min, 0);
+    const items = planned.map((it) => { const k = entries.filter((x) => x.aid === it.aid).reduce((a, x) => a + x.kcal, 0); return Object.assign(it, { doneKcal: k, pct: it.kcal ? Math.min(1, k / it.kcal) : 0 }); });
+    const leftKcal = Math.max(0, goalKcal - doneKcal);
+    return { minutes, goalKcal, rate, short: raw > cap, rawMinutes: raw, doneKcal, doneMin, leftKcal, leftMin: Math.ceil(leftKcal / Math.max(0.1, rate)), pct: goalKcal ? Math.min(1, doneKcal / goalKcal) : 0, done: leftKcal <= 0.5, items, cap };
   }
 
   // ---- safety checks ----
@@ -226,7 +372,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);
