@@ -56,6 +56,14 @@ Progress > **Photos** keeps a weekly photo log. A card on Today asks for a start
 - **Privacy:** pictures are shrunk on the phone and kept in the browser's own database (IndexedDB). They are never uploaded. Erase all data removes them.
 - **Backup:** the Excel workbook has a Photo Log sheet that lists date, pose, weight and note, but it cannot hold the pictures, so import does not bring them back. Use Save or share on a photo to keep a copy.
 
+### Monthly photo collage
+
+A month of weekly photos laid out together makes the change easy to see: the front and side photo from each week, with the date and weight under each one. These two images are an **example** made from the sample images. The app does not build collages itself. To make one from your own photos, use Save or share on each photo in the log and place them in any collage or photo app.
+
+| Dark | Light |
+|---|---|
+| <img src="docs/screenshots/photo-collage-dark.png" alt="Example monthly photo collage, dark" width="420"> | <img src="docs/screenshots/photo-collage-light.png" alt="Example monthly photo collage, light" width="420"> |
+
 ## Reminders and overeating
 
 - **Burn it off:** when you eat over your target, Today (and the top of Activity) shows a *Burn it off* card. It adds your planned workout and today's share of the extra (at most 500 kcal a day; the rest carries to tomorrow), then lists ways to burn it outdoors (walk, jog, run, cycle) and at home (jumping jacks, high knees, burpees and more) with the minutes each takes. Pick one and the card counts down the minutes left as you log activity.
