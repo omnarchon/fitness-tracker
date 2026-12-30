@@ -86,7 +86,7 @@
     const views = { today: viewToday, food: viewFood, drinks: viewDrinks, move: viewMove, progress: viewProgress, settings: viewSettings };
     $("#main").className = ui.enter ? "enter " + (ui.dir < 0 ? "back" : "fwd") : ui.sub ? "subswap" : ""; ui.enter = false; ui.sub = false;
     $("#main").innerHTML = views[ui.tab]();
-    renderTabs(); decorate(); hydratePhotos($("#main"));
+    renderTabs(); decorate(); hydratePhotos($("#main")); prepWeekPic();
     if (ui.tab === "progress") drawProgress();
     if (ui.tab === "move") drawMoveChart();
     if (ui.tab === "drinks") drawDrinksChart();
@@ -677,11 +677,27 @@
     return '<div class="wcol"><div class="meal-h"><h3>Photo collage</h3><span>' + plan.count + (plan.count === 1 ? " photo" : " photos") + '</span></div><div class="wcol-g" style="--n:' + n + '">' + g + "</div>" +
       '<p class="muted">' + (plan.compare ? "Each pose, before and this week." : "This week's photos. Next week's will sit beside them.") + '</p><div class="row-btns"><button type="button" class="btn sm ghost" data-act="wkCollage" data-from="' + w.from + '" data-to="' + w.to + '">Save or share collage</button></div></div>';
   }
+  function weekPlanFor(from, to) {
+    const plan = Calc.weekCollagePlan(S, from, to); if (!plan.ok) return null;
+    plan.title = shortDate(plan.from) + " – " + shortDate(plan.to); plan.sub = plan.compare ? "Before and this week" : "This week's progress photos"; return plan;
+  }
   async function wkCollage(el) {
-    const plan = Calc.weekCollagePlan(S, el.dataset.from, el.dataset.to); if (!plan.ok) { toast("No photos in that week"); return; }
-    plan.title = shortDate(plan.from) + " – " + shortDate(plan.to); plan.sub = (plan.compare ? "Before and this week" : "This week's progress photos");
+    const plan = weekPlanFor(el.dataset.from, el.dataset.to); if (!plan) { toast("No photos in that week"); return; }
     return collageOpen(plan, "progress-week-" + el.dataset.to + ".jpg", "Collage of your progress photos for the week of " + shortDate(plan.from));
   }
+  // The shared summary carries the week's collage as a picture where the phone can share files. A share must start
+  // right after the tap, so the picture is made ahead of time (when the summary is on screen) and kept until the photos,
+  // the theme or the unit change.
+  const canShareFiles = () => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] })); } catch (e) { return false; } };
+  function weekPicKey(plan) { return [plan.from, plan.to, S.profile.units, getComputedStyle(document.documentElement).getPropertyValue("--bg"), plan.rows.map((r) => r.cells.map((c) => (c ? c.id + ":" + c.kg : "-")).join(",")).join("|")].join("#"); }
+  async function weekPicFile() {
+    if (S.photoOff || !canShareFiles()) return null;
+    const { end } = weekRange(), w = Calc.weeklyDigest(S, end), plan = weekPlanFor(w.from, w.to); if (!plan) return null;
+    const key = weekPicKey(plan);
+    if (!ui.wkPic || ui.wkPic.key !== key) { const job = drawCollage(plan).then((blob) => ({ key, blob })); ui.wkPic = { key, job }; }
+    try { const r = await (ui.wkPic.job || Promise.resolve(ui.wkPic)); ui.wkPic = { key, blob: r.blob }; return new File([r.blob], "progress-week-" + w.to + ".jpg", { type: "image/jpeg" }); } catch (e) { ui.wkPic = null; return null; }
+  }
+  function prepWeekPic() { if (ui.tab === "progress" && (ui.ps || "overview") === "habits") setTimeout(() => { if (ui.tab === "progress" && ui.ps === "habits") weekPicFile().catch(() => {}); }, 600); }
   function weekCard() {
     const pr = S.profile, { off, end } = weekRange(), w = Calc.weeklyDigest(S, end), p = w.prev, c = w.cur;
     const canBack = Calc.addDays(end, -7) >= pr.startDate, label = off === 0 ? "This week" : off === 1 ? "Last week" : off + " weeks ago";
@@ -1726,9 +1742,14 @@
     range(el) { ui.range = el.dataset.r; render(); },
     wkNav(el) { ui.wk = Math.max(0, (ui.wk || 0) + (+el.dataset.d)); render(); },
     async wkShare() {
-      const text = weekText();
-      try { if (navigator.share) await navigator.share({ text, title: "My week" }); else { await navigator.clipboard.writeText(text); toast("Summary copied."); } }
-      catch (e) { if (e && e.name !== "AbortError") { try { await navigator.clipboard.writeText(text); toast("Summary copied."); } catch (x) { toast("Could not share the summary."); } } }
+      const text = weekText(), file = await weekPicFile();
+      const copy = async () => { try { await navigator.clipboard.writeText(text); toast("Summary copied."); } catch (x) { toast("Could not share the summary."); } };
+      try { if (navigator.share) await navigator.share(file ? { text, title: "My week", files: [file] } : { text, title: "My week" }); else await copy(); }
+      catch (e) {
+        if (e && e.name === "AbortError") return;
+        if (file) { try { await navigator.share({ text, title: "My week" }); return; } catch (x) { if (x && x.name === "AbortError") return; } } // the picture was refused: send the text alone
+        await copy();
+      }
     },
     units(el) { S.profile.units = el.dataset.u; commit(); render(); },
     // setup wizard
