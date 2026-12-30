@@ -315,6 +315,17 @@ test("weekly digest: numbers, comparison with the week before, streak, new badge
   assert.equal(w.best.key, "log", "meal logging is the strongest area"); assert.equal(w.focus.key, "protein", "protein and water are both at zero; the first of them is the focus"); assert.equal(w.cur.workoutDays, 3); 
   const first = Calc.weeklyDigest(d, Calc.addDays(T0, 3)); assert.equal(first.days, 4, "a week that starts before the journey is shorter"); assert.equal(first.prev, null);
 });
+test("photo streak badge photos: the first run of N consecutive weeks, one photo a week, lined up on the most used pose", () => {
+  const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n), T = day(60); // Dec 1 is the start, so day 0 is week 1
+  assert.equal(Calc.streakPhotos(d, 2, T), null, "no photos, no run");
+  d.photos = [{ id: "a", date: day(0), pose: "side", kg: 88 }, { id: "b", date: day(1), pose: "front", kg: 87.9 }, { id: "c", date: day(7), pose: "front", kg: 87.5 }, { id: "d", date: day(14), pose: "side", kg: 87 }, { id: "e", date: day(35), pose: "front", kg: 86 }, { id: "f", date: day(42), pose: "front", kg: 85.5 }];
+  let r = Calc.streakPhotos(d, 3, T); assert.deepEqual(r.weeks, [1, 2, 3]); assert.equal(r.pose, "front", "front and side are tied at two weeks each, and front comes first");
+  assert.deepEqual(r.cells.map((p) => p.id), ["b", "c", "d"], "week 1 its front photo, week 2 front, week 3 has no front so its first photo (side)"); assert.equal(r.kgFirst, 87.9); assert.equal(r.kgLast, 87);
+  assert.equal(Calc.streakPhotos(d, 4, T), null, "weeks 1-3 then 6-7: no run of four");
+  r = Calc.streakPhotos(d, 2, T); assert.deepEqual(r.weeks, [1, 2], "the first run that reaches two weeks");
+  assert.equal(Calc.streakPhotos(d, 2, day(8)).cells.length, 2); assert.equal(Calc.streakPhotos(d, 3, day(8)), null, "photos after the day are ignored");
+  d.photos.push({ id: "g", date: day(21), pose: "front" }); r = Calc.streakPhotos(d, 4, T); assert.deepEqual(r.weeks, [1, 2, 3, 4]); assert.equal(r.cells.length, 4);
+});
 test("last photos: the latest photo of each pose up to the day, in front/side/back order, without stale poses", () => {
   const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n);
   assert.deepEqual(Calc.lastPhotos(d, day(30)), [], "no photos, no strip");

@@ -677,6 +677,14 @@
     return '<div class="wcol"><div class="meal-h"><h3>Photo collage</h3><span>' + plan.count + (plan.count === 1 ? " photo" : " photos") + '</span></div><div class="wcol-g" style="--n:' + n + '">' + g + "</div>" +
       '<p class="muted">' + (plan.compare ? "Each pose, before and this week." : "This week's photos. Next week's will sit beside them.") + '</p><div class="row-btns"><button type="button" class="btn sm ghost" data-act="wkCollage" data-from="' + w.from + '" data-to="' + w.to + '">Save or share collage</button></div></div>';
   }
+  // a photo streak badge opens the photos that earned it: one per week, a row of up to four
+  function streakCollage(n) {
+    const sp = Calc.streakPhotos(S, n, today()); if (!sp) return false;
+    const cols = Math.min(n, 4), rows = [];
+    for (let i = 0; i < sp.cells.length; i += cols) { const cells = sp.cells.slice(i, i + cols); while (cells.length < cols) cells.push(null); rows.push({ pose: sp.pose, cells }); }
+    const plan = { rows, blank: true, count: sp.cells.length, kgFirst: sp.kgFirst, kgLast: sp.kgLast, title: n + "-week photo streak", sub: "Weeks " + sp.weeks[0] + " to " + sp.weeks[sp.weeks.length - 1] + ", a photo every week" };
+    collageOpen(plan, "photo-streak-" + n + "-weeks.jpg", "The " + n + " weekly photos behind your " + n + "-week photo streak", n + "-week photo streak"); return true;
+  }
   function weekPlanFor(from, to) {
     const plan = Calc.weekCollagePlan(S, from, to); if (!plan.ok) return null;
     plan.title = shortDate(plan.from) + " – " + shortDate(plan.to); plan.sub = plan.compare ? "Before and this week" : "This week's progress photos"; return plan;
@@ -891,11 +899,12 @@
     const x0 = (W - gridW) / 2;
     for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
       const p = plan.rows[r].cells[i], x = x0 + i * (tw + gap), y = head + r * (th + cap + rowGap);
+      if (!p && plan.blank) continue; // the unused spaces in the last row of a streak collage
       g.save(); rrect(g, x, y, tw, th, 22); g.clip(); g.fillStyle = P.card; g.fillRect(x, y, tw, th);
       if (p) { try { const blob = await FT.Photos.get(p.id); if (blob) { const im = await loadImg(blob), k = Math.max(tw / im.naturalWidth, th / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k; g.drawImage(im, x + (tw - dw) / 2, y + (th - dh) / 2, dw, dh); } } catch (e) { /* leave the cell empty */ } }
       g.restore(); rrect(g, x, y, tw, th, 22); g.strokeStyle = P.line; g.lineWidth = 2; g.stroke();
       if (p) {
-        g.fillStyle = "rgba(0,0,0,.6)"; rrect(g, x + 14, y + th - 54, 104, 40, 20); g.fill(); g.fillStyle = "#ffffff"; g.font = "700 22px " + font; g.fillText(poseName(plan.rows[r].pose), x + 38, y + th - 26);
+        g.fillStyle = "rgba(0,0,0,.6)"; rrect(g, x + 14, y + th - 54, 104, 40, 20); g.fill(); g.fillStyle = "#ffffff"; g.font = "700 22px " + font; g.fillText(poseName(p.pose), x + 38, y + th - 26);
         g.fillStyle = P.ink; g.font = "700 28px " + font; g.fillText("Week " + Calc.photoWeekNo(S.profile.startDate, p.date) + "  ·  " + shortDate(p.date), x, y + th + 40);
         if (typeof p.kg === "number") { g.fillStyle = P.muted; g.font = "500 24px " + font; g.fillText(wFmt(p.kg), x, y + th + 72); }
       } else { g.fillStyle = P.muted; g.font = "500 24px " + font; g.fillText((plan.weeks ? "Week " + plan.weeks[i] + "  ·  no " : "No earlier ") + poseName(plan.rows[r].pose).toLowerCase() + " photo", x, y + th + 40); }
@@ -907,8 +916,8 @@
     const plan = Calc.collagePlan(S, month); if (!plan.ok) { toast("Add photos from two or more weeks in that month first"); return; }
     return collageOpen(plan, "progress-collage-" + month + ".jpg", "Collage of your progress photos for " + monthLabel(month));
   }
-  async function collageOpen(plan, name, alt) {
-    openSheet("Monthly collage", '<div id="collBox" class="coll-box"><p class="muted center">Making your collage…</p></div><div class="row-btns" id="collBtns" hidden><button class="btn sm" data-act="collageShare">Save or share</button><button class="btn sm ghost" data-act="closeSheet">Close</button></div>');
+  async function collageOpen(plan, name, alt, title) {
+    openSheet(title || "Monthly collage", '<div id="collBox" class="coll-box"><p class="muted center">Making your collage…</p></div><div class="row-btns" id="collBtns" hidden><button class="btn sm" data-act="collageShare">Save or share</button><button class="btn sm ghost" data-act="closeSheet">Close</button></div>');
     try {
       const blob = await drawCollage(plan), box = $("#collBox"); if (!box) return; // the sheet was closed while it was being made
       if (ui.collUrl) URL.revokeObjectURL(ui.collUrl);
@@ -960,7 +969,7 @@
     const stile = (l, v) => '<div class="tile"><span>' + l + "</span><b>" + v.current + ' <small class="u">' + (v.current === 1 ? "day" : "days") + "</small></b><small>best " + v.best + "</small></div>";
     C.streaks = '<section class="card"><h2>Streaks</h2><div class="tiles">' + stile("Food log", sk.food) + stile("Workouts", sk.workout) + stile("Water goal", sk.water) + "</div>" +
       '<div class="meal-h sub"><h2>Milestones</h2><span>' + unlocked + " of " + ms.length + " unlocked</span></div><div class=\"badges\">" +
-      ms.map((m) => '<button type="button" class="badge' + (m.done ? " done" : "") + '" data-act="badge" data-id="' + m.id + '"><i class="bico" aria-hidden="true"></i><b>' + esc(m.title) + "</b><small>" + (m.done ? "Unlocked" : n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "")) + '</small><span class="mini"><i style="width:' + Math.round(m.pct * 100) + '%"></i></span></button>').join("") + "</div></section>";
+      ms.map((m) => '<button type="button" class="badge' + (m.done ? " done" : "") + '" data-act="badge" data-id="' + m.id + '"><i class="bico" aria-hidden="true"></i><b>' + esc(m.title) + "</b><small>" + (m.done ? (m.id.indexOf("pstreak") === 0 ? "Unlocked · see photos" : "Unlocked") : n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "")) + '</small><span class="mini"><i style="width:' + Math.round(m.pct * 100) + '%"></i></span></button>').join("") + "</div></section>";
     C.macro = '<section class="card"><h2>Where your calories come from</h2><div id="chMacro"></div></section>';
     C.meal = '<section class="card"><h2>Calories by meal</h2><div id="chMeal"></div></section>';
     const subs = [["overview", "Overview"], ["trends", "Trends"], ["habits", "Habits"], ["photos", "Photos"]], ps = ui.ps || "overview";
@@ -1726,7 +1735,7 @@
     pdStep(el) { const d = Calc.addDays(pdate(), +el.dataset.s); if (d <= today()) selectDay(d, false); },
     openDay(el) { ui.date = el.dataset.d; ui.tab = "today"; ui.enter = true; window.scrollTo(0, 0); render(); },
     openFood(el) { ui.date = el.dataset.d; ui.tab = "food"; ui.enter = true; window.scrollTo(0, 0); render(); },
-    badge(el) { const m = Calc.milestones(S, today()).find((x) => x.id === el.dataset.id); if (m) toast(m.desc + (m.done ? ". Unlocked." : ". " + n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "") + " so far.")); },
+    badge(el) { const m = Calc.milestones(S, today()).find((x) => x.id === el.dataset.id); if (m && m.done && /^pstreak\d+$/.test(m.id) && streakCollage(+m.id.slice(7))) return; if (m) toast(m.desc + (m.done ? ". Unlocked." : ". " + n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "") + " so far.")); },
     checkIn: checkInOpen,
     copyAll() { performCopy(Calc.addDays(today(), -1), today(), null); },
     ciFeel(el) { ui.sheet.feeling = el.dataset.f; renderCheckIn(); },
