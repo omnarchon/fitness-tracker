@@ -315,6 +315,20 @@ test("weekly digest: numbers, comparison with the week before, streak, new badge
   assert.equal(w.best.key, "log", "meal logging is the strongest area"); assert.equal(w.focus.key, "protein", "protein and water are both at zero; the first of them is the focus"); assert.equal(w.cur.workoutDays, 3); 
   const first = Calc.weeklyDigest(d, Calc.addDays(T0, 3)); assert.equal(first.days, 4, "a week that starts before the journey is shorter"); assert.equal(first.prev, null);
 });
+test("monthly collage: months newest first, one column per week, one row per pose seen in two or more weeks, empty cells are null", () => {
+  const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n); // Dec 1 is day 0
+  d.photos = [{ id: "a", date: day(0), pose: "front", kg: 88 }, { id: "b", date: day(0), pose: "side", kg: 88 }, { id: "c", date: day(8), pose: "front", kg: 87.4 }, { id: "d", date: day(9), pose: "front", kg: 87.3 }, { id: "e", date: day(30), pose: "back", kg: 86.5 }, { id: "f", date: day(40), pose: "front", kg: 86 }];
+  assert.deepEqual(Calc.photoMonths(d), [{ month: "2027-01", count: 1 }, { month: "2026-12", count: 5 }]);
+  let p = Calc.collagePlan(d, "2026-12"); assert.deepEqual(p.rows.map((r) => r.pose), ["front"], "side and back were each seen in one week only, so they are left out");
+  assert.deepEqual(p.weeks, [1, 2], "week 5 only had a back photo, so its column goes too"); assert.deepEqual(p.rows[0].cells.map((c) => c.id), ["a", "c"], "two front photos in week 2: the earlier one"); assert.equal(p.count, 2); assert(p.ok); assert.equal(p.kgFirst, 88); assert.equal(p.kgLast, 87.4);
+  d.photos.push({ id: "g", date: day(8), pose: "side", kg: 87.4 }); p = Calc.collagePlan(d, "2026-12");
+  assert.deepEqual(p.rows.map((r) => r.pose), ["front", "side"], "front, side, back order"); assert.deepEqual(p.rows[1].cells.map((c) => c && c.id), ["b", "g"]); assert.equal(p.count, 4);
+  d.photos = [{ id: "a", date: day(0), pose: "front" }, { id: "b", date: day(8), pose: "side" }, { id: "c", date: day(15), pose: "back" }]; p = Calc.collagePlan(d, "2026-12");
+  assert.deepEqual(p.rows.map((r) => r.pose), ["front", "side", "back"], "when no pose repeats, all rows are kept"); assert.deepEqual(p.weeks, [1, 2, 3]); assert.deepEqual(p.rows[0].cells.map((c) => c && c.id), ["a", null, null]);
+  d.photos = [{ id: "z", date: day(32), pose: "front", kg: 86 }]; assert.equal(Calc.collagePlan(d, "2027-01").ok, false, "one week is not a collage");
+  assert.deepEqual(Calc.collagePlan(d, "2026-11"), { month: "2026-11", weeks: [], rows: [], count: 0, kgFirst: null, kgLast: null, ok: false });
+  assert(Calc.collagePlan(Object.assign({}, d, { photos: Array.from({ length: 8 }, (_, i) => ({ id: "w" + i, date: day(i * 3), pose: "front" })) }), "2026-12").weeks.length <= 6, "never more than six columns");
+});
 test("photo streak: consecutive journey weeks with a photo, a quiet current week keeps last week's run, a missed week resets it", () => {
   const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n); // week 1 = days 0-6, week 2 = days 7-13 ...
   assert.deepEqual(Calc.photoStreak(Store.emptyData(), day(3)), { current: 0, best: 0, thisWeek: false, atRisk: false, weeks: 0 });

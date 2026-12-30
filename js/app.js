@@ -786,7 +786,7 @@
         '<p class="ph-diff">' + (span ? span + (span === 1 ? " week" : " weeks") + " apart" : "Same week") + (dd !== null && Math.abs(dd) >= 0.05 ? " · " + (dd < 0 ? "−" : "+") + n1(Math.abs(wDisp(dd))) + " " + wUnit() : "") + "</p>" +
         '<div class="ph-sel"><label>Before<select data-cmp="A" aria-label="Before photo">' + opts(A) + '</select></label><label>After<select data-cmp="B" aria-label="After photo">' + opts(B) + "</select></label></div>";
     }
-    h += "</section>";
+    h += "</section>" + collageCard();
     for (const w of weeks) {
       h += '<section class="card ph-week"><div class="meal-h"><h2>Week ' + w.week + "</h2><span>" + esc(shortDate(w.from)) + " – " + esc(shortDate(w.to)) + (w.kg !== null ? " · " + esc(wFmt(w.kg)) : "") + '</span></div><div class="ph-grid">' +
         w.photos.map((p) => '<button type="button" class="ph-th" data-act="photoView" data-id="' + p.id + '">' + photoImg("t:" + p.id, "", poseName(p.pose) + " photo, " + shortDate(p.date)) + '<span class="ph-tag">' + esc(poseName(p.pose)) + " · " + esc(shortDate(p.date)) + "</span></button>").join("") + "</div></section>";
@@ -835,6 +835,63 @@
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Progress photo" }); return; }
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (e) { if (!e || e.name !== "AbortError") toast("Could not save that photo"); }
+  }
+
+  // ---------- monthly collage ----------
+  // Built on the phone from the stored photos: one column per week with a photo, one row per pose, each dated and weighed.
+  const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const loadImg = (blob) => new Promise((res, rej) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("photo")); }; im.src = u; });
+  async function drawCollage(plan) {
+    const cs = getComputedStyle(document.documentElement), v = (n, f) => cs.getPropertyValue(n).trim() || f, font = getComputedStyle(document.body).fontFamily || "sans-serif";
+    const P = { bg: v("--bg", "#0d0d0d"), ink: v("--ink", "#ffffff"), muted: v("--muted", "#999999"), line: v("--line", "#2b2b2b"), card: v("--card-2", "#1e1e1e") };
+    const cols = plan.weeks.length, rows = plan.rows.length, tw = 360, th = 480, gap = 24, pad = 64, cap = 78, rowGap = 30, head = 200, gridW = cols * tw + (cols - 1) * gap;
+    const W = Math.max(1100, gridW + pad * 2), H = head + rows * (th + cap) + (rows - 1) * rowGap + 110, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"); g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = P.ink; g.font = "800 68px " + font; g.fillText(Calc.parseISO(plan.month + "-01").toLocaleDateString("en-US", { month: "long", year: "numeric" }), pad, 96);
+    let sub = "Weekly progress photos · " + cols + " weeks";
+    if (plan.kgFirst !== null && plan.kgLast !== null) { const d = plan.kgLast - plan.kgFirst; sub += " · " + n1(wDisp(plan.kgFirst)) + " " + wUnit() + " to " + n1(wDisp(plan.kgLast)) + " " + wUnit() + (Math.abs(d) >= 0.05 ? " (" + sgnW(d) + ")" : ""); }
+    g.fillStyle = P.muted; g.font = "500 30px " + font; g.fillText(sub, pad, 148);
+    const x0 = (W - gridW) / 2;
+    for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
+      const p = plan.rows[r].cells[i], x = x0 + i * (tw + gap), y = head + r * (th + cap + rowGap);
+      g.save(); rrect(g, x, y, tw, th, 22); g.clip(); g.fillStyle = P.card; g.fillRect(x, y, tw, th);
+      if (p) { try { const blob = await FT.Photos.get(p.id); if (blob) { const im = await loadImg(blob), k = Math.max(tw / im.naturalWidth, th / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k; g.drawImage(im, x + (tw - dw) / 2, y + (th - dh) / 2, dw, dh); } } catch (e) { /* leave the cell empty */ } }
+      g.restore(); rrect(g, x, y, tw, th, 22); g.strokeStyle = P.line; g.lineWidth = 2; g.stroke();
+      if (p) {
+        g.fillStyle = "rgba(0,0,0,.6)"; rrect(g, x + 14, y + th - 54, 104, 40, 20); g.fill(); g.fillStyle = "#ffffff"; g.font = "700 22px " + font; g.fillText(poseName(plan.rows[r].pose), x + 38, y + th - 26);
+        g.fillStyle = P.ink; g.font = "700 28px " + font; g.fillText("Week " + plan.weeks[i] + "  ·  " + shortDate(p.date), x, y + th + 40);
+        if (typeof p.kg === "number") { g.fillStyle = P.muted; g.font = "500 24px " + font; g.fillText(wFmt(p.kg), x, y + th + 72); }
+      } else { g.fillStyle = P.muted; g.font = "500 24px " + font; g.fillText("Week " + plan.weeks[i] + "  ·  no " + poseName(plan.rows[r].pose).toLowerCase() + " photo", x, y + th + 40); }
+    }
+    g.fillStyle = P.muted; g.font = "500 22px " + font; g.fillText("Made with Fitness Tracker", pad, H - 40);
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Could not make the collage."))), "image/jpeg", 0.9));
+  }
+  async function collageSheet(month) {
+    const plan = Calc.collagePlan(S, month); if (!plan.ok) { toast("Add photos from two or more weeks in that month first"); return; }
+    openSheet("Monthly collage", '<div id="collBox" class="coll-box"><p class="muted center">Making your collage…</p></div><div class="row-btns" id="collBtns" hidden><button class="btn sm" data-act="collageShare">Save or share</button><button class="btn sm ghost" data-act="closeSheet">Close</button></div>');
+    try {
+      const blob = await drawCollage(plan), box = $("#collBox"); if (!box) return; // the sheet was closed while it was being made
+      if (ui.collUrl) URL.revokeObjectURL(ui.collUrl);
+      ui.coll = { blob, name: "progress-collage-" + month + ".jpg" }; ui.collUrl = URL.createObjectURL(blob);
+      box.innerHTML = '<img class="coll-img" alt="Collage of your progress photos for ' + esc(monthLabel(month)) + '" src="' + ui.collUrl + '">'; $("#collBtns").hidden = false;
+    } catch (e) { const box = $("#collBox"); if (box) box.innerHTML = '<p class="muted center">' + esc((e && e.message) || "Could not make the collage.") + "</p>"; }
+  }
+  const monthLabel = (m) => Calc.parseISO(m + "-01").toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  async function collageShare() {
+    if (!ui.coll) return;
+    try {
+      const file = new File([ui.coll.blob], ui.coll.name, { type: "image/jpeg" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Progress collage" }); return; }
+      const a = document.createElement("a"); a.href = ui.collUrl; a.download = ui.coll.name; document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) { if (!e || e.name !== "AbortError") toast("Could not save the collage"); }
+  }
+  function collageCard() {
+    const months = Calc.photoMonths(S); if (S.photos.length < 2 || !months.length) return "";
+    const sel = (months.some((m) => m.month === ui.phMonth) ? ui.phMonth : (months.find((m) => Calc.collagePlan(S, m.month).ok) || months[0]).month), plan = Calc.collagePlan(S, sel);
+    return '<section class="card"><div class="meal-h"><h2>Monthly collage</h2><span>' + esc(monthLabel(sel)) + "</span></div>" +
+      (months.length > 1 ? '<div class="cats" role="tablist" aria-label="Month">' + months.map((m) => '<button type="button" class="cat' + (m.month === sel ? " on" : "") + '" data-act="collageMonth" data-m="' + m.month + '">' + esc(monthLabel(m.month)) + "</button>").join("") + "</div>" : "") +
+      '<p class="muted">' + (plan.ok ? plan.weeks.length + " weeks · " + plan.rows.map((r) => poseName(r.pose)).join(", ") + " · " + plan.count + (plan.count === 1 ? " photo" : " photos") + ". One picture of the month to save or share." : "Needs photos from at least two weeks in this month, with the same pose in each.") + "</p>" +
+      '<div class="row-btns"><button class="btn sm" data-act="collageMake" data-m="' + sel + '"' + (plan.ok ? "" : " disabled") + ">Make collage</button></div></section>";
   }
 
   function viewProgress() {
@@ -1744,6 +1801,9 @@
     photoShare(el) { photoShare(el.dataset.id); },
     photoDel(el) { openSheet("Delete this photo?", '<p>The photo is removed from this phone. This cannot be undone.</p><button class="btn danger block" data-act="photoDelGo" data-id="' + esc(el.dataset.id) + '">Delete photo</button><button class="btn ghost block" data-act="closeSheet">Keep it</button>'); },
     photoDelGo(el) { const id = el.dataset.id; S.photos = S.photos.filter((x) => x.id !== id); FT.Photos.remove(id).catch(() => {}); dropPhotoUrls(id); commit(); closeSheet(); render(); toast("Photo deleted"); },
+    collageMonth(el) { ui.phMonth = el.dataset.m; ui.sub = true; render(); },
+    collageMake(el) { collageSheet(el.dataset.m); },
+    collageShare,
     photoLater() { S.photoSkip = Calc.addDays(today(), 1); commit(); render(); toast("I will ask again tomorrow"); },
     photoNudgeSet(el) { S.photoOff = el.dataset.v === "off"; const rem = Calc.remindersOf(S.profile); rem.photo.on = !S.photoOff; S.profile.reminders = rem; commit(); render(); },
     photosOpen() { ui.ps = "photos"; try { localStorage.setItem("ft.ps", ui.ps); } catch (e) { /* ignore */ } ui.enter = true; ui.dir = -1; ui.tab = "progress"; window.scrollTo(0, 0); render(); },

@@ -784,3 +784,7 @@ button.wday:active i { transform: scale(.88); } .wday i { transition: transform 
 .wphoto { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .wphoto span { display: grid; gap: 2px; min-width: 0; } .wphoto b { font-size: 14px; } .wphoto small { color: var(--muted); font-size: 12px; line-height: 1.35; }
 .wphoto .btn { flex: none; }
+
+/* v27: monthly collage */
+.coll-box { min-height: 120px; display: grid; place-items: center; margin-bottom: 10px; }
+.coll-img { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line); }

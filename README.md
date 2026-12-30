@@ -49,6 +49,7 @@ Progress > **Photos** keeps a weekly photo log. A card on Today asks for a start
 
 - **Add photo** takes or picks a picture, a pose (front, side or back), a date and an optional note. It saves your weight for that day with it.
 - **Compare** shows two photos of the same pose side by side, first and latest by default, with the weeks apart and the weight change. Pick any other pair from the two lists.
+- **Monthly collage** makes one picture of a month's weekly photos to save or share (see below).
 - **Weeks** lists every photo under its week, newest first. Tap one to see it large, add a note, save or share it, or delete it.
 - **Weekly summary:** under Progress > Habits the summary has a Progress photo row for every week, and on the current week a reminder with an Add photo button when one is due. The shared summary text includes the photo count. Switching photos off in Settings hides both.
 - **Photo streak badges:** a week counts when it has at least one photo. Photos in 2, 4 and 8 weeks in a row unlock the **2-, 4- and 8-week photo streak** milestones. The Photos tab shows your current run, and if this week has no photo yet the run from last week stays alive until the week ends.
@@ -58,11 +59,11 @@ Progress > **Photos** keeps a weekly photo log. A card on Today asks for a start
 
 ### Monthly photo collage
 
-A month of weekly photos laid out together makes the change easy to see: the front and side photo from each week, with the date and weight under each one. These two images are an **example** made from the sample images. The app does not build collages itself. To make one from your own photos, use Save or share on each photo in the log and place them in any collage or photo app.
+Progress > Photos > **Monthly collage** turns a month of weekly photos into one picture: a column for each week, a row for each pose, with the date and weight under every photo and your weight change in the title. Pick the month, tap **Make collage**, then **Save or share**. It is made on the phone from your stored photos and uses the current theme. A pose that appears in only one week of the month is left out, and a month needs photos from at least two weeks. The two images below were made by the app from sample photos.
 
 | Dark | Light |
 |---|---|
-| <img src="docs/screenshots/photo-collage-dark.png" alt="Example monthly photo collage, dark" width="420"> | <img src="docs/screenshots/photo-collage-light.png" alt="Example monthly photo collage, light" width="420"> |
+| <img src="docs/screenshots/photo-collage-dark.jpg" alt="Monthly photo collage made by the app, dark theme" width="420"> | <img src="docs/screenshots/photo-collage-light.jpg" alt="Monthly photo collage made by the app, light theme" width="420"> |
 
 ## Reminders and overeating
 

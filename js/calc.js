@@ -473,6 +473,26 @@
     return { current: sk.current, best: sk.best, loggedToday, atRisk: sk.current > 0 && !loggedToday, tier, name: STREAK_NAME[tier] || "", next, toNext: next ? next - sk.current : 0 };
   }
   /* Things to work toward, each with how far along it is. */
+  /* Monthly collage: which photos go where. Columns are the journey weeks that have a photo dated in the month
+     (at most six); rows are the poses used that month; each cell is that week's first photo of that pose, or null. */
+  function photoMonths(data) {
+    const m = {}; for (const p of data.photos || []) { const k = p.date.slice(0, 7); m[k] = (m[k] || 0) + 1; }
+    return Object.keys(m).sort().reverse().map((k) => ({ month: k, count: m[k] }));
+  }
+  function collagePlan(data, month) {
+    const pr = data.profile, list = (data.photos || []).filter((p) => p.date.slice(0, 7) === month).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    if (!pr || !list.length) return { month, weeks: [], rows: [], count: 0, kgFirst: null, kgLast: null, ok: false };
+    const allWeeks = [...new Set(list.map((p) => photoWeekNo(pr.startDate, p.date)))].sort((a, b) => a - b).slice(0, 6);
+    const make = (pose) => ({ pose, cells: allWeeks.map((w) => list.find((p) => p.pose === pose && photoWeekNo(pr.startDate, p.date) === w) || null) });
+    let rows = PHOTO_POSES.map((x) => x[0]).filter((pose) => list.some((p) => p.pose === pose)).map(make);
+    const filled = (r) => r.cells.filter(Boolean).length, many = rows.filter((r) => filled(r) >= 2);
+    if (many.length) rows = many; // a pose seen in only one week would be a row of empty boxes, so it is left out
+    const keep = allWeeks.map((w, i) => rows.some((r) => r.cells[i])), weeks = allWeeks.filter((w, i) => keep[i]);
+    rows = rows.map((r) => ({ pose: r.pose, cells: r.cells.filter((c, i) => keep[i]) }));
+    const used = new Set(); rows.forEach((r) => r.cells.forEach((c) => c && used.add(c.id)));
+    const kgs = list.filter((p) => used.has(p.id)).map((p) => p.kg).filter((k) => typeof k === "number");
+    return { month, weeks, rows, count: used.size, kgFirst: kgs.length ? kgs[0] : null, kgLast: kgs.length ? kgs[kgs.length - 1] : null, ok: weeks.length >= 2 };
+  }
   /* Photo streak: runs of consecutive journey weeks with at least one photo. If this week has no photo yet the run
      that ended last week still counts, and "atRisk" says one is needed to keep it going. */
   const PHOTO_STREAK_TIERS = [2, 4, 8];
@@ -661,7 +681,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, photoStreak, PHOTO_STREAK_TIERS, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, photoStreak, PHOTO_STREAK_TIERS, photoMonths, collagePlan, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);
