@@ -25,11 +25,14 @@
     return Calc.parseISO(d).toLocaleDateString("en-US", long ? { weekday: "long", month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric" });
   }
   const shortDate = (d) => Calc.parseISO(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  function toast(msg, undo) {
+  // `rich` adds small photos in front of the message and one button: { pics: [photo], label, act, id }
+  function toast(msg, undo, rich) {
     const t = $("#toast"); ui.undo = undo || null;
-    t.innerHTML = "<span>" + esc(msg) + "</span>" + (undo ? '<button type="button" data-act="undo">Undo</button>' : "");
-    t.classList.toggle("has-undo", !!undo); t.classList.add("show");
-    clearTimeout(ui.toastTimer); ui.toastTimer = setTimeout(() => t.classList.remove("show"), undo ? 5000 : 2600);
+    const pics = rich && rich.pics.length ? '<span class="tpics" aria-hidden="true">' + rich.pics.map((p) => photoImg("t:" + p.id, "tp", "")).join("") + "</span>" : "";
+    t.innerHTML = pics + "<span>" + esc(msg) + "</span>" + (undo ? '<button type="button" data-act="undo">Undo</button>' : "") + (rich ? '<button type="button" data-act="' + rich.act + '" data-id="' + rich.id + '">' + esc(rich.label) + "</button>" : "");
+    t.classList.toggle("has-undo", !!undo || !!rich); t.classList.toggle("rich", !!rich); t.classList.add("show");
+    if (rich) hydratePhotos(t);
+    clearTimeout(ui.toastTimer); ui.toastTimer = setTimeout(() => t.classList.remove("show"), rich ? 7000 : undo ? 5000 : 2600);
   }
   const allFoods = () => [...S.myFoods, ...FT.FOODS];
   function findFood(name) { return allFoods().find((f) => f.name === name); }
@@ -876,7 +879,10 @@
     ui.ps = "photos"; ui.phPose = pose; try { localStorage.setItem("ft.ps", ui.ps); } catch (e) { /* ignore */ }
     if (ui.tab !== "progress") { ui.enter = true; ui.dir = ui.tab === "settings" ? -1 : 1; ui.tab = "progress"; }
     window.scrollTo(0, 0); closeSheet(); render();
-    if (unlocked.length) { burst(); toast(unlocked.map((m) => m.title).join(" and ") + (unlocked.length === 1 ? " badge" : " badges") + " unlocked!"); } else toast("Photo saved · Week " + Calc.photoWeekNo(S.profile.startDate, date));
+    if (unlocked.length) {
+      burst(); const top = unlocked.filter((m) => /^pstreak\d+$/.test(m.id)).pop(), sp = top && Calc.streakPhotos(S, +top.id.slice(7), today());
+      toast(unlocked.map((m) => m.title).join(" and ") + (unlocked.length === 1 ? " badge" : " badges") + " unlocked!", null, sp ? { pics: sp.cells.slice(-4), label: "See photos", act: "badge", id: top.id } : null);
+    } else toast("Photo saved · Week " + Calc.photoWeekNo(S.profile.startDate, date));
   }
   function photoViewSheet(p) {
     ui.sheet = { photoView: p.id };
@@ -1749,7 +1755,7 @@
     pdStep(el) { const d = Calc.addDays(pdate(), +el.dataset.s); if (d <= today()) selectDay(d, false); },
     openDay(el) { ui.date = el.dataset.d; ui.tab = "today"; ui.enter = true; window.scrollTo(0, 0); render(); },
     openFood(el) { ui.date = el.dataset.d; ui.tab = "food"; ui.enter = true; window.scrollTo(0, 0); render(); },
-    badge(el) { const m = Calc.milestones(S, today()).find((x) => x.id === el.dataset.id); if (m && m.done && /^pstreak\d+$/.test(m.id) && streakCollage(+m.id.slice(7))) return; if (m) toast(m.desc + (m.done ? ". Unlocked." : ". " + n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "") + " so far.")); },
+    badge(el) { if (el.closest("#toast")) $("#toast").classList.remove("show"); const m = Calc.milestones(S, today()).find((x) => x.id === el.dataset.id); if (m && m.done && /^pstreak\d+$/.test(m.id) && streakCollage(+m.id.slice(7))) return; if (m) toast(m.desc + (m.done ? ". Unlocked." : ". " + n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "") + " so far.")); },
     checkIn: checkInOpen,
     copyAll() { performCopy(Calc.addDays(today(), -1), today(), null); },
     ciFeel(el) { ui.sheet.feeling = el.dataset.f; renderCheckIn(); },
