@@ -142,12 +142,13 @@
     h += '<button class="fab" data-act="addFood" data-meal="' + guessMeal() + '">+ Add food</button>';
     return h;
   }
+  const fillOf = (c) => (c === "var(--accent)" ? "linear-gradient(90deg, var(--accent-2), var(--accent))" : c);
   const stat = (l, v) => { const m = /^(\+?)([\d,]+)$/.exec(v); return '<div class="stat"><b' + (m ? ' class="cu" data-to="' + m[2].replace(/,/g, "") + '" data-pre="' + m[1] + '"' : "") + ">" + v + "</b><span>" + l + "</span></div>"; };
   function macroBar(label, v, t, color) {
     const pct = t ? Math.min(100, (v / t) * 100) : 0, over = t && v > t * 1.1;
-    return '<div class="mb"><div class="mb-top"><span>' + label + "</span><span><b>" + n0(v) + "</b> / " + n0(t) + " g" + (over ? ' <em class="over">over</em>' : t - v > 0 ? ' <em class="left">· ' + n0(t - v) + " left</em>" : "") + '</span></div><div class="pbar"><i style="width:' + pct + "%;background:" + color + '"></i></div></div>';
+    return '<div class="mb"><div class="mb-top"><span>' + label + "</span><span><b>" + n0(v) + "</b> / " + n0(t) + " g" + (over ? ' <em class="over">over</em>' : t - v > 0 ? ' <em class="left">· ' + n0(t - v) + " left</em>" : "") + '</span></div><div class="pbar"><i style="width:' + pct + "%;background:" + fillOf(color) + '"></i></div></div>';
   }
-  const prog = (label, text, pct, color) => '<div class="mb"><div class="mb-top"><span>' + label + "</span><span>" + text + '</span></div><div class="pbar"><i style="width:' + pct + "%;background:" + color + '"></i></div></div>';
+  const prog = (label, text, pct, color) => '<div class="mb"><div class="mb-top"><span>' + label + "</span><span>" + text + '</span></div><div class="pbar"><i style="width:' + pct + "%;background:" + fillOf(color) + '"></i></div></div>';
   function guessMeal() { const h = new Date().getHours(); return h < 11 ? "Breakfast" : h < 16 ? "Lunch" : h < 21 ? "Dinner" : "Snack"; }
   function goalLine() {
     const pr = S.profile, cur = Calc.latestWeightKg(S, today()), left = cur - pr.goalWeightKg;
@@ -673,8 +674,9 @@
       '<button type="button" class="nf-btn" data-act="nfStep" data-name="' + name + '" data-s="-1" aria-label="Decrease ' + esc(label) + '">−</button>' +
       '<div class="nf-val"><input id="nf_' + name + '" class="nf-input" data-nf="' + name + '" type="text" inputmode="decimal" value="' + nfShow(c, v) + '"' + (c.ro ? " readonly" : "") + ' aria-label="' + esc(label) + '"><span class="nf-unit">' + esc(c.unit) + "</span></div>" +
       '<button type="button" class="nf-btn" data-act="nfStep" data-name="' + name + '" data-s="1" aria-label="Increase ' + esc(label) + '">+</button></div>' +
-      '<input class="nf-range" data-nf="' + name + '" type="range" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + v + '" aria-label="' + esc(label) + ' slider"></div>';
+      '<input class="nf-range" data-nf="' + name + '" type="range" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + v + '" style="--p:' + (((v - c.min) / (c.max - c.min)) * 100).toFixed(1) + '%" aria-label="' + esc(label) + ' slider"></div>';
   }
+  const fillRange = (r) => r.style.setProperty("--p", (((r.value - r.min) / (r.max - r.min)) * 100).toFixed(1) + "%");
   function onNF(el) {
     const st = ui.setup; if (!st) return;
     const name = el.dataset.nf, f = st.form, c = nfCfg(name, f), range = el.type === "range";
@@ -683,12 +685,13 @@
     if (!range && (v < c.min || v > c.max)) { el.classList.add("bad"); return; }
     el.classList.remove("bad");
     c.set(Calc.clamp(v, c.min, c.max));
+    if (range) fillRange(el);
     syncNF(name, range ? "text" : "range"); refreshLive();
   }
   function syncNF(name, which) {
     const f = ui.setup.form, c = nfCfg(name, f), v = Calc.clamp(c.get(), c.min, c.max), box = document.querySelector('.nf[data-name="' + name + '"]');
     if (!box) return;
-    if (which === "text") box.querySelector(".nf-input").value = nfShow(c, v); else box.querySelector(".nf-range").value = v;
+    if (which === "text") box.querySelector(".nf-input").value = nfShow(c, v); else { const r = box.querySelector(".nf-range"); r.value = v; fillRange(r); }
   }
 
   // live feedback boxes

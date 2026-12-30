@@ -8,7 +8,7 @@
     const t = get(), el = root.document.documentElement;
     if (t === "light" || t === "dark") el.setAttribute("data-theme", t); else el.removeAttribute("data-theme");
     const m = root.document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute("content", isDark() ? "#0d1511" : "#f1f5f3");
+    if (m) m.setAttribute("content", isDark() ? "#0e1126" : "#f2f5ff");
   }
   function set(t) { try { root.localStorage.setItem(KEY, t); } catch (e) { /* storage unavailable */ } apply(); }
   apply();
