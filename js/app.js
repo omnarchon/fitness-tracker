@@ -1,6 +1,6 @@
 /* Fitness Tracker: screens and interactions. */
 (function () {
-  const FT = self.FT, Calc = FT, Store = FT.Store, Charts = FT.Charts;
+  const FT = self.FT, Calc = FT, Store = FT.Store, Charts = FT.Charts, Backup = FT.Backup;
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const n0 = (n) => Math.round(n).toLocaleString("en-US");
@@ -18,7 +18,7 @@
   const wDisp = (kg) => (imperial() ? Calc.kgToLb(kg) : kg);
   const wFmt = (kg) => n1(wDisp(kg)) + " " + wUnit();
   const wIn = (v) => (imperial() ? Calc.lbToKg(v) : v);
-  function commit() { if (!Store.save(S)) toast("Could not save on this device. Export to Excel now to keep your data."); }
+  function commit() { ui.bk = null; ui.bkv = (ui.bkv || 0) + 1; if (!Store.save(S)) toast("Could not save on this device. Export to Excel now to keep your data."); }
   function dayLabel(d, long) {
     if (d === today()) return "Today";
     if (d === Calc.addDays(today(), -1)) return "Yesterday";
@@ -89,7 +89,7 @@
     const views = { today: viewToday, food: viewFood, drinks: viewDrinks, move: viewMove, progress: viewProgress, settings: viewSettings };
     $("#main").className = ui.enter ? "enter " + (ui.dir < 0 ? "back" : "fwd") : ui.sub ? "subswap" : ""; ui.enter = false; ui.sub = false;
     $("#main").innerHTML = views[ui.tab]();
-    renderTabs(); decorate(); hydratePhotos($("#main")); prepWeekPic();
+    renderTabs(); decorate(); hydratePhotos($("#main")); prepWeekPic(); prepBackup();
     if (ui.tab === "progress") drawProgress();
     if (ui.tab === "move") drawMoveChart();
     if (ui.tab === "drinks") drawDrinksChart();
@@ -191,7 +191,7 @@
     let h = "";
     // 1. things that need you: banners, reminders, the weekly check-in
     if (S.plan.ver !== 2 && !S.plan.manual) h += '<button class="banner" data-act="recalc">Your plan now counts your exercise minutes. Tap to recalculate your daily targets.</button>';
-    if (needsBackup()) h += '<button class="banner" data-act="export">Back up your data to Excel. Last backup: ' + (S.lastExport ? esc(shortDate(S.lastExport)) : "never") + "</button>";
+    if (needsBackup()) h += '<button class="banner" data-act="backup">Backup due. Last saved: ' + (savedAt() ? esc(ago(savedAt())) : "never") + ". Tap to save a " + (S.backup.kind === "full" ? "full backup" : "backup to Excel") + ".</button>";
     h += remindCard() + checkInCard() + photoNudge();
     // 2. the day at a glance
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small, ui.lastFrac) + '</div><div class="hero-stats">' +
@@ -251,10 +251,110 @@
     const fin = S.plan && S.plan.finishDate ? " Projected goal date: " + shortDate(S.plan.finishDate) + " (" + Math.max(0, Calc.daysBetween(today(), S.plan.finishDate)) + " days)." : "";
     return n1(Math.abs(wDisp(left))) + " " + wUnit() + (left > 0 ? " to lose" : " to gain") + " to reach " + wFmt(pr.goalWeightKg) + "." + fin;
   }
+  // ---------- backup ----------
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const nowIso = () => new Date().toISOString();
+  const hoursSince = (iso) => (Date.now() - Date.parse(iso)) / 36e5;
+  function ago(iso) {
+    const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 6e4));
+    if (m < 1) return "just now";
+    if (m < 60) return m + " min ago";
+    if (m < 48 * 60) { const h = Math.round(m / 60); return h + (h === 1 ? " hour ago" : " hours ago"); }
+    return Math.round(m / 1440) + " days ago";
+  }
+  function whenLabel(iso) {
+    const d = new Date(iso);
+    return dayLabel(d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()), false) + ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+  // When a backup file was last saved to Files: the full backup time, else the day of an older Excel export.
+  function savedAt() { return S.backup.saved || (S.lastExport ? new Date(S.lastExport + "T12:00:00").toISOString() : null); }
+  const hasData = () => !!(S.profile || S.foods.length || Object.keys(S.weights).length);
   function needsBackup() {
-    if (!S.foods.length && !S.weights[today()]) return false;
-    if (!S.lastExport) return S.foods.length >= 5;
-    return Calc.daysBetween(S.lastExport, today()) >= 7;
+    if (!hasData() || (!S.foods.length && !Object.keys(S.weights).length)) return false;
+    const at = savedAt(), b = S.backup;
+    if (!b.on) return at ? hoursSince(at) >= 168 : S.foods.length >= 5;
+    return !at || hoursSince(at) >= b.hours;
+  }
+  const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const IMPORT_ACCEPT = ".xlsx,.zip,application/zip," + XLSX_TYPE;
+  async function photoBytes(id) { const b = await FT.Photos.get(id); return b ? new Uint8Array(await b.arrayBuffer()) : null; }
+  async function backupFile(kind) {
+    const t = today(), d = new Date();
+    if (kind === "excel") return new File([Store.exportBytes(S, t)], "Fitness-Tracker-" + t + ".xlsx", { type: XLSX_TYPE });
+    const r = await Backup.buildFull(S, t, photoBytes, nowIso());
+    return new File([r.bytes], "Fitness-Tracker-Full-" + t + "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + ".zip", { type: "application/zip" });
+  }
+  // Share sheet where the phone offers one (Save to Files), else a normal download. False when the person cancelled.
+  async function deliver(file) {
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: file.name }); return true; }
+    } catch (e) { if (e && e.name === "AbortError") return false; }
+    const url = URL.createObjectURL(file), a = document.createElement("a");
+    a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  }
+  // Build the file ahead of the tap, so the share sheet opens straight away (iPhone wants it inside the tap).
+  function prepBackup() {
+    clearTimeout(ui.bkT);
+    if (ui.tab === "settings" && ui.snaps === undefined) loadSnaps();
+    const want = ui.tab === "settings" || (ui.tab === "today" && S.profile && needsBackup());
+    if (!want || (ui.bk && ui.bk.kind === S.backup.kind)) return;
+    ui.bkT = setTimeout(async () => {
+      const kind = S.backup.kind, v = ui.bkv;
+      try { const file = await backupFile(kind); if (v === ui.bkv) ui.bk = { kind, file }; } catch (e) { /* built again on tap */ }
+    }, 800);
+  }
+  async function doBackup(kind) {
+    kind = kind === "excel" || kind === "full" ? kind : S.backup.kind;
+    let file = ui.bk && ui.bk.kind === kind ? ui.bk.file : null;
+    try { file = file || (await backupFile(kind)); } catch (e) { toast("Could not build the backup. " + (e && e.message ? e.message : "")); return; }
+    if (!(await deliver(file))) return;
+    const at = nowIso();
+    if (kind === S.backup.kind) S.backup.saved = at;
+    if (kind === "excel") S.lastExport = today();
+    commit(); toast("Saved " + file.name); render();
+  }
+  // Keep a copy of the data inside the app. Every `hours` hours while the app is in use; `force` makes one now.
+  async function autoSnap(kind, force) {
+    const b = S.backup;
+    kind = kind || "auto";
+    if (ui.snapBusy && !force) return;
+    if (kind === "before-restore" && !hasData()) return; // nothing worth keeping
+    if (!force && (!b.on || !hasData() || (b.auto && hoursSince(b.auto) < b.hours))) return;
+    ui.snapBusy = true;
+    try {
+      const at = nowIso();
+      await Backup.snapAdd({ id: at, at, kind, xlsx: Store.exportBytes(S, today()), json: JSON.stringify(S), foods: S.foods.length, weights: Object.keys(S.weights).length, photos: S.photos.length });
+      if (kind === "auto") { S.backup.auto = at; commit(); }
+      ui.snaps = await Backup.snapList();
+      if (ui.tab === "settings" && !$("#sheet-root").childElementCount) render();
+    } catch (e) { /* storage unavailable: the saved file is still the backup */ }
+    finally { ui.snapBusy = false; }
+  }
+  function loadSnaps() {
+    ui.snaps = null;
+    Backup.snapList().then((l) => { ui.snaps = l; if (ui.tab === "settings" && !$("#sheet-root").childElementCount) render(); }).catch(() => { ui.snaps = []; });
+  }
+  function backupCards() {
+    const b = S.backup, sa = savedAt(), pc = S.photos.length;
+    const seg = (act, key, opts, cur) => '<div class="seg">' + opts.map((o) => '<button class="' + (cur === o[0] ? "on" : "") + '" data-act="' + act + '" data-v="' + o[0] + '">' + o[1] + "</button>").join("") + "</div>";
+    let h = '<section class="card"><h2>Backup</h2><p class="muted">Your data lives on this phone. A <b>full backup</b> is one file with an Excel workbook (daily summary, food log, exercise, weight, steps, goals) and all your progress photos. Import brings everything back, for example on a new phone.</p>' +
+      '<p class="muted">' + (ui.persisted === true ? "Storage is protected on this phone." : "The phone may clear this data if it runs very low on space, so keep a recent backup file in Files or iCloud Drive.") + "</p>" +
+      '<div class="kv"><span>Last saved to Files</span><b>' + (sa ? esc(ago(sa)) : "Never") + '</b></div><div class="kv"><span>Photos in a full backup</span><b>' + pc + "</b></div>" +
+      '<label class="lbl">Backup reminder saves</label>' + seg("bkKind", "kind", [["full", "Full backup"], ["excel", "Excel only"]], b.kind) +
+      '<div class="row-btns"><button class="btn" data-act="backup" data-v="full">Save full backup</button><button class="btn ghost" data-act="backup" data-v="excel">Export to Excel</button><button class="btn ghost" data-act="importPick">Import backup</button></div>' +
+      '<input type="file" id="importFile" accept="' + IMPORT_ACCEPT + '" hidden></section>';
+    h += '<section class="card"><h2>Automatic backup</h2><p class="muted">When it is on, the app keeps its own copy of your data every ' + (b.hours === 12 ? "12 hours" : b.hours === 24 ? "day" : "week") + " (checked whenever the app is open) and reminds you to save a file to Files. iPhone does not let a web app write files in the background, so saving the file takes one tap on the reminder.</p>" +
+      seg("bkOn", "on", [["on", "On"], ["off", "Off"]], b.on ? "on" : "off") +
+      '<label class="lbl">Every</label>' + seg("bkHours", "hours", [["12", "12 hours"], ["24", "Day"], ["168", "Week"]], String(b.hours)) +
+      '<div class="kv"><span>Last automatic copy</span><b>' + (b.auto ? esc(ago(b.auto)) : "None yet") + "</b></div>";
+    const snaps = (ui.snaps || []).slice(0, 4);
+    if (snaps.length) {
+      h += '<label class="lbl">Restore points in the app</label>' + snaps.map((r) => '<div class="kv bk-row"><span>' + esc(whenLabel(r.at)) + '<small class="muted">' + (r.kind === "before-restore" ? "Before a restore · " + r.foods + " foods" : r.foods + " foods · " + r.weights + " weigh-ins") + '</small></span><b class="bk-btns"><button class="btn sm ghost" data-act="snapRestore" data-id="' + esc(r.id) + '">Restore</button><button class="btn sm ghost" data-act="snapExcel" data-id="' + esc(r.id) + '">Excel</button></b></div>').join("") +
+        '<p class="muted">Restore points keep your logs and plan, not photos. They live in the same storage as the app, so they protect against mistakes, not against the phone clearing the app. Save a backup file for that.</p>';
+    }
+    return h + "</section>";
   }
 
   // ---------- meal-logging streak ----------
@@ -837,7 +937,7 @@
     const streakStrip = ps.current ? '<div class="wstreak"><span class="flame">' + ico("flame") + "</span><span><b>" + ps.current + "-week photo streak</b><small>" + (ps.atRisk ? "Take this week's photo to keep it going." : "Best so far: " + ps.best + (ps.best === 1 ? " week" : " weeks")) + (nextTier ? " · next badge at " + nextTier + " weeks" : "") + "</small></span></div>"
       : ps.best ? '<div class="wstreak off"><span class="flame">' + ico("flame") + "</span><span><b>No photo streak right now</b><small>Best so far: " + ps.best + (ps.best === 1 ? " week" : " weeks") + ". A photo this week starts a new one.</small></span></div>" : "";
     const sn = Calc.currentStreakPhotos(S, t, 8), streakPics = sn ? '<div class="spc"><div class="spc-top"><p class="lastp-h">' + (sn.length > sn.weeks.length ? "Latest " + sn.weeks.length + " weeks" : "Your " + sn.weeks.length + " weeks") + '</p><button type="button" class="btn sm ghost" data-act="streakNow">Save or share</button></div><div class="spc-g">' + sn.cells.map((p, i) => '<button type="button" class="ph-th" data-act="photoView" data-id="' + p.id + '">' + photoImg("t:" + p.id, "", poseName(p.pose) + " photo, week " + sn.weeks[i]) + '<span class="ph-tag">Wk ' + sn.weeks[i] + "</span></button>").join("") + "</div></div>" : "";
-    let h = '<section class="card ph-hero"><div class="meal-h"><h2>Weekly photo</h2><span class="pill ' + (st.due ? "warn" : "ok") + '">Week ' + st.week + "</span></div><p class=\"muted\">" + msg + "</p>" + streakStrip + streakPics + '<div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button></div><p class="hint">Photos stay on this phone. They are not part of the Excel backup.</p></section>';
+    let h = '<section class="card ph-hero"><div class="meal-h"><h2>Weekly photo</h2><span class="pill ' + (st.due ? "warn" : "ok") + '">Week ' + st.week + "</span></div><p class=\"muted\">" + msg + "</p>" + streakStrip + streakPics + '<div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button></div><p class="hint">Photos stay on this phone. A full backup (Settings) includes them, the Excel-only export does not.</p></section>';
     if (!S.photos.length) return h;
     // compare two photos of the same pose
     const have = Calc.PHOTO_POSES.filter((p) => S.photos.some((x) => x.pose === p[0])), pose = have.some((p) => p[0] === ui.phPose) ? ui.phPose : have.slice().sort((a, b) => S.photos.filter((x) => x.pose === b[0]).length - S.photos.filter((x) => x.pose === a[0]).length)[0][0];
@@ -1083,7 +1183,7 @@
     h += '<section class="card"><h2>Daily goals</h2><div class="kv"><span>Daily workout minimum</span><b>' + n0(pr.exerciseGoalMin) + ' min</b></div><div class="kv"><span>Steps</span><b>' + n0(pr.stepsGoal) + '</b></div><div class="kv"><span>Water</span><b>' + n0(Calc.waterGoalMl(S)) + " ml" + (pr.countOtherFluids ? " (incl. other drinks)" : "") + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="editGoals">Change goals</button></div></section>';
     h += '<section class="card"><h2>My foods and meals</h2><div class="kv"><span>Custom foods</span><b>' + S.myFoods.length + '</b></div><div class="kv"><span>Saved meals</span><b>' + S.savedMeals.length + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="myFoodsOpen">Manage my foods</button><button class="btn sm ghost" data-act="savedOpen">Saved meals</button></div></section>';
     h += '<section class="card"><h2>Progress photos</h2><div class="kv"><span>Photos on this phone</span><b>' + S.photos.length + '</b></div><label class="lbl">Weekly photo card on Today</label><div class="seg">' + [["on", "On"], ["off", "Off"]].map((o) => '<button class="' + ((o[0] === "off") === !!S.photoOff ? "on" : "") + '" data-act="photoNudgeSet" data-v="' + o[0] + '">' + o[1] + "</button>").join("") + '</div><p class="muted">One photo a week shows change the scale can miss. Photos stay on this phone and are never uploaded.</p><div class="row-btns"><button class="btn sm" data-act="photosOpen">Open photo log</button></div></section>';
-    h += '<section class="card"><h2>Excel backup</h2><p class="muted">Your data lives on this phone. Export saves everything to an Excel workbook (daily summary, food log, exercise, weight, steps, goals). Import brings it back, for example on a new phone. Progress photos are not in the workbook (it only lists them by date), so save any you want to keep from the photo log.</p><p class="muted">' + (ui.persisted === true ? "Storage is protected on this phone." : "The phone may clear this data if it runs very low on space, so keep a recent Excel backup.") + '</p><div class="kv"><span>Last export</span><b>' + (S.lastExport ? esc(dayLabel(S.lastExport, false)) : "Never") + '</b></div><div class="row-btns"><button class="btn" data-act="export">Export to Excel</button><button class="btn ghost" data-act="importPick">Import from Excel</button></div><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>';
+    h += backupCards();
     const th = FT.Theme.get();
     h += '<section class="card"><h2>Appearance</h2><div class="seg">' + [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map((t) => '<button class="' + (th === t[0] ? "on" : "") + '" data-act="setTheme" data-t="' + t[0] + '">' + t[1] + "</button>").join("") + '</div><p class="muted">Auto follows your iPhone setting.</p></section>';
     h += '<section class="card"><h2>Units</h2><div class="seg"><button class="' + (!imperial() ? "on" : "") + '" data-act="units" data-u="metric">kg</button><button class="' + (imperial() ? "on" : "") + '" data-act="units" data-u="imperial">lb</button></div></section>';
@@ -1494,7 +1594,7 @@
     const feat = (k, t, s) => '<li><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">' + ICON[k] + "</svg><span><b>" + t + "</b><small>" + s + "</small></span></li>";
     return '<div class="welcome enter"><img class="logo" src="icons/icon-192.png" width="88" height="88" alt=""><h1>Fitness Tracker</h1><p class="lead">Set your goal and get daily calories, protein, carbs and fat. Then log meals, drinks and workouts in a few taps.</p>' +
       '<ul class="feats">' + feat("food", "Indian foods, fruits and vegetables", "About " + Math.floor(FT.FOODS.length / 10) * 10 + " foods, snacks and sweets, counted for you") + feat("drinks", "Water, tea, coffee and juice", "Calories and caffeine included") + feat("move", Calc.ACTIVITIES.length + " workouts", "Home, gym and outdoor, by minutes or reps") + feat("progress", "Charts and Excel backup", "Your data stays on this phone") + "</ul>" +
-      '<button class="btn block" data-act="begin">Get started</button><button class="link center" data-act="importPick">I already have an Excel backup</button><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><p class="muted center fine">Takes about a minute.</p></div>';
+      '<button class="btn block" data-act="begin">Get started</button><button class="link center" data-act="importPick">I already have a backup</button><input type="file" id="importFile" accept="' + IMPORT_ACCEPT + '" hidden><p class="muted center fine">Takes about a minute.</p></div>';
   }
   function renderSetup() {
     const st = ui.setup;
@@ -1559,22 +1659,17 @@
   }
 
   // ---------- Export / import ----------
-  async function doExport() {
-    const t = today(), bytes = Store.exportBytes(S, t), name = "Fitness-Tracker-" + t + ".xlsx";
-    const type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    const file = new File([bytes], name, { type });
-    const done = () => { S.lastExport = t; commit(); toast("Exported " + name); render(); };
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); done(); return; }
-    } catch (e) { if (e && e.name === "AbortError") return; }
-    const url = URL.createObjectURL(file), a = document.createElement("a");
-    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000); done();
-  }
   async function doImport(file) {
     try {
-      const data = await Store.importBytes(new Uint8Array(await file.arrayBuffer()));
-      openSheet("Import this workbook?", "<p>Found <b>" + data.foods.length + "</b> food entries, <b>" + data.exercise.length + "</b> workouts and <b>" + Object.keys(data.weights).length + "</b> weigh-ins" + (data.profile ? " plus your goal and daily plan" : "") + ".</p><p class=\"muted\">This replaces everything currently on this phone except your progress photos.</p><button class=\"btn block\" data-act=\"confirmImport\">Replace my data</button><button class=\"btn ghost block\" data-act=\"closeSheet\">Cancel</button>");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const full = await Backup.readFull(bytes);
+      if (full) {
+        const d = full.data;
+        openSheet("Restore this full backup?", "<p>" + (full.createdAt ? "Saved " + esc(whenLabel(full.createdAt)) + ". " : "") + "Found <b>" + d.foods.length + "</b> food entries, <b>" + d.exercise.length + "</b> workouts, <b>" + Object.keys(d.weights).length + "</b> weigh-ins and <b>" + full.photos.length + "</b> photos" + (d.profile ? " plus your goal and daily plan" : "") + ".</p>" + (full.missing ? '<p class="muted">' + full.missing + " photos listed in the backup were not in the file.</p>" : "") + '<p class="muted">This replaces everything on this phone, including your photos. A copy of what you have now is kept first, so you can undo it from Settings.</p><button class="btn block" data-act="confirmFull">Replace everything</button><button class="btn ghost block" data-act="closeSheet">Cancel</button>');
+        ui.pendingFull = full; return;
+      }
+      const data = await Store.dataFromSheets(await FT.readXlsx(bytes));
+      openSheet("Import this workbook?", "<p>Found <b>" + data.foods.length + "</b> food entries, <b>" + data.exercise.length + "</b> workouts and <b>" + Object.keys(data.weights).length + "</b> weigh-ins" + (data.profile ? " plus your goal and daily plan" : "") + ".</p><p class=\"muted\">This replaces everything currently on this phone except your progress photos. A copy of what you have now is kept first.</p><button class=\"btn block\" data-act=\"confirmImport\">Replace my data</button><button class=\"btn ghost block\" data-act=\"closeSheet\">Cancel</button>");
       ui.pendingImport = data;
     } catch (e) { toast(e.message || "Could not read that file."); }
   }
@@ -1869,10 +1964,47 @@
     remSkip(el) { const st = remState(); if (!st.dismissed.includes(el.dataset.id)) st.dismissed.push(el.dataset.id); commit(); render(); },
     remSnooze() { const st = remState(), until = Date.now() + 3600000; dueNow().forEach((r) => { st.snooze[r.id] = until; }); commit(); render(); toast("I will remind you again in an hour."); },
     remCal: remCalSheet, remShare,
-    export: doExport,
+    export() { doBackup("excel"); },
+    backup(el) { doBackup(el && el.dataset.v); },
+    bkKind(el) { S.backup.kind = el.dataset.v === "excel" ? "excel" : "full"; commit(); render(); },
+    bkOn(el) { S.backup.on = el.dataset.v === "on"; commit(); render(); if (S.backup.on) autoSnap(); },
+    bkHours(el) { S.backup.hours = +el.dataset.v; commit(); render(); },
+    snapRestore(el) {
+      const r = (ui.snaps || []).find((x) => x.id === el.dataset.id); if (!r) return;
+      ui.pendingSnap = r;
+      openSheet("Restore this copy?", "<p>Copy from <b>" + esc(whenLabel(r.at)) + "</b>: " + r.foods + " food entries and " + r.weights + ' weigh-ins.</p><p class="muted">This replaces your current logs and plan with that copy. Your photos stay. A copy of what you have now is kept first, so you can undo it.</p><button class="btn block" data-act="confirmSnap">Restore this copy</button><button class="btn ghost block" data-act="closeSheet">Cancel</button>');
+    },
+    async confirmSnap() {
+      const r = ui.pendingSnap; ui.pendingSnap = null; if (!r) return;
+      closeSheet(); await autoSnap("before-restore", true);
+      const keep = { photos: S.photos, photoSkip: S.photoSkip, photoOff: S.photoOff, backup: S.backup };
+      S = Store.normalize(Object.assign(JSON.parse(r.json), keep)); commit(); ui.date = today(); render(); toast("Restored the copy from " + whenLabel(r.at));
+    },
+    async snapExcel(el) {
+      const r = (ui.snaps || []).find((x) => x.id === el.dataset.id); if (!r) return;
+      await deliver(new File([r.xlsx], "Fitness-Tracker-" + r.at.slice(0, 10) + ".xlsx", { type: XLSX_TYPE }));
+    },
+    async confirmFull() {
+      const f = ui.pendingFull; ui.pendingFull = null; if (!f) return;
+      closeSheet(); toast("Restoring your photos…");
+      await autoSnap("before-restore", true);
+      let failed = 0;
+      for (const p of f.photos) { try { await FT.Photos.restore(p.id, new Blob([p.bytes], { type: "image/jpeg" })); } catch (e) { failed++; } }
+      if (!failed) {
+        try {
+          const keep = new Set(); f.data.photos.forEach((p) => { keep.add(p.id); keep.add("t:" + p.id); });
+          const extra = (await FT.Photos.keys()).filter((k) => !keep.has(k));
+          if (extra.length) await FT.Photos.del(extra);
+        } catch (e) { /* leftover pictures are harmless */ }
+      }
+      Object.keys(PURL).forEach((k) => { URL.revokeObjectURL(PURL[k]); delete PURL[k]; });
+      f.data.backup = Object.assign({}, f.data.backup, { saved: nowIso() });
+      S = Store.normalize(f.data); commit(); ui.setup = null; ui.date = today(); render();
+      toast(failed ? "Data restored. " + failed + " photos could not be restored." : "Full backup restored");
+    },
     importPick() { $("#importFile").click(); },
-    confirmImport() { S = Store.normalize(Object.assign(ui.pendingImport, { photos: S.photos, photoSkip: S.photoSkip, photoOff: S.photoOff })); ui.pendingImport = null; commit(); closeSheet(); ui.setup = null; ui.tab = S.profile ? "today" : "today"; ui.date = today(); render(); toast("Data imported"); },
-    reset() { openSheet("Erase everything?", '<p>This deletes your goal, food log, workouts, weight history and progress photos from this phone. Export to Excel first if you want a copy.</p><button class="btn danger block" data-act="confirmReset">Erase everything</button><button class="btn ghost block" data-act="closeSheet">Keep my data</button>'); },
+    async confirmImport() { await autoSnap("before-restore", true); S = Store.normalize(Object.assign(ui.pendingImport, { photos: S.photos, photoSkip: S.photoSkip, photoOff: S.photoOff, backup: S.backup })); ui.pendingImport = null; commit(); closeSheet(); ui.setup = null; ui.tab = S.profile ? "today" : "today"; ui.date = today(); render(); toast("Data imported"); },
+    reset() { openSheet("Erase everything?", '<p>This deletes your goal, food log, workouts, weight history and progress photos from this phone. This also deletes the automatic backup copies kept in the app. Save a backup file first if you want a copy.</p><button class="btn danger block" data-act="confirmReset">Erase everything</button><button class="btn ghost block" data-act="closeSheet">Keep my data</button>'); },
     photoAdd: photoSheet,
     photoPick(el) { if (ui.sheet) ui.sheet.pose = el.dataset.p; document.querySelectorAll("#phPoses .cat").forEach((b) => b.classList.toggle("on", b === el)); },
     photoFilePick() { $("#photoFile").click(); },
@@ -1891,7 +2023,7 @@
     photoLater() { S.photoSkip = Calc.addDays(today(), 1); commit(); render(); toast("I will ask again tomorrow"); },
     photoNudgeSet(el) { S.photoOff = el.dataset.v === "off"; const rem = Calc.remindersOf(S.profile); rem.photo.on = !S.photoOff; S.profile.reminders = rem; commit(); render(); },
     photosOpen() { ui.ps = "photos"; try { localStorage.setItem("ft.ps", ui.ps); } catch (e) { /* ignore */ } ui.enter = true; ui.dir = -1; ui.tab = "progress"; window.scrollTo(0, 0); render(); },
-    confirmReset() { S = Store.emptyData(); FT.Photos.clear().catch(() => {}); Object.keys(PURL).forEach((k) => { URL.revokeObjectURL(PURL[k]); delete PURL[k]; }); commit(); closeSheet(); ui.setup = null; ui.tab = "today"; ui.date = today(); render(); },
+    confirmReset() { S = Store.emptyData(); FT.Photos.clear().catch(() => {}); Backup.snapClear().catch(() => {}); ui.snaps = []; Object.keys(PURL).forEach((k) => { URL.revokeObjectURL(PURL[k]); delete PURL[k]; }); commit(); closeSheet(); ui.setup = null; ui.tab = "today"; ui.date = today(); render(); },
   };
 
   document.addEventListener("click", (e) => {
@@ -1927,6 +2059,10 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
   window.addEventListener("focus", tick);
   setInterval(tick, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) autoSnap(); });
+  window.addEventListener("focus", () => autoSnap());
+  setInterval(() => autoSnap(), 10 * 60000);
+  setTimeout(() => autoSnap(), 3000);
   // Ask the browser to keep this data when the phone is low on space.
   if (navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().then((ok) => { ui.persisted = ok; }).catch(() => {});

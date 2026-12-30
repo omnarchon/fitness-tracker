@@ -821,3 +821,8 @@ button.wday:active i { transform: scale(.88); } .wday i { transition: transform 
 #toast .tpics { display: flex; gap: 4px; flex: none; }
 #toast .tp { width: 30px; height: 40px; object-fit: cover; border-radius: 6px; display: block; background: rgba(128, 128, 128, .3); }
 #toast.rich > span:not(.tpics) { flex: 1; min-width: 0; }
+/* v36: backup and restore points */
+.bk-row { align-items: center; gap: 10px; }
+.bk-row > span { min-width: 0; }
+.bk-row small { display: block; white-space: nowrap; }
+.bk-btns { display: flex; gap: 6px; flex: none; }

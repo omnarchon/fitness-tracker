@@ -51,7 +51,7 @@
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     let e = -1;
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
-    if (e < 0) throw new Error("This file is not a valid .xlsx workbook.");
+    if (e < 0) throw new Error("This file is not a Fitness Tracker backup or Excel workbook.");
     const count = dv.getUint16(e + 10, true);
     let p = dv.getUint32(e + 16, true);
     const out = {};

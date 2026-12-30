@@ -4,6 +4,7 @@ const zlib = require("zlib");
 const Calc = require("../js/calc.js");
 const Store = require("../js/store.js");
 const X = require("../js/xlsx.js");
+const Backup = require("../js/backup.js");
 const { FOODS } = require("../js/foods.js");
 const { DRINKS, WATER } = require("../js/drinks.js");
 
@@ -502,6 +503,51 @@ test("photos: notes are kept in saved data, listed in the Excel Photo Log, and s
   const wb = Store.buildWorkbook(d, "2026-12-10"), sheet = (wb.sheets || wb).find((x) => x.name === "Photo Log");
   assert(sheet, "Photo Log sheet"); assert.deepEqual(sheet.rows[1], ["2026-12-03", 1, "front", 88, "morning"]);
   const back = await Store.importBytes(Store.exportBytes(d, "2026-12-10")); assert.deepEqual(back.photos, [], "a workbook holds no pictures, so none are imported");
+});
+
+function backupFixture() {
+  const { d, t } = sampleData();
+  d.photos = [{ id: "pa", date: "2026-12-03", pose: "front", kg: 88, note: "morning" }, { id: "pb", date: "2026-12-10", pose: "side", kg: 87.5 }, { id: "pc", date: "2026-12-17", pose: "back", kg: 87 }];
+  const jpg = (n) => { const b = new Uint8Array(3000 + n); for (let i = 0; i < b.length; i++) b[i] = (i * 31 + n * 7) & 255; return b; };
+  const store = { pa: jpg(1), pb: jpg(2) }; // pc is in the log but its picture is gone
+  return { d, t, store, getPhoto: async (id) => store[id] || null };
+}
+test("backup: a full backup holds the data, the Excel workbook and every photo, and restores them exactly", async () => {
+  const { d, t, store, getPhoto } = backupFixture();
+  const made = await Backup.buildFull(d, t, getPhoto, "2026-12-31T09:30:00.000Z");
+  assert.equal(made.photoCount, 2); assert.equal(made.missing, 1, "the lost picture is counted, not fatal");
+  const names = Object.keys(await X.unzip(made.bytes)).sort();
+  assert.deepEqual(names, ["Fitness-Tracker-" + t + ".xlsx", "README.txt", "backup.json", "photos/pa.jpg", "photos/pb.jpg"]);
+  const back = await Backup.readFull(made.bytes);
+  assert.deepEqual(back.data, Store.normalize(JSON.parse(JSON.stringify(d))), "every field comes back, notes and custom foods included");
+  assert.equal(back.createdAt, "2026-12-31T09:30:00.000Z"); assert.equal(back.missing, 0);
+  assert.deepEqual(back.photos.map((p) => p.id).sort(), ["pa", "pb"]);
+  for (const p of back.photos) assert.deepEqual(Array.from(p.bytes), Array.from(store[p.id]), "picture bytes are identical");
+  const sheet = await Store.importBytes((await X.unzip(made.bytes))["Fitness-Tracker-" + t + ".xlsx"]);
+  assert.equal(sheet.foods.length, d.foods.length, "the Excel inside the backup opens on its own");
+});
+test("backup: a plain Excel workbook is not mistaken for a full backup, and bad files are refused", async () => {
+  const { d, t, getPhoto } = backupFixture();
+  assert.equal(await Backup.readFull(Store.exportBytes(d, t)), null);
+  await assert.rejects(() => Backup.readFull(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26])), /not a Fitness Tracker backup/);
+  const bad = X.zipStore([{ name: "backup.json", data: new TextEncoder().encode("{not json") }]);
+  await assert.rejects(() => Backup.readFull(bad), /damaged/);
+  const alien = X.zipStore([{ name: "backup.json", data: new TextEncoder().encode(JSON.stringify({ format: "something-else", data: {} })) }]);
+  await assert.rejects(() => Backup.readFull(alien), /not from this app/);
+  const newer = X.zipStore([{ name: "backup.json", data: new TextEncoder().encode(JSON.stringify({ format: Backup.FORMAT, version: 2, data: {} })) }]);
+  await assert.rejects(() => Backup.readFull(newer), /newer version/);
+  const lost = await Backup.buildFull(d, t, getPhoto, "x"); const e = await X.unzip(lost.bytes); delete e["photos/pb.jpg"];
+  const cut = X.zipStore(Object.keys(e).map((name) => ({ name, data: e[name] })));
+  const r = await Backup.readFull(cut); assert.equal(r.photos.length, 1); assert.equal(r.missing, 1, "a picture missing from the file is reported");
+});
+test("backup: settings default to every 12 hours, full backup, and survive bad values", () => {
+  const e = Store.emptyData(); assert.deepEqual(e.backup, { on: true, hours: 12, kind: "full", auto: null, saved: null });
+  assert.deepEqual(Store.normalize({ foods: [] }).backup, e.backup, "data saved before this feature gets the defaults");
+  const b = Store.normalize({ backup: { on: false, hours: 24, kind: "excel", auto: "2026-12-31T00:00:00.000Z" } }).backup;
+  assert.equal(b.on, false); assert.equal(b.hours, 24); assert.equal(b.kind, "excel"); assert.equal(b.auto, "2026-12-31T00:00:00.000Z"); assert.equal(b.saved, null);
+  const w = Store.normalize({ backup: { hours: 5, kind: "zip", on: "yes" } }).backup; assert.equal(w.hours, 12); assert.equal(w.kind, "full"); assert.equal(w.on, true);
+  assert.deepEqual(Store.normalize({ backup: "oops" }).backup, e.backup);
+  assert.notEqual(Store.emptyData().backup, Store.emptyData().backup, "each data object has its own settings");
 });
 
 (async () => {

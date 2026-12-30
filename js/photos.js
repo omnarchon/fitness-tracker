@@ -31,6 +31,7 @@
   const del = (keys) => run("readwrite", (s) => { keys.forEach((k) => s.delete(k)); });
   const clear = () => run("readwrite", (s) => s.clear());
   const count = () => run("readonly", (s) => s.count());
+  const keys = () => run("readonly", (s) => s.getAllKeys());
 
   /* Read a picture file and scale it down. Returns a JPEG blob. */
   function shrink(file, edge, quality) {
@@ -57,7 +58,13 @@
     try { await put("t:" + id, thumb); } catch (e) { await del([id]).catch(() => {}); throw e; }
     return { bytes: full.size + thumb.size };
   }
+  /* Put back a full-size picture exactly as it was saved (used by a full-backup restore) and rebuild its thumbnail. */
+  async function restore(id, blob) {
+    const thumb = await shrink(blob, 360, 0.78);
+    await put(id, blob);
+    try { await put("t:" + id, thumb); } catch (e) { await del([id]).catch(() => {}); throw e; }
+  }
   const remove = (id) => del([id, "t:" + id]);
 
-  root.FT = Object.assign(root.FT || {}, { Photos: { open, put, get, del, clear, count, shrink, save, remove } });
+  root.FT = Object.assign(root.FT || {}, { Photos: { open, put, get, del, clear, count, keys, shrink, save, restore, remove } });
 })(self);

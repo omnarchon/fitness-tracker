@@ -39,9 +39,26 @@ Set up inside the Home Screen app. iOS keeps Home Screen apps' storage separate 
 
 ## Keeping your data safe
 
-- Settings > **Export to Excel** saves a workbook (Daily Summary, Food Log, Exercise, Weight, Steps, My Foods, Profile) through the iPhone share sheet. Save it to Files or OneDrive.
-- Settings > **Import from Excel** restores that workbook, for a new phone or after clearing data.
-- The app nudges you to export once a week.
+Your data lives on the phone. Settings > **Backup** gives you three ways to keep a copy:
+
+- **Save full backup** makes one `.zip` through the iPhone share sheet (Save to Files, iCloud Drive or OneDrive). Inside: an Excel workbook (Daily Summary, Food Log, Exercise, Weight, Steps, My Foods, Profile, Photo Log), an exact copy of your data, and **all your progress photos**.
+- **Export to Excel** saves just the workbook, to read or edit in Excel.
+- **Import backup** takes either file. A full backup restores everything, photos included, for a new phone or after clearing data. An Excel workbook restores the logs and plan and leaves your photos as they are. Both ask first and keep a copy of what you had.
+
+| Dark | Light |
+| --- | --- |
+| <img src="docs/screenshots/backup-card-dark.png" alt="Backup card with Save full backup, Export to Excel and Import backup, dark theme" width="360"> | <img src="docs/screenshots/backup-card-light.png" alt="Backup card, light theme" width="360"> |
+
+### Automatic backup every 12 hours
+
+- Every 12 hours (or every day, or week, your choice) the app keeps its **own copy** of your data and Excel workbook inside the app. It keeps the last 6, plus up to 2 "before a restore" copies. Settings lists them with **Restore** and **Excel** buttons, so a bad import or an accidental change can be undone.
+- When a backup file is due, a banner on Today says so. One tap opens the share sheet with the file already built, so you can save it to Files.
+- iPhone does not let a web app run in the background or write files by itself. So the in-app copy is taken whenever the app is open or you come back to it, and saving the file needs your tap. The in-app copies sit in the same storage as the app, so they protect against mistakes, not against the phone clearing the app. The saved file is the real backup.
+- Turn it off or change how often in Settings. With it off, the app nudges you once a week.
+
+| Dark | Light |
+| --- | --- |
+| <img src="docs/screenshots/backup-auto-dark.png" alt="Automatic backup card with restore points, dark theme" width="360"> | <img src="docs/screenshots/backup-auto-light.png" alt="Automatic backup card with restore points, light theme" width="360"> |
 
 ## Weekly progress photos
 
@@ -55,7 +72,7 @@ Progress > **Photos** keeps a weekly photo log. A card on Today asks for a start
 - **Photo streak badges:** a week counts when it has at least one photo. Photos in 2, 4 and 8 weeks in a row unlock the **2-, 4- and 8-week photo streak** milestones. The Photos tab shows your current run, and if this week has no photo yet the run from last week stays alive until the week ends. Once the run is two weeks or more, the strip also shows one small photo for each week of it (the latest eight), and **Save or share** makes them one picture titled with the full length of the run. When a photo unlocks a photo streak badge, the confirmation at the bottom shows the badge's latest four photos beside a **See photos** button that opens the badge collage; it stays on screen for seven seconds instead of the usual few. Tap an unlocked photo streak badge (Progress > Habits) to see the photos that earned it: one for each week of the run, in rows of four, lined up on the pose you used most. **Save or share** makes it one picture.
 - **Goal photo badge:** once your weight reaches your goal, Today asks for a goal photo. Any photo logged on or after the day you reached it unlocks the **Goal photo** milestone under Progress > Habits. The unlock message then shows the goal photo beside your earliest earlier photo of the same pose (or of any pose, or the goal photo alone if it is your first), with a **See photos** button. Tap the unlocked badge any time to open the same picture, titled Goal reached, with your weight under each photo and **Save or share**. If the same photo also unlocks a photo streak badge, the message shows the goal photos.
 - **Privacy:** pictures are shrunk on the phone and kept in the browser's own database (IndexedDB). They are never uploaded. Erase all data removes them.
-- **Backup:** the Excel workbook has a Photo Log sheet that lists date, pose, weight and note, but it cannot hold the pictures, so import does not bring them back. Use Save or share on a photo to keep a copy.
+- **Backup:** a full backup (Settings > Backup) includes the pictures. The Excel-only export has a Photo Log sheet listing date, pose, weight and note, but not the pictures.
 
 ### Monthly photo collage
 
@@ -129,10 +146,11 @@ Change the files, then bump `CACHE` in `sw.js` (for example `fitness-tracker-v2`
 - `js/foods.js` built-in food list (about 160 items, mostly Indian). Edit values here.
 - `js/calc.js` calorie and macro plan, burn-off maths.
 - `js/store.js`, `js/xlsx.js` storage and Excel export/import.
+- `js/backup.js` full backup (.zip with photos) and the in-app restore points.
 - `js/charts.js`, `js/app.js`, `styles.css` the screens.
 - `js/photos.js` on-phone photo storage and resizing.
 - `docs/screenshots/` the dark and light previews shown at the top of this file.
 
 ## Tests
 
-`node tests/run.js` (Node 18+, no install). Covers the plan maths, safety checks, workouts, drinks, and the Excel export/import round trip.
+`node tests/run.js` (Node 18+, no install). Covers the plan maths, safety checks, workouts, drinks, the Excel export/import round trip and the full backup with photos.

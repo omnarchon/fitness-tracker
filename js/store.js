@@ -5,8 +5,16 @@
   const X = typeof require !== "undefined" ? require("./xlsx.js") : FT;
   const KEY = "ft.data.v1";
 
+  // Backup settings: auto = last automatic copy kept in the app, saved = last time a file was saved to Files (both ISO times).
+  function backupPrefs(b) {
+    const o = Object.assign({ on: true, hours: 12, kind: "full", auto: null, saved: null }, b && typeof b === "object" ? b : {});
+    if (![12, 24, 168].includes(o.hours)) o.hours = 12;
+    if (o.kind !== "full" && o.kind !== "excel") o.kind = "full";
+    o.on = o.on !== false;
+    return o;
+  }
   const emptyData = () => ({
-    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], checkIns: [], planHistory: [], steps: {}, weights: {}, myFoods: [], lastExport: null, reminderState: null, dayState: null, streakSeen: 0, photos: [], photoSkip: null, photoOff: false,
+    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], checkIns: [], planHistory: [], steps: {}, weights: {}, myFoods: [], lastExport: null, reminderState: null, dayState: null, streakSeen: 0, photos: [], photoSkip: null, photoOff: false, backup: backupPrefs(),
   });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -15,6 +23,7 @@
     const o = Object.assign(e, d || {});
     for (const k of ["foods", "exercise", "drinks", "savedMeals", "checkIns", "planHistory", "myFoods", "photos"]) if (!Array.isArray(o[k])) o[k] = [];
     for (const k of ["steps", "weights"]) if (!o[k] || typeof o[k] !== "object") o[k] = {};
+    o.backup = backupPrefs(o.backup);
     return o;
   }
 
@@ -241,7 +250,7 @@
   }
   async function importBytes(bytes) { return dataFromSheets(await X.readXlsx(bytes)); }
 
-  const api = { KEY, emptyData, normalize, load, save, uid, factor, scaleEntry, makeEntry, scaleDrink, makeDrink, cloneEntry, cloneDrink, snapshotMeal, mealEntries, mealTotals, buildWorkbook, exportBytes, dataFromSheets, importBytes, normDate };
+  const api = { KEY, backupPrefs, emptyData, normalize, load, save, uid, factor, scaleEntry, makeEntry, scaleDrink, makeDrink, cloneEntry, cloneDrink, snapshotMeal, mealEntries, mealTotals, buildWorkbook, exportBytes, dataFromSheets, importBytes, normDate };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else Object.assign(FT, { Store: api });
 })(typeof self !== "undefined" ? self : this);
