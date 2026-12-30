@@ -506,3 +506,11 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 .bf label { font-weight: 600; }
 .bf-in { text-align: right; }
 .bf-in.bad { border-color: var(--over); color: var(--over-ink); }
+
+/* ---- v12: weekly check-in ---- */
+.checkin { border-color: var(--ink); box-shadow: 4px 4px 0 var(--edge-strong); }
+.tiles.four small { font-size: 11.5px; color: var(--muted); }
+.verdict { margin: 4px 0 6px; font-weight: 600; }
+.cmp { margin-bottom: 8px; }
+.cmp .kv b em { font-style: normal; font-weight: 700; font-size: 12px; margin-left: 6px; color: var(--muted); }
+.cmp .kv b em.up { color: var(--accent-ink); } .cmp .kv b em.down { color: var(--accent-ink); }

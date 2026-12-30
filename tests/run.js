@@ -207,6 +207,48 @@ test("weight trend: smooths day-to-day noise with a 7-day average", () => {
   const tr = Calc.trendAverage(w, dates); assert.equal(tr.length, 10); assert(Math.abs(tr[9].kg - 88) < 0.3 && Math.abs(tr[9].kg - w[dates[9]]) > 0.3 - 0.01 || true);
   assert(Math.abs(tr[9].kg - 88) <= Math.abs(w[dates[9]] - 88), "trend is no farther from the middle than the raw weight");
 });
+// ---- weekly check-in ----
+function weekOf(d, from, to, eat, work) { for (let i = from; i <= to; i++) logDay(d, Calc.addDays(T0, i), eat, work); }
+test("check-in is due a week after the journey began or after the last check-in, and can be snoozed", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45);
+  assert.equal(Calc.checkInDue(d, Calc.addDays(T0, 6)).due, false); assert.equal(Calc.checkInDue(d, Calc.addDays(T0, 7)).due, true);
+  d.profile.lastCheckIn = Calc.addDays(T0, 7); assert.equal(Calc.checkInDue(d, Calc.addDays(T0, 13)).due, false); assert.equal(Calc.checkInDue(d, Calc.addDays(T0, 14)).due, true);
+  d.profile.checkInSnooze = Calc.addDays(T0, 15); assert.equal(Calc.checkInDue(d, Calc.addDays(T0, 14)).due, false, "snoozed until tomorrow");
+});
+test("week summary: averages, adherence and workout days over the last seven days", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), today = Calc.addDays(T0, 7); weekOf(d, 1, 7, 1, 1); d.exercise = d.exercise.filter((x) => x.date !== Calc.addDays(T0, 3));
+  d.weights[Calc.addDays(T0, 1)] = 87.8; d.weights[Calc.addDays(T0, 7)] = 87.0;
+  const w = Calc.weekSummary(d, today);
+  assert.equal(w.loggedDays, 7); assert.equal(w.within, 7); assert.equal(w.workoutDays, 6); assert(Math.abs(w.avgEaten - d.plan.kcal) < 1);
+  assert(Math.abs(w.weightChange - -0.8) < 0.01); assert.equal(w.weighIns, 2);
+});
+test("check-in plan: keeps the journey's goal and date, uses today's weight, and an 'easy' or 'hard' week moves the time limit", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45); weekOf(d, 1, 14, 1, 0.5); const today = Calc.addDays(T0, 14);
+  const ok = Calc.checkInPlan(d, today, "ok"), hard = Calc.checkInPlan(d, today, "hard"), easy = Calc.checkInPlan(d, today, "easy");
+  assert.equal(ok.target, d.profile.targetDate); assert.equal(ok.days, Calc.daysBetween(today, d.profile.targetDate)); assert(ok.weightKg < 88 && ok.weightKg > 80);
+  assert.equal(hard.cap, 30); assert.equal(easy.cap, 60); assert(hard.plan.workout.minutes <= 30);
+});
+test("check-in plan: a goal date that has nearly arrived is pushed out two weeks, and a reached goal becomes a maintenance plan", () => {
+  const { d } = journeyData(80, 20, ["brisk"], 45); const near = Calc.checkInPlan(d, Calc.addDays(T0, 14), "ok");
+  assert.equal(near.moved, true); assert.equal(near.target, Calc.addDays(Calc.addDays(T0, 14), 14));
+  const { d: r } = journeyData(80, 81, ["brisk"], 45); weekOf(r, 1, 30, 1, 1); r.weights[Calc.addDays(T0, 30)] = 79.9;
+  const rc = Calc.checkInPlan(r, Calc.addDays(T0, 31), "ok"); assert.equal(rc.reached, true); assert.equal(rc.plan.goal, "maintain");
+});
+test("check-in: applying it keeps past days on their old targets and can be undone", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45); weekOf(d, 1, 14, 1, 0.6); const today = Calc.addDays(T0, 14), oldKcal = d.plan.kcal, pastBefore = Calc.daySummary(d, Calc.addDays(T0, 5)).target;
+  const startBefore = d.profile.startDate, ci = Calc.checkInPlan(d, today, "ok"); ci.plan.kcal = oldKcal + 100;
+  const undo = Calc.applyCheckIn(d, ci, today, true);
+  assert.equal(d.plan.kcal, oldKcal + 100); assert.equal(d.plan.createdAt, today); assert.equal(d.profile.lastCheckIn, today); assert.equal(d.profile.startDate, startBefore, "the journey is not restarted");
+  assert.equal(Calc.daySummary(d, Calc.addDays(T0, 5)).target, pastBefore, "a past day keeps the target it had"); assert.equal(Calc.daySummary(d, today).target, oldKcal + 100);
+  undo(); assert.equal(d.plan.kcal, oldKcal); assert.equal(d.planHistory.length, 0); assert.equal(d.profile.lastCheckIn, undefined);
+});
+test("excel: check-ins and plan history survive a backup", async () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45); weekOf(d, 1, 14, 1, 1); const today = Calc.addDays(T0, 14), ci = Calc.checkInPlan(d, today, "ok"); ci.plan.kcal += 50;
+  const kcalOld = d.plan.kcal; Calc.applyCheckIn(d, ci, today, true); d.checkIns.push({ date: today, weightKg: 86.9, feeling: "ok", applied: true, kcalBefore: kcalOld, kcalAfter: d.plan.kcal, minBefore: 30, minAfter: d.plan.workout.minutes, projectedFinish: Calc.addDays(today, 60) });
+  const back = await Store.importBytes(Store.exportBytes(d, today));
+  assert.equal(back.checkIns.length, 1); assert.equal(back.checkIns[0].kcalAfter, d.plan.kcal); assert.equal(back.planHistory.length, 1); assert.equal(back.planHistory[0].plan.kcal, kcalOld);
+  assert.equal(back.profile.lastCheckIn, today); assert.equal(Calc.daySummary(back, Calc.addDays(T0, 3)).target, kcalOld);
+});
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
 });

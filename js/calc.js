@@ -249,8 +249,8 @@
   function dayActual(data, date) {
     const s = daySummary(data, date), hasData = s.logged || s.burned > 0.5 || s.actMin > 0;
     // A day with only a snack logged is probably an unfinished log, not a fast: below 60% of the target counts as on-plan.
-    const eaten = s.logged && s.eaten >= 0.6 * data.plan.kcal ? s.eaten : data.plan.kcal;
-    return { hasData, deficit: baseTdeeOf(data.plan) + s.burned - eaten, burned: s.burned };
+    const pl = planFor(data, date), eaten = s.logged && s.eaten >= 0.6 * pl.kcal ? s.eaten : pl.kcal;
+    return { hasData, deficit: baseTdeeOf(pl) + s.burned - eaten, burned: s.burned };
   }
 
   /* Where the person is on the way to the goal and when they will get there at their recent pace. */
@@ -302,6 +302,61 @@
     const items = planned.map((it) => { const k = entries.filter((x) => x.aid === it.aid).reduce((a, x) => a + x.kcal, 0); return Object.assign(it, { doneKcal: k, pct: it.kcal ? Math.min(1, k / it.kcal) : 0 }); });
     const leftKcal = Math.max(0, goalKcal - doneKcal);
     return { minutes, goalKcal, rate, short: raw > cap, rawMinutes: raw, doneKcal, doneMin, leftKcal, leftMin: Math.ceil(leftKcal / Math.max(0.1, rate)), pct: goalKcal ? Math.min(1, doneKcal / goalKcal) : 0, done: leftKcal <= 0.5, items, cap };
+  }
+
+  // ---------- weekly check-in ----------
+  /* The plan that applied on a date: a recalculated plan only takes over from the day it was made. */
+  function planFor(data, date) {
+    const pl = data.plan; if (!pl) return null;
+    const hist = data.planHistory || [];
+    if (!hist.length || date >= (pl.createdAt || "0000-00-00")) return pl;
+    let best = null; for (const e of hist) if (e.from <= date && (!best || e.from > best.from)) best = e;
+    return best ? best.plan : hist[0].plan;
+  }
+  /* Is a weekly check-in due? A week after the last one, or after the journey began. */
+  function checkInDue(data, today) {
+    const pr = data.profile; if (!pr || !data.plan) return { due: false };
+    const base = pr.lastCheckIn || pr.startDate, days = daysBetween(base, today);
+    const snoozed = pr.checkInSnooze && pr.checkInSnooze > today;
+    return { due: days >= 7 && !snoozed, days, base, weekNo: Math.max(1, Math.floor(daysBetween(pr.startDate, today) / 7)) };
+  }
+  /* The last seven days in numbers. */
+  function weekSummary(data, today) {
+    const days = rangeDays(addDays(today, -6), today), pl = data.plan;
+    let loggedDays = 0, eatenSum = 0, targetSum = 0, within = 0, workoutDays = 0, workoutKcal = 0, goalKcalSum = 0, minutes = 0;
+    for (const d of days) {
+      const s = daySummary(data, d);
+      if (s.logged) { loggedDays++; eatenSum += s.eaten; targetSum += s.target; if (s.eaten <= s.budget) within++; }
+      const wk = data.exercise.filter((x) => x.date === d); const k = wk.reduce((a, x) => a + x.kcal, 0);
+      if (k > 0) workoutDays++; workoutKcal += k; minutes += wk.reduce((a, x) => a + x.min, 0);
+      goalKcalSum += (planFor(data, d) || pl).workoutKcal || 0;
+    }
+    const weighed = days.filter((d) => data.weights[d] != null);
+    const change = weighed.length > 1 ? data.weights[weighed[weighed.length - 1]] - data.weights[weighed[0]] : null;
+    return { days: days.length, loggedDays, avgEaten: loggedDays ? eatenSum / loggedDays : null, avgTarget: loggedDays ? targetSum / loggedDays : pl.kcal, within, workoutDays, workoutKcal, workoutMinutes: minutes, workoutGoalKcal: goalKcalSum, weighIns: weighed.length, weightChange: change };
+  }
+  /* A fresh plan for the days that remain, from today's weight. The journey keeps its start date and weight. */
+  function checkInPlan(data, today, feeling) {
+    const pr = data.profile, j = journey(data, today); if (!pr || !data.plan || !j) return null;
+    const cap = clamp((pr.workoutCapMin || 45) + (feeling === "hard" ? -15 : feeling === "easy" ? 15 : 0), 20, 90);
+    const reached = !!j.reached, kg = j.maintain ? latestWeightKg(data, today) : j.currentKg;
+    let target = pr.targetDate, days = daysBetween(today, target), moved = false;
+    if (!reached && days < 14) { target = addDays(today, 14); days = 14; moved = true; }
+    if (reached || j.maintain) days = Math.max(14, days);
+    const plan = buildPlan({ sex: pr.sex, age: pr.age, heightCm: pr.heightCm, weightKg: kg, goalKg: reached || j.maintain ? kg : pr.goalWeightKg, activity: pr.activity, prefs: pr.workoutPrefs, capMin: cap, days });
+    return { plan, weightKg: kg, days, target, moved, cap, feeling: feeling || "ok", reached: reached || !!j.maintain, journey: j };
+  }
+  /* Put a check-in's plan in place. The old plan is kept in history so past days keep their targets.
+     Returns a function that undoes it. */
+  function applyCheckIn(data, ci, today, record) {
+    const snapshot = JSON.parse(JSON.stringify({ plan: data.plan, profile: data.profile, planHistory: data.planHistory || [], checkIns: data.checkIns || [] }));
+    const old = data.plan, np = ci.plan;
+    if (!data.planHistory) data.planHistory = [];
+    data.planHistory.push({ from: old.createdAt || data.profile.startDate, plan: JSON.parse(JSON.stringify(old)) });
+    data.plan = { ver: 2, kcal: np.kcal, protein: np.protein, carbs: np.carbs, fat: np.fat, bmr: np.bmr, tdee: np.tdee, baseTdee: np.baseTdee, workoutKcal: np.workoutKcal, workout: np.workout, deficit: np.deficit, weeklyKg: np.weeklyKg, finishDays: np.finishDays, finishDate: np.finishDays ? addDays(today, np.finishDays) : null, manual: false, createdAt: today };
+    data.profile.exerciseGoalMin = np.workout.minutes; data.profile.workoutCapMin = ci.cap; data.profile.targetDate = ci.target;
+    if (record) data.profile.lastCheckIn = today;
+    return () => { data.plan = snapshot.plan; data.profile = snapshot.profile; data.planHistory = snapshot.planHistory; data.checkIns = snapshot.checkIns; };
   }
 
   // ---------- weight history ----------
@@ -369,8 +424,9 @@
     const base = data.profile ? stepsBaseline(data.profile.activity) : 0;
     const stepKcal = Math.max(0, steps - base) * kcalPerStep(kg);
     const burned = actKcal + stepKcal;
-    const target = data.plan ? data.plan.kcal : 0;
-    const planned = data.plan && data.plan.workoutKcal ? data.plan.workoutKcal : 0; // already counted in the target
+    const dayPlan = data.plan ? planFor(data, date) : null;
+    const target = dayPlan ? dayPlan.kcal : 0;
+    const planned = dayPlan && dayPlan.workoutKcal ? dayPlan.workoutKcal : 0; // already counted in the target
     const extra = Math.max(0, burned - planned);
     const budget = target + extra;
     return {
@@ -396,7 +452,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);

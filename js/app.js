@@ -122,12 +122,13 @@
     const color = over ? "var(--over)" : frac > 0.9 ? "var(--warn)" : "var(--accent)";
     const big = over ? "+" + n0(s.eaten - s.budget) : n0(Math.max(0, s.left));
     const small = over ? "kcal over" : "kcal left";
-    let h = weightCard();
+    let h = "";
     if (S.plan.ver !== 2 && !S.plan.manual) h += '<button class="banner" data-act="recalc">Your plan now counts your exercise minutes. Tap to recalculate your daily targets.</button>';
     if (needsBackup()) h += '<button class="banner" data-act="export">Back up your data to Excel. Last backup: ' + (S.lastExport ? esc(shortDate(S.lastExport)) : "never") + "</button>";
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small) + '</div><div class="hero-stats">' +
       stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
       (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + "</section>";
+    h += weightCard() + checkInCard();
     if (ui.date === today()) { const j = Calc.journey(S, today()); h += workoutCard(Calc.workoutToday(S, today(), j)) + journeyCard(j); }
     const qa = recentFoods().slice(0, 6);
     if (qa.length) h += '<section class="card"><h2>Quick add</h2><div class="qadd">' + qa.map((f) => '<button class="qa" data-act="quickAdd" data-name="' + esc(f.name) + '"><span>+ ' + esc(f.name) + "</span><small>" + n0(f.kcal) + " kcal</small></button>").join("") + "</div></section>";
@@ -263,6 +264,48 @@
     ui.sheet = {};
     openSheet("Add past weigh-ins", '<p class="muted">Fill in the days you remember and skip the rest. Your journey began on ' + esc(shortDate(S.profile.startDate)) + ".</p>" +
       miss.map((d) => '<div class="bf"><label for="bf_' + d + '">' + esc(dayLabel(d)) + '</label><input id="bf_' + d + '" class="bf-in" data-date="' + d + '" type="text" inputmode="decimal" placeholder="' + wUnit() + '" aria-label="Weight on ' + esc(dayLabel(d)) + '"></div>').join("") + '<button class="btn block" data-act="saveBackfill">Save</button>');
+  }
+
+  // ---------- weekly check-in ----------
+  function checkInCard() {
+    const ci = Calc.checkInDue(S, today()); if (!ci.due || ui.date !== today()) return "";
+    return '<section class="card checkin"><div class="meal-h"><h2>Weekly check-in</h2><span class="pill ok">Week ' + ci.weekNo + '</span></div><p class="muted">A week has passed. Review how it went and update your calories and workout minimum from today\'s weight.</p><div class="row-btns"><button class="btn sm" data-act="checkIn">Start check-in</button><button class="btn sm ghost" data-act="ciLater">Tomorrow</button></div></section>';
+  }
+  function checkInOpen() {
+    ui.sheet = { feeling: "ok" };
+    openSheet("Weekly check-in", '<div id="ciBody"></div>', renderCheckIn);
+  }
+  function renderCheckIn() {
+    const t = today(), pr = S.profile, pl = S.plan, st = ui.sheet, w = Calc.weekSummary(S, t), j = Calc.journey(S, t), ci = Calc.checkInPlan(S, t, st.feeling), np = ci.plan, due = Calc.checkInDue(S, t);
+    const oldMin = (pl.workout && pl.workout.minutes) || pr.exerciseGoalMin, newMin = np.workout.minutes;
+    const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + n0(Math.abs(v));
+    const row = (label, a, b, unit) => '<div class="kv"><span>' + label + "</span><b>" + n0(a) + " → " + n0(b) + (unit || "") + ' <em class="' + (b === a ? "" : b > a ? "up" : "down") + '">' + (b === a ? "no change" : sgn(b - a)) + "</em></b></div>";
+    const verdict = j.maintain || j.reached ? "You are at your goal weight, so this check-in sets a plan to stay there."
+      : !j.projectedFinish ? "At your current pace the goal is far off. This check-in builds a plan for the days that are left."
+      : j.daysEarly > 1 ? "You are on pace to finish about " + j.daysEarly + " days early." : j.daysEarly < -45 ? "At this pace the goal lands around " + shortDate(j.projectedFinish) + ", well after your date. The new plan works with the days that are left." : j.daysEarly < -1 ? "At this pace you finish about " + -j.daysEarly + " days late. The new plan works with the days that are left." : "You are right on schedule.";
+    let h = '<p class="muted">Week ' + due.weekNo + " · " + esc(shortDate(Calc.addDays(t, -6))) + " to " + esc(shortDate(t)) + "</p>" +
+      '<div class="tiles four"><div class="tile"><span>Calories</span><b>' + (w.avgEaten !== null ? n0(w.avgEaten) : "—") + '</b><small>average · target ' + n0(w.avgTarget) + '</small></div><div class="tile"><span>Within budget</span><b>' + w.within + " / " + w.loggedDays + '</b><small>days logged</small></div>' +
+      '<div class="tile"><span>Workouts</span><b>' + w.workoutDays + " / 7</b><small>" + n0(w.workoutMinutes) + ' min in total</small></div><div class="tile"><span>Weight</span><b>' + (w.weightChange === null ? "—" : (w.weightChange > 0 ? "+" : w.weightChange < 0 ? "−" : "") + n1(Math.abs(wDisp(w.weightChange))) + " " + wUnit()) + "</b><small>now " + wFmt(ci.weightKg) + "</small></div></div>" +
+      '<p class="verdict">' + esc(verdict) + (w.loggedDays < 4 ? " Log more days for a sharper read." : "") + "</p>" +
+      '<label class="lbl">How did this week feel?</label><div class="seg" id="feelSeg">' + [["easy", "Too easy"], ["ok", "About right"], ["hard", "Too hard"]].map((f) => '<button type="button" class="' + (st.feeling === f[0] ? "on" : "") + '" data-act="ciFeel" data-f="' + f[0] + '">' + f[1] + "</button>").join("") + "</div>" +
+      '<label class="lbl">Your updated plan</label><div class="cmp">' + row("Calories", pl.kcal, np.kcal) + row("Protein", pl.protein, np.protein, " g") + row("Carbs", pl.carbs, np.carbs, " g") + row("Fat", pl.fat, np.fat, " g") + row("Daily workout", oldMin, newMin, " min") +
+      '<div class="kv"><span>Reach your goal</span><b>' + (np.finishDays ? esc(shortDate(Calc.addDays(t, np.finishDays))) : "Already there") + '</b></div><div class="kv"><span>Target date</span><b>' + esc(shortDate(ci.target)) + "</b></div></div>";
+    if (np.workout.short) h += '<p class="note">To meet your date you would need more exercise than your ' + n0(ci.cap) + " min limit, so the finish is a little later.</p>";
+    if (ci.moved) h += '<p class="note">Your target date was very close, so it moves to ' + esc(shortDate(ci.target)) + ".</p>";
+    if (pl.manual) h += '<p class="note">You set your targets by hand. Updating replaces them with these numbers.</p>';
+    h += '<div class="row-btns"><button class="btn block" data-act="ciApply">Update my plan</button><button class="btn ghost block" data-act="ciKeep">Keep my current plan</button><button class="btn ghost block" data-act="ciLater">Remind me tomorrow</button></div>';
+    $("#ciBody").innerHTML = h;
+  }
+  function recordCheckIn(applied) {
+    const t = today(), st = ui.sheet, pl = S.plan, ci = Calc.checkInPlan(S, t, st.feeling), kcalBefore = pl.kcal, minBefore = (pl.workout && pl.workout.minutes) || S.profile.exerciseGoalMin;
+    let undo = null;
+    if (applied) undo = Calc.applyCheckIn(S, ci, t, true);
+    else { const was = S.profile.lastCheckIn; S.profile.lastCheckIn = t; undo = () => { S.profile.lastCheckIn = was; }; }
+    delete S.profile.checkInSnooze;
+    const snap = S.checkIns.length;
+    S.checkIns.push({ date: t, weightKg: Calc.round(ci.weightKg, 1), feeling: st.feeling, applied, kcalBefore, kcalAfter: S.plan.kcal, minBefore, minAfter: S.plan.workout ? S.plan.workout.minutes : minBefore, projectedFinish: S.plan.finishDate || null });
+    commit(); closeSheet(); render();
+    toast(applied ? "Plan updated for the week ahead" : "Plan kept. Next check-in in a week", () => { undo(); S.checkIns.length = snap; commit(); render(); });
   }
 
   // ---------- goal journey and daily workout goal ----------
@@ -472,6 +515,10 @@
       (pl.workoutKcal ? '<div class="kv"><span>Daily exercise in plan</span><b>' + n0(pr.exerciseGoalMin) + " min (about " + n0(pl.workoutKcal) + " kcal)</b></div>" : "") +
       '<p class="muted">Goal: ' + wFmt(pr.startWeightKg) + " to " + wFmt(pr.goalWeightKg) + " by " + esc(shortDate(pr.targetDate)) + (pl.manual ? ". Targets set by hand." : ".") + "</p>" +
       '<div class="row-btns"><button class="btn sm" data-act="recalc">Recalculate from latest weight</button><button class="btn sm ghost" data-act="editProfile">Change goal or profile</button><button class="btn sm ghost" data-act="editTargets">Set targets by hand</button></div></section>';
+    const cid = Calc.checkInDue(S, today()), last = S.checkIns.slice(-3).reverse();
+    h += '<section class="card"><h2>Weekly check-in</h2><div class="kv"><span>Last check-in</span><b>' + (pr.lastCheckIn ? esc(dayLabel(pr.lastCheckIn)) : "Not yet") + '</b></div><div class="kv"><span>Next one</span><b>' + (cid.due ? "Due now" : esc(shortDate(Calc.addDays(pr.lastCheckIn || pr.startDate, 7)))) + "</b></div>" +
+      last.map((c) => '<div class="kv"><span>' + esc(shortDate(c.date)) + " · " + (c.applied ? "updated" : "kept") + "</span><b>" + n0(c.kcalBefore) + (c.applied && c.kcalAfter !== c.kcalBefore ? " → " + n0(c.kcalAfter) : "") + " kcal</b></div>").join("") +
+      '<p class="muted">Every week, check in to see how it went and re-work your calories and workout minimum from your latest weight. Your journey and history stay as they are.</p><div class="row-btns"><button class="btn sm" data-act="checkIn">Check in now</button></div></section>';
     h += '<section class="card"><h2>Workout plan</h2><div class="kv"><span>Your workouts</span><b>' + esc(prefsLine({ prefs: pr.workoutPrefs })) + '</b></div><div class="kv"><span>Most time a day</span><b>' + n0(pr.workoutCapMin || 45) + ' min</b></div><p class="muted">Your daily minimum is re-worked every day from your weight, your goal date and what you have done so far.</p><div class="row-btns"><button class="btn sm" data-act="editWorkouts">Change workouts</button></div></section>';
     h += '<section class="card"><h2>Daily goals</h2><div class="kv"><span>Daily workout minimum</span><b>' + n0(pr.exerciseGoalMin) + ' min</b></div><div class="kv"><span>Steps</span><b>' + n0(pr.stepsGoal) + '</b></div><div class="kv"><span>Water</span><b>' + n0(Calc.waterGoalMl(S)) + " ml" + (pr.countOtherFluids ? " (incl. other drinks)" : "") + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="editGoals">Change goals</button></div></section>';
     h += '<section class="card"><h2>My foods and meals</h2><div class="kv"><span>Custom foods</span><b>' + S.myFoods.length + '</b></div><div class="kv"><span>Saved meals</span><b>' + S.savedMeals.length + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="myFoodsOpen">Manage my foods</button><button class="btn sm ghost" data-act="savedOpen">Saved meals</button></div></section>';
@@ -1104,6 +1151,11 @@
     clearWeight() { const date = val("wd") || ui.sheet.wdate; delete S.weights[date]; commit(); closeSheet(); render(); toast("Removed"); },
     wRange(el) { ui.wr = el.dataset.r; try { localStorage.setItem("ft.wr", ui.wr); } catch (e) { /* ignore */ } render(); },
     backfill: backfillSheet,
+    checkIn: checkInOpen,
+    ciFeel(el) { ui.sheet.feeling = el.dataset.f; renderCheckIn(); },
+    ciApply() { recordCheckIn(true); },
+    ciKeep() { recordCheckIn(false); },
+    ciLater() { S.profile.checkInSnooze = Calc.addDays(today(), 1); commit(); if (ui.sheet && ui.sheet.feeling) closeSheet(); render(); toast("I will remind you tomorrow"); },
     saveBackfill() {
       const inputs = [...document.querySelectorAll(".bf-in")].filter((i) => i.value.trim() !== ""), parsed = [];
       document.querySelectorAll(".bf-in.bad").forEach((i) => i.classList.remove("bad"));

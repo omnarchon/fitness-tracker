@@ -6,14 +6,14 @@
   const KEY = "ft.data.v1";
 
   const emptyData = () => ({
-    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], steps: {}, weights: {}, myFoods: [], lastExport: null,
+    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], checkIns: [], planHistory: [], steps: {}, weights: {}, myFoods: [], lastExport: null,
   });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   function normalize(d) {
     const e = emptyData();
     const o = Object.assign(e, d || {});
-    for (const k of ["foods", "exercise", "drinks", "savedMeals", "myFoods"]) if (!Array.isArray(o[k])) o[k] = [];
+    for (const k of ["foods", "exercise", "drinks", "savedMeals", "checkIns", "planHistory", "myFoods"]) if (!Array.isArray(o[k])) o[k] = [];
     for (const k of ["steps", "weights"]) if (!o[k] || typeof o[k] !== "object") o[k] = {};
     return o;
   }
@@ -101,6 +101,10 @@
     sorted(data.drinks).forEach((x) => dr.push([x.date, x.name, x.kind, x.qty, x.unit, x.ml, x.kcal, x.p, x.c, x.f, x.caf, x.per.ml, x.per.kcal, x.per.p, x.per.c, x.per.f, x.per.caf]));
     const sm = [["Meal name", "Slot", "Food", "Quantity", "Unit", "Mode", "Serving size (g)", "Per serving kcal", "Per serving protein", "Per serving carbs", "Per serving fat"]];
     data.savedMeals.forEach((m) => m.items.forEach((it) => sm.push([m.name, m.slot, it.name, it.qty, it.unit, it.mode === "g" ? "grams" : "servings", it.sg, it.per.kcal, it.per.p, it.per.c, it.per.f])));
+    const ci = [["Date", "Weight (kg)", "Week feeling", "Plan updated", "Calories before", "Calories after", "Workout min before", "Workout min after", "Projected finish"]];
+    data.checkIns.forEach((c) => ci.push([c.date, c.weightKg, c.feeling, c.applied ? "yes" : "no", c.kcalBefore, c.kcalAfter, c.minBefore, c.minAfter, c.projectedFinish]));
+    const ph = [["From", "Calories", "Protein (g)", "Carbs (g)", "Fat (g)", "Workout kcal", "Base TDEE", "Deficit", "Workout min", "Workout rate", "Workout picks"]];
+    data.planHistory.forEach((h) => ph.push([h.from, h.plan.kcal, h.plan.protein, h.plan.carbs, h.plan.fat, h.plan.workoutKcal, h.plan.baseTdee, h.plan.deficit, h.plan.workout && h.plan.workout.minutes, h.plan.workout && h.plan.workout.rate, h.plan.workout && h.plan.workout.prefs ? h.plan.workout.prefs.join(",") : ""]));
     const wt = [["Date", "Weight (kg)"]];
     Object.keys(data.weights).sort().forEach((d) => wt.push([d, data.weights[d]]));
     const st = [["Date", "Steps"]];
@@ -111,7 +115,7 @@
     const prof = [["Setting", "Value"],
       ["units", pr.units], ["sex", pr.sex], ["age", pr.age], ["heightCm", pr.heightCm], ["activity", pr.activity],
       ["startWeightKg", pr.startWeightKg], ["goalWeightKg", pr.goalWeightKg], ["startDate", pr.startDate], ["targetDate", pr.targetDate],
-      ["exerciseGoalMin", pr.exerciseGoalMin], ["stepsGoal", pr.stepsGoal], ["waterGoalMl", pr.waterGoalMl], ["countOtherFluids", pr.countOtherFluids ? 1 : 0], ["workoutPrefs", (pr.workoutPrefs || []).join(",")], ["workoutCapMin", pr.workoutCapMin],
+      ["exerciseGoalMin", pr.exerciseGoalMin], ["stepsGoal", pr.stepsGoal], ["waterGoalMl", pr.waterGoalMl], ["countOtherFluids", pr.countOtherFluids ? 1 : 0], ["workoutPrefs", (pr.workoutPrefs || []).join(",")], ["workoutCapMin", pr.workoutCapMin], ["lastCheckIn", pr.lastCheckIn],
       ["planKcal", pl.kcal], ["planProtein", pl.protein], ["planCarbs", pl.carbs], ["planFat", pl.fat],
       ["planManual", pl.manual ? 1 : 0], ["planVer", pl.ver], ["planBaseTdee", pl.baseTdee], ["planWorkoutKcal", pl.workoutKcal], ["planWorkoutMin", pl.workout && pl.workout.minutes], ["planWorkoutRate", pl.workout && pl.workout.rate], ["planFinishDate", pl.finishDate], ["planFinishDays", pl.finishDays], ["bmr", pl.bmr], ["tdee", pl.tdee], ["deficit", pl.deficit], ["weeklyKg", pl.weeklyKg], ["planCreated", pl.createdAt],
       ["exportedOn", today]];
@@ -121,6 +125,8 @@
       { name: "Exercise", widths: [12, 28, 10, 14, 13, 11, 11, 10], numFmt: [0, 0, 3, 3, 3, 0, 0, 0], rows: ex },
       { name: "Drinks", widths: [12, 30, 9, 10, 12, 12, 10, 11, 10, 9, 13, 14, 14, 16, 15, 14, 16], numFmt: [0, 0, 0, 2, 0, 3, 3, 2, 2, 2, 3, 3, 2, 2, 2, 2, 3], rows: dr },
       { name: "Saved Meals", widths: [26, 11, 32, 10, 12, 10, 14, 14, 16, 15, 14], numFmt: [0, 0, 0, 2, 0, 0, 2, 2, 2, 2, 2], rows: sm },
+      { name: "Check-ins", widths: [12, 12, 13, 13, 15, 14, 18, 17, 15], numFmt: [0, 2, 0, 0, 3, 3, 3, 3, 0], rows: ci },
+      { name: "Plan History", widths: [12, 11, 12, 11, 9, 13, 11, 10, 13, 13, 30], numFmt: [0, 3, 3, 3, 3, 3, 3, 3, 3, 2, 0], rows: ph },
       { name: "Weight", widths: [12, 12], numFmt: [0, 2], rows: wt },
       { name: "Steps", widths: [12, 10], numFmt: [0, 3], rows: st },
       { name: "My Foods", widths: [30, 14, 14, 10, 11, 10, 9], numFmt: [0, 0, 2, 3, 2, 2, 2], rows: mf },
@@ -167,7 +173,7 @@
         heightCm: num(prof.heightCm, 170), activity: Calc.ACTIVITY[prof.activity] ? prof.activity : "light",
         startWeightKg: num(prof.startWeightKg), goalWeightKg: num(prof.goalWeightKg),
         startDate: normDate(prof.startDate) || Calc.todayISO(), targetDate: normDate(prof.targetDate) || Calc.todayISO(),
-        exerciseGoalMin: num(prof.exerciseGoalMin, 30), stepsGoal: num(prof.stepsGoal, 8000), waterGoalMl: num(prof.waterGoalMl) || undefined, countOtherFluids: num(prof.countOtherFluids) === 1, workoutPrefs: prof.workoutPrefs ? String(prof.workoutPrefs).split(",").filter((id) => Calc.ACT_BY_ID[id]) : ["brisk"], workoutCapMin: num(prof.workoutCapMin) || 45,
+        exerciseGoalMin: num(prof.exerciseGoalMin, 30), stepsGoal: num(prof.stepsGoal, 8000), waterGoalMl: num(prof.waterGoalMl) || undefined, countOtherFluids: num(prof.countOtherFluids) === 1, workoutPrefs: prof.workoutPrefs ? String(prof.workoutPrefs).split(",").filter((id) => Calc.ACT_BY_ID[id]) : ["brisk"], workoutCapMin: num(prof.workoutCapMin) || 45, lastCheckIn: normDate(prof.lastCheckIn) || undefined,
       };
       d.plan = {
         kcal: num(prof.planKcal), protein: num(prof.planProtein), carbs: num(prof.planCarbs), fat: num(prof.planFat),
@@ -211,6 +217,15 @@
       if (!byMeal.has(key)) { const m = { id: uid(), name: key, slot: String(r["Slot"] || "Lunch"), items: [] }; byMeal.set(key, m); d.savedMeals.push(m); }
       byMeal.get(key).items.push({ name: String(r["Food"]), mode: String(r["Mode"] || "").toLowerCase() === "grams" ? "g" : "srv", qty: num(r["Quantity"], 1) || 1, unit: String(r["Unit"] || "serving"), sg: num(r["Serving size (g)"], 100) || 100,
         per: { kcal: num(r["Per serving kcal"]), p: num(r["Per serving protein"]), c: num(r["Per serving carbs"]), f: num(r["Per serving fat"]) } });
+    }
+    for (const r of rowsToObjects(sheets["Check-ins"])) {
+      const date = normDate(r["Date"]); if (!date) continue;
+      d.checkIns.push({ date, weightKg: num(r["Weight (kg)"]), feeling: String(r["Week feeling"] || "ok"), applied: String(r["Plan updated"]).toLowerCase() === "yes", kcalBefore: num(r["Calories before"]), kcalAfter: num(r["Calories after"]), minBefore: num(r["Workout min before"]), minAfter: num(r["Workout min after"]), projectedFinish: normDate(r["Projected finish"]) || null });
+    }
+    for (const r of rowsToObjects(sheets["Plan History"])) {
+      const from = normDate(r["From"]); if (!from) continue;
+      const prefs = r["Workout picks"] ? String(r["Workout picks"]).split(",").filter((id) => Calc.ACT_BY_ID[id]) : ["brisk"];
+      d.planHistory.push({ from, plan: { ver: 2, kcal: num(r["Calories"]), protein: num(r["Protein (g)"]), carbs: num(r["Carbs (g)"]), fat: num(r["Fat (g)"]), workoutKcal: num(r["Workout kcal"]), baseTdee: num(r["Base TDEE"]) || undefined, deficit: num(r["Deficit"]), createdAt: from, workout: r["Workout min"] ? { minutes: num(r["Workout min"]), rate: num(r["Workout rate"]), kcal: num(r["Workout kcal"]), short: false, prefs } : undefined } });
     }
     for (const r of rowsToObjects(sheets["Weight"])) { const date = normDate(r["Date"]); if (date && r["Weight (kg)"] != null) d.weights[date] = num(r["Weight (kg)"]); }
     for (const r of rowsToObjects(sheets["Steps"])) { const date = normDate(r["Date"]); if (date && r["Steps"] != null) d.steps[date] = num(r["Steps"]); }
