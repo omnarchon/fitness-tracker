@@ -144,7 +144,6 @@
     // Fruit, vegetables, nuts, staples
     ["Banana", "kela", "1 medium", 118, 105, 1.3, 27, 0.4],
     ["Apple", "seb", "1 medium", 180, 95, 0.5, 25, 0.3],
-    ["Mango", "aam", "1 cup", 200, 120, 1.6, 30, 0.8],
     ["Papaya", "papita", "1 katori", 150, 65, 0.7, 16, 0.3],
     ["Orange", "santra", "1 medium", 130, 62, 1.2, 15.4, 0.2],
     ["Watermelon", "tarbooj", "1 cup", 150, 45, 0.9, 11.5, 0.2],
@@ -167,6 +166,73 @@
     ["Sugar", "cheeni", "1 tsp", 4, 16, 0, 4, 0],
     ["Honey", "shahad", "1 tsp", 7, 21, 0, 5.7, 0],
     ["Cheese slice", "", "1 slice", 20, 61, 3.5, 1, 4.8],
+    // Fruits (more). Last field is the category used by the filter.
+    ["Mango, fresh", "aam", "1 medium", 200, 120, 1.6, 30, 0.8, 0, "fruit"],
+    ["Aamras (mango pulp)", "mango pulp", "1 katori", 150, 150, 1.2, 35, 0.8, 0, "fruit"],
+    ["Pineapple", "ananas", "1 cup", 165, 82, 0.9, 21, 0.2, 0, "fruit"],
+    ["Strawberries", "", "1 cup", 150, 48, 1, 10, 0.5, 0, "fruit"],
+    ["Pear", "nashpati", "1 medium", 178, 100, 0.6, 27, 0.2, 0, "fruit"],
+    ["Peach", "aadu", "1 medium", 150, 58, 1.4, 14, 0.4, 0, "fruit"],
+    ["Plum", "aloo bukhara", "2 medium", 130, 60, 0.9, 15, 0.4, 0, "fruit"],
+    ["Kiwi", "", "1 medium", 75, 45, 0.8, 10, 0.4, 0, "fruit"],
+    ["Muskmelon", "kharbuja cantaloupe", "1 cup", 160, 54, 1.3, 12, 0.3, 0, "fruit"],
+    ["Sweet lime", "mosambi", "1 medium", 120, 45, 0.9, 10, 0.2, 0, "fruit"],
+    ["Chikoo", "sapota sapodilla", "1 medium", 85, 70, 0.5, 16, 1, 0, "fruit"],
+    ["Custard apple", "sitaphal sharifa", "1 medium", 100, 94, 2.1, 22, 0.3, 0, "fruit"],
+    ["Jackfruit", "kathal", "1 cup", 165, 157, 2.8, 36, 1.1, 0, "fruit"],
+    ["Litchi", "lychee", "10 pieces", 100, 66, 0.8, 16, 0.4, 0, "fruit"],
+    ["Jamun", "java plum black plum", "1 cup", 130, 75, 1, 18, 0.3, 0, "fruit"],
+    ["Amla", "indian gooseberry", "2 pieces", 40, 18, 0.4, 4, 0.2, 0, "fruit"],
+    ["Ber", "jujube indian plum", "5 pieces", 50, 40, 0.6, 10, 0.1, 0, "fruit"],
+    ["Coconut, fresh", "nariyal", "1 piece", 40, 142, 1.3, 6, 13.5, 0, "fruit"],
+    ["Blueberries", "", "1 cup", 148, 84, 1.1, 20, 0.5, 0, "fruit"],
+    ["Cherries", "", "1 cup", 138, 87, 1.5, 21, 0.3, 0, "fruit"],
+    ["Fig, fresh", "anjeer", "2 medium", 100, 74, 0.8, 18, 0.3, 0, "fruit"],
+    ["Dragon fruit", "kamalam", "1 cup", 150, 90, 1.8, 19, 0, 0, "fruit"],
+    ["Lemon", "nimbu", "1 whole", 58, 17, 0.6, 4, 0.2, 0, "fruit"],
+    ["Fruit salad", "fruit chaat mixed fruit", "1 bowl", 200, 100, 1.2, 24, 0.4, 0, "fruit"],
+    // Vegetables
+    ["Carrot", "gajar", "1 medium", 61, 25, 0.6, 5.5, 0.1, 0, "veg"],
+    ["Carrot, grated", "gajar", "1 cup", 110, 45, 1, 10, 0.2, 0, "veg"],
+    ["Beetroot", "chukandar", "1 medium", 82, 35, 1.4, 7.5, 0.1, 0, "veg"],
+    ["Onion, raw", "pyaz", "1 medium", 110, 44, 1.2, 10, 0.1, 0, "veg"],
+    ["Cabbage", "patta gobhi", "1 cup", 89, 22, 1.1, 5, 0.1, 0, "veg"],
+    ["Cauliflower", "gobhi", "1 cup", 100, 25, 2, 4.5, 0.3, 0, "veg"],
+    ["Broccoli, cooked", "", "1 cup", 156, 55, 3.7, 9.5, 0.6, 0, "veg"],
+    ["Spinach, raw", "palak", "1 cup", 30, 7, 0.9, 1.1, 0.1, 0, "veg"],
+    ["Spinach, cooked", "palak", "1 cup", 180, 41, 5.3, 4, 0.5, 0, "veg"],
+    ["Capsicum", "shimla mirch bell pepper", "1 medium", 119, 31, 1, 6.5, 0.4, 0, "veg"],
+    ["Green peas", "matar", "1/2 cup", 80, 62, 4.1, 11, 0.2, 0, "veg"],
+    ["Sweet corn, boiled", "bhutta makai", "1 cup", 150, 141, 5, 29, 2, 0, "veg"],
+    ["Radish", "mooli", "1 medium", 50, 8, 0.4, 1.7, 0, 0, "veg"],
+    ["French beans, cooked", "green beans", "1 katori", 100, 35, 1.9, 6.5, 0.3, 0, "veg"],
+    ["Brinjal / eggplant", "baingan", "1 cup", 82, 20, 0.8, 4.5, 0.2, 0, "veg"],
+    ["Okra, raw", "bhindi lady finger", "1 cup", 100, 33, 1.9, 7, 0.2, 0, "veg"],
+    ["Bottle gourd", "lauki doodhi", "1 katori", 100, 14, 0.6, 3.4, 0, 0, "veg"],
+    ["Pumpkin, cooked", "kaddu", "1 cup", 245, 49, 1.8, 11, 0.2, 0, "veg"],
+    ["Bitter gourd, cooked", "karela", "1 katori", 100, 24, 1, 5.4, 0.2, 0, "veg"],
+    ["Ridge gourd", "turai", "1 katori", 100, 20, 0.5, 4.4, 0.1, 0, "veg"],
+    ["Mushrooms", "", "1 cup", 70, 15, 2.1, 2.3, 0.2, 0, "veg"],
+    ["Lettuce", "salad patta", "1 cup", 36, 5, 0.5, 1, 0.1, 0, "veg"],
+    ["Yam", "suran jimikand", "1 katori", 100, 118, 1.5, 28, 0.2, 0, "veg"],
+    ["Drumstick", "sahjan moringa", "1 katori", 100, 37, 2.1, 7.5, 0.2, 0, "veg"],
+    ["Mixed vegetable salad", "carrot cucumber beetroot", "1 bowl", 150, 55, 1.8, 12, 0.3, 0, "veg"],
+    ["Tomato soup", "", "1 bowl", 240, 85, 2, 16, 1.5, 0, "veg"],
+    ["Vegetable soup", "", "1 bowl", 240, 60, 2, 11, 1, 0, "veg"],
+    // Nuts and dry fruits
+    ["Pistachios", "pista", "28 g", 28, 159, 5.7, 8, 12.8, 0, "nuts"],
+    ["Dates", "khajur", "2 pieces", 48, 133, 0.9, 34, 0.1, 0, "nuts"],
+    ["Raisins", "kishmish", "1 small box", 28, 85, 0.9, 22, 0.1, 0, "nuts"],
+    ["Dried figs", "anjeer", "2 pieces", 38, 95, 1.2, 24, 0.4, 0, "nuts"],
+    ["Dried apricots", "khubani", "5 pieces", 40, 96, 1.3, 24, 0.1, 0, "nuts"],
+    ["Prunes", "dried plum aloo bukhara", "3 pieces", 30, 72, 0.7, 18, 0.1, 0, "nuts"],
+    ["Chia seeds", "", "1 tbsp", 12, 58, 2, 5, 3.7, 0, "nuts"],
+    ["Flax seeds", "alsi", "1 tbsp", 10, 55, 1.9, 3, 4.2, 0, "nuts"],
+    ["Sunflower seeds", "", "1 tbsp", 9, 52, 1.8, 1.8, 4.6, 0, "nuts"],
+    ["Pumpkin seeds", "", "28 g", 28, 151, 7, 5, 13, 0, "nuts"],
+    ["Mixed nuts", "", "28 g", 28, 170, 5, 7, 15, 0, "nuts"],
+    ["Dry coconut", "copra khopra", "20 g", 20, 132, 1.3, 3, 13, 0, "nuts"],
+    ["Mixed dry fruits", "", "30 g", 30, 160, 4, 14, 10, 0, "nuts"],
     // Fast food
     ["Pizza", "", "1 slice", 107, 282, 12, 36, 10],
     ["Burger (chicken)", "", "1 burger", 200, 412, 20, 38, 20],
@@ -175,12 +241,18 @@
     ["Hakka noodles", "chowmein", "1 plate", 250, 376, 9, 58, 12],
   ];
 
+  // Category for rows written before categories existed
+  const CAT_BY_NAME = {};
+  ["Banana", "Apple", "Mango", "Papaya", "Orange", "Watermelon", "Grapes", "Guava", "Pomegranate", "Avocado"].forEach((n) => { CAT_BY_NAME[n] = "fruit"; });
+  ["Cucumber", "Tomato", "Potato, boiled", "Sweet potato", "Salad (cucumber, onion, tomato)", "Sprouts salad (moong)"].forEach((n) => { CAT_BY_NAME[n] = "veg"; });
+  ["Almonds", "Cashews", "Walnuts", "Peanuts, roasted", "Peanut butter", "Makhana (fox nuts)", "Roasted chana"].forEach((n) => { CAT_BY_NAME[n] = "nuts"; });
+  const FOOD_CATS = [["fruit", "Fruits"], ["veg", "Vegetables"], ["nuts", "Nuts & dry fruits"]];
   const FOODS = ROWS.map((r, i) => ({
     id: "b" + i, name: r[0], alias: r[1], unit: r[2], g: r[3],
-    kcal: r[4], p: r[5], c: r[6], f: r[7], alc: !!r[8], builtin: true,
+    kcal: r[4], p: r[5], c: r[6], f: r[7], alc: !!r[8], cat: r[9] || CAT_BY_NAME[r[0]] || "", builtin: true,
   }));
 
-  const api = { FOODS, ROWS };
+  const api = { FOODS, ROWS, FOOD_CATS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);
 })(typeof self !== "undefined" ? self : this);

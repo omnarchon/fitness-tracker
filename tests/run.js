@@ -249,6 +249,15 @@ test("excel: check-ins and plan history survive a backup", async () => {
   assert.equal(back.checkIns.length, 1); assert.equal(back.checkIns[0].kcalAfter, d.plan.kcal); assert.equal(back.planHistory.length, 1); assert.equal(back.planHistory[0].plan.kcal, kcalOld);
   assert.equal(back.profile.lastCheckIn, today); assert.equal(Calc.daySummary(back, Calc.addDays(T0, 3)).target, kcalOld);
 });
+test("fruits, vegetables and nuts: mango, carrot and the usual Indian ones are in the food list with a category", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n);
+  for (const n of ["Mango, fresh", "Banana", "Apple", "Papaya", "Chikoo", "Jackfruit", "Litchi", "Pineapple", "Strawberries", "Muskmelon", "Sweet lime"]) assert.equal((byName(n) || {}).cat, "fruit", n);
+  for (const n of ["Carrot", "Beetroot", "Cabbage", "Cauliflower", "Spinach, cooked", "Green peas", "Okra, raw", "Bottle gourd", "Mushrooms"]) assert.equal((byName(n) || {}).cat, "veg", n);
+  for (const n of ["Almonds", "Dates", "Raisins", "Pistachios", "Chia seeds", "Mixed dry fruits"]) assert.equal((byName(n) || {}).cat, "nuts", n);
+  assert(FOODS.filter((f) => f.cat === "fruit").length >= 30 && FOODS.filter((f) => f.cat === "veg").length >= 30);
+  assert.equal(new Set(FOODS.map((f) => f.name)).size, FOODS.length, "food names are unique");
+  assert(/aam/.test(byName("Mango, fresh").alias) && /gajar/.test(byName("Carrot").alias), "Hindi names work in search");
+});
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
 });

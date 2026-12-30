@@ -553,12 +553,19 @@
 
   // --- add / edit food ---
   function foodSheet(meal) {
-    ui.sheet = { meal, date: ui.date };
-    const body = '<input id="fs" class="search" type="search" placeholder="Search foods, e.g. dal, roti, paneer" autocomplete="off" autocapitalize="off" enterkeyhint="search"><div id="fres"></div><button class="btn ghost block" data-act="customFood">Create a custom food</button><button class="btn ghost block" data-act="savedOpen" data-slot="' + esc(meal) + '">Saved meals</button>';
+    ui.sheet = { meal, date: ui.date, fcat: "all" };
+    const cnt = (c) => FT.FOODS.filter((f) => f.cat === c).length;
+    const chips = '<div class="cats" id="fcats"><button type="button" class="cat on" data-act="foodCat" data-c="all">All</button>' + FT.FOOD_CATS.map((c) => '<button type="button" class="cat" data-act="foodCat" data-c="' + c[0] + '">' + esc(c[1]) + " " + cnt(c[0]) + "</button>").join("") + "</div>";
+    const body = '<input id="fs" class="search" type="search" placeholder="Search foods, e.g. dal, mango, carrot" autocomplete="off" autocapitalize="off" enterkeyhint="search">' + chips + '<div id="fres"></div><button class="btn ghost block" data-act="customFood">Create a custom food</button><button class="btn ghost block" data-act="savedOpen" data-slot="' + esc(meal) + '">Saved meals</button>';
     openSheet("Add to " + meal.toLowerCase(), body, () => { listFoods(""); $("#fs").addEventListener("input", (e) => listFoods(e.target.value)); });
   }
   function listFoods(q) {
     let list, head = "";
+    const fcat = ui.sheet && ui.sheet.fcat;
+    if (!q.trim() && fcat && fcat !== "all") {
+      const items = FT.FOODS.filter((f) => f.cat === fcat).sort((a, b) => a.name.localeCompare(b.name));
+      $("#fres").innerHTML = items.map(foodRow).join(""); return;
+    }
     if (q.trim()) { list = searchFoods(q); if (!list.length) { $("#fres").innerHTML = '<p class="muted pad">No match. Try another word, or create a custom food below.</p>'; return; } }
     else {
       const rec = recentFoods(), common = COMMON.map((n) => FT.FOODS.find((f) => f.name === n)).filter(Boolean);
@@ -925,7 +932,7 @@
   function renderWelcome() {
     const feat = (k, t, s) => '<li><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">' + ICON[k] + "</svg><span><b>" + t + "</b><small>" + s + "</small></span></li>";
     return '<div class="welcome enter"><img class="logo" src="icons/icon-192.png" width="88" height="88" alt=""><h1>Fitness Tracker</h1><p class="lead">Set your goal and get daily calories, protein, carbs and fat. Then log meals, drinks and workouts in a few taps.</p>' +
-      '<ul class="feats">' + feat("food", "Indian and everyday foods", "About 160 foods, counted for you") + feat("drinks", "Water, tea, coffee and juice", "Calories and caffeine included") + feat("move", Calc.ACTIVITIES.length + " workouts", "Home, gym and outdoor, by minutes or reps") + feat("progress", "Charts and Excel backup", "Your data stays on this phone") + "</ul>" +
+      '<ul class="feats">' + feat("food", "Indian foods, fruits and vegetables", "About " + Math.floor(FT.FOODS.length / 10) * 10 + " foods, counted for you") + feat("drinks", "Water, tea, coffee and juice", "Calories and caffeine included") + feat("move", Calc.ACTIVITIES.length + " workouts", "Home, gym and outdoor, by minutes or reps") + feat("progress", "Charts and Excel backup", "Your data stays on this phone") + "</ul>" +
       '<button class="btn block" data-act="begin">Get started</button><button class="link center" data-act="importPick">I already have an Excel backup</button><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><p class="muted center fine">Takes about a minute.</p></div>';
   }
   function renderSetup() {
@@ -1016,6 +1023,7 @@
     tab(el) { if (ui.tab !== el.dataset.tab) ui.enter = true; ui.tab = el.dataset.tab; window.scrollTo(0, 0); render(); },
     day(el) { const d = Calc.addDays(ui.date, +el.dataset.d); if (d <= today()) { ui.date = d; render(); } },
     addFood(el) { foodSheet(el.dataset.meal || guessMeal()); },
+    foodCat(el) { ui.sheet.fcat = el.dataset.c; document.querySelectorAll("#fcats .cat").forEach((b) => b.classList.toggle("on", b === el)); const q = $("#fs"); if (q) q.value = ""; listFoods(""); },
     pickFood(el) { const f = findFood(el.dataset.name) || recentFoods().find((x) => x.name === el.dataset.name); if (!f) return; if (ui.swapId) { applySwap(f); return; } detailSheet(f, {}); },
     editFood(el) { const e = S.foods.find((x) => x.id === el.dataset.id); if (!e) return; ui.sheet = { meal: e.meal, date: e.date }; detailSheet({ name: e.name, unit: e.unit, g: e.sg, kcal: e.per.kcal, p: e.per.p, c: e.per.c, f: e.per.f }, { entry: e }); },
     mode(el) {
