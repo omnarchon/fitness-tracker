@@ -86,7 +86,7 @@
     const views = { today: viewToday, food: viewFood, drinks: viewDrinks, move: viewMove, progress: viewProgress, settings: viewSettings };
     $("#main").className = ui.enter ? "enter " + (ui.dir < 0 ? "back" : "fwd") : ui.sub ? "subswap" : ""; ui.enter = false; ui.sub = false;
     $("#main").innerHTML = views[ui.tab]();
-    renderTabs(); decorate();
+    renderTabs(); decorate(); hydratePhotos($("#main"));
     if (ui.tab === "progress") drawProgress();
     if (ui.tab === "move") drawMoveChart();
     if (ui.tab === "drinks") drawDrinksChart();
@@ -189,7 +189,7 @@
     // 1. things that need you: banners, reminders, the weekly check-in
     if (S.plan.ver !== 2 && !S.plan.manual) h += '<button class="banner" data-act="recalc">Your plan now counts your exercise minutes. Tap to recalculate your daily targets.</button>';
     if (needsBackup()) h += '<button class="banner" data-act="export">Back up your data to Excel. Last backup: ' + (S.lastExport ? esc(shortDate(S.lastExport)) : "never") + "</button>";
-    h += remindCard() + checkInCard();
+    h += remindCard() + checkInCard() + photoNudge();
     // 2. the day at a glance
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small, ui.lastFrac) + '</div><div class="hero-stats">' +
       stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
@@ -727,6 +727,101 @@
     const status = j.reached ? '<span class="pill ok">Goal reached</span>' : j.projectedFinish ? (j.daysEarly > 1 ? '<span class="pill ok">' + j.daysEarly + " days early</span>" : j.daysEarly < -1 ? '<span class="pill warn">' + -j.daysEarly + " days late</span>" : '<span class="pill ok">On time</span>') : '<span class="pill">Keep logging</span>';
     return '<section class="card goalhero"><div class="gh-ring">' + Charts.ring(j.progress, "var(--accent)", 118, pct + "%", "to goal", ui.lastGoal) + '</div><div class="gh-info"><span class="k">Goal</span><b>' + wFmt(pr.goalWeightKg) + "</b><p>" + n1(wDisp(moved)) + " " + wUnit() + (gain ? " gained" : " lost") + " so far" + (j.reached ? "" : ", " + n1(wDisp(left)) + " " + wUnit() + " to go") + ".</p>" + status + "<small>Target " + esc(shortDate(pr.targetDate)) + (j.daysToTarget > 0 ? " · " + j.daysToTarget + " days left" : "") + "</small></div></section>" + (ui.lastGoal = j.progress, "");
   }
+  // ---------- weekly progress photos ----------
+  // The pictures live in the phone's own database (photos.js); S.photos holds only the date, pose, weight and note.
+  const PURL = {}; // photo key -> object URL for display
+  const poseName = (p) => (Calc.PHOTO_POSES.find((x) => x[0] === p) || [p, p])[1];
+  const photoImg = (key, cls, alt) => '<img class="' + cls + (PURL[key] ? " ready" : "") + '" data-pk="' + key + '" alt="' + esc(alt) + '" decoding="async"' + (PURL[key] ? ' src="' + PURL[key] + '"' : "") + ">";
+  function hydratePhotos(root) {
+    (root || document).querySelectorAll("img[data-pk]").forEach((im) => {
+      const k = im.dataset.pk, box = im.parentElement;
+      if (PURL[k]) { if (im.getAttribute("src") !== PURL[k]) im.src = PURL[k]; im.classList.add("ready"); return; }
+      FT.Photos.get(k).then((b) => {
+        if (!b) { box.classList.add("nopic"); return; }
+        PURL[k] = URL.createObjectURL(b); im.onload = () => im.classList.add("ready"); im.src = PURL[k];
+      }).catch(() => box.classList.add("nopic"));
+    });
+  }
+  function dropPhotoUrls(id) { [id, "t:" + id].forEach((k) => { if (PURL[k]) { URL.revokeObjectURL(PURL[k]); delete PURL[k]; } }); }
+  const photoLine = (p) => "Week " + Calc.photoWeekNo(S.profile.startDate, p.date) + " · " + shortDate(p.date) + (typeof p.kg === "number" ? " · " + wFmt(p.kg) : "");
+
+  function photoNudge() {
+    const st = Calc.photoStatus(S, today()); if (!st.due || ui.date !== today()) return "";
+    return '<section class="card checkin photo-nudge"><div class="meal-h"><h2>' + (st.first ? "Starting photo" : "Weekly photo") + '</h2><span class="pill ok">Week ' + st.week + "</span></div><p class=\"muted\">" +
+      (st.first ? "Take a starting photo so you can see the change later. Same spot, same light and same pose each week works best." : "It has been " + st.days + " days since your last photo. Take this week's one so the progress shows.") +
+      '</p><div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button><button class="btn sm ghost" data-act="photoLater">Tomorrow</button></div></section>';
+  }
+
+  function photosView() {
+    const t = today(), st = Calc.photoStatus(S, t), weeks = Calc.photoWeeks(S, t);
+    const msg = st.first ? "No photos yet. Take a starting photo, then one a week. Same spot, same light and same pose makes the change easy to see."
+      : st.days >= 7 ? "It has been " + st.days + " days since your last photo. Time for this week's."
+      : "Last photo: " + esc(dayLabel(st.last)) + ". The next one is due around " + esc(shortDate(Calc.addDays(st.last, 7))) + ".";
+    let h = '<section class="card ph-hero"><div class="meal-h"><h2>Weekly photo</h2><span class="pill ' + (st.due ? "warn" : "ok") + '">Week ' + st.week + "</span></div><p class=\"muted\">" + msg + '</p><div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button></div><p class="hint">Photos stay on this phone. They are not part of the Excel backup.</p></section>';
+    if (!S.photos.length) return h;
+    // compare two photos of the same pose
+    const have = Calc.PHOTO_POSES.filter((p) => S.photos.some((x) => x.pose === p[0])), pose = have.some((p) => p[0] === ui.phPose) ? ui.phPose : have.slice().sort((a, b) => S.photos.filter((x) => x.pose === b[0]).length - S.photos.filter((x) => x.pose === a[0]).length)[0][0];
+    const list = S.photos.filter((x) => x.pose === pose).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    h += '<section class="card"><div class="meal-h"><h2>Compare</h2><span>' + esc(poseName(pose)) + "</span></div>";
+    if (have.length > 1) h += '<div class="cats" role="tablist" aria-label="Pose">' + have.map((p) => '<button type="button" class="cat' + (p[0] === pose ? " on" : "") + '" data-act="photoPose" data-p="' + p[0] + '">' + p[1] + "</button>").join("") + "</div>";
+    if (list.length < 2) h += '<p class="muted">Add another ' + esc(poseName(pose).toLowerCase()) + " photo next week and the two will show here side by side.</p>";
+    else {
+      const A = list.find((x) => x.id === ui.phA) || list[0], B = list.find((x) => x.id === ui.phB) || list[list.length - 1];
+      const fig = (p, label) => '<figure class="ph-c"><button type="button" class="ph-th" data-act="photoView" data-id="' + p.id + '">' + photoImg("t:" + p.id, "", label + " photo") + "</button><figcaption><b>" + label + "</b>" + esc(photoLine(p)) + "</figcaption></figure>";
+      const opts = (sel) => list.map((x) => '<option value="' + x.id + '"' + (x.id === sel.id ? " selected" : "") + ">Week " + Calc.photoWeekNo(S.profile.startDate, x.date) + " · " + esc(shortDate(x.date)) + "</option>").join("");
+      const dd = typeof A.kg === "number" && typeof B.kg === "number" ? B.kg - A.kg : null, span = Math.round(Calc.daysBetween(A.date, B.date) / 7);
+      h += '<div class="ph-cmp">' + fig(A, "Before") + fig(B, "After") + "</div>" +
+        '<p class="ph-diff">' + (span ? span + (span === 1 ? " week" : " weeks") + " apart" : "Same week") + (dd !== null && Math.abs(dd) >= 0.05 ? " · " + (dd < 0 ? "−" : "+") + n1(Math.abs(wDisp(dd))) + " " + wUnit() : "") + "</p>" +
+        '<div class="ph-sel"><label>Before<select data-cmp="A" aria-label="Before photo">' + opts(A) + '</select></label><label>After<select data-cmp="B" aria-label="After photo">' + opts(B) + "</select></label></div>";
+    }
+    h += "</section>";
+    for (const w of weeks) {
+      h += '<section class="card ph-week"><div class="meal-h"><h2>Week ' + w.week + "</h2><span>" + esc(shortDate(w.from)) + " – " + esc(shortDate(w.to)) + (w.kg !== null ? " · " + esc(wFmt(w.kg)) : "") + '</span></div><div class="ph-grid">' +
+        w.photos.map((p) => '<button type="button" class="ph-th" data-act="photoView" data-id="' + p.id + '">' + photoImg("t:" + p.id, "", poseName(p.pose) + " photo, " + shortDate(p.date)) + '<span class="ph-tag">' + esc(poseName(p.pose)) + " · " + esc(shortDate(p.date)) + "</span></button>").join("") + "</div></section>";
+    }
+    return h;
+  }
+
+  function photoSheet() {
+    const t = today(), weekStart = Calc.addDays(t, -6), doneNow = new Set(S.photos.filter((p) => p.date >= weekStart).map((p) => p.pose));
+    const pose = (Calc.PHOTO_POSES.find((p) => !doneNow.has(p[0])) || Calc.PHOTO_POSES[0])[0];
+    ui.sheet = { photo: true, pose };
+    openSheet("Add progress photo",
+      '<p class="muted">Same spot, same light and same pose each week makes the change easy to see. The photo stays on this phone.</p>' +
+      '<label class="lbl">Pose</label><div class="cats" id="phPoses">' + Calc.PHOTO_POSES.map((p) => '<button type="button" class="cat' + (p[0] === pose ? " on" : "") + '" data-act="photoPick" data-p="' + p[0] + '">' + p[1] + "</button>").join("") + "</div>" +
+      '<label class="lbl" for="phd">Date</label><input id="phd" type="date" max="' + t + '" value="' + t + '"><label class="lbl" for="phn">Note (optional)</label><input id="phn" type="text" maxlength="80" placeholder="e.g. morning, before breakfast" autocomplete="off">' +
+      '<button type="button" class="btn block" id="phGo" data-act="photoFilePick">Take or choose photo</button><input type="file" id="photoFile" accept="image/*" hidden><p id="phMsg" class="muted center" role="status"></p>');
+  }
+  async function addPhoto(file) {
+    const pose = (ui.sheet && ui.sheet.pose) || "front", date = val("phd") || today(), note = val("phn").slice(0, 80), msg = $("#phMsg"), go = $("#phGo");
+    if (date > today()) { toast("Pick today or an earlier date"); return; }
+    if (go) go.disabled = true; if (msg) msg.textContent = "Saving…";
+    const id = Store.uid();
+    try { await FT.Photos.save(id, file); } catch (e) { if (go) go.disabled = false; const m = e && e.message ? e.message : "Could not save the photo."; if (msg) msg.textContent = m; toast(m); return; }
+    const kg = S.weights[date] != null ? S.weights[date] : Calc.latestWeightKg(S, date);
+    S.photos.push({ id, date, pose, kg: Math.round(kg * 10) / 10, note }); S.photoSkip = null; commit();
+    ui.ps = "photos"; ui.phPose = pose; try { localStorage.setItem("ft.ps", ui.ps); } catch (e) { /* ignore */ }
+    if (ui.tab !== "progress") { ui.enter = true; ui.dir = ui.tab === "settings" ? -1 : 1; ui.tab = "progress"; }
+    window.scrollTo(0, 0); closeSheet(); render(); toast("Photo saved · Week " + Calc.photoWeekNo(S.profile.startDate, date));
+  }
+  function photoViewSheet(p) {
+    ui.sheet = { photoView: p.id };
+    openSheet("Week " + Calc.photoWeekNo(S.profile.startDate, p.date) + " · " + poseName(p.pose),
+      '<div class="ph-big">' + photoImg(p.id, "", poseName(p.pose) + " photo, " + shortDate(p.date)) + "</div>" +
+      '<div class="kv"><span>Date</span><b>' + esc(dayLabel(p.date, true)) + "</b></div>" + (typeof p.kg === "number" ? '<div class="kv"><span>Weight that day</span><b>' + esc(wFmt(p.kg)) + "</b></div>" : "") +
+      '<label class="lbl" for="phn2">Note</label><input id="phn2" type="text" maxlength="80" value="' + esc(p.note || "") + '" placeholder="Add a note" autocomplete="off">' +
+      '<div class="row-btns"><button class="btn sm" data-act="photoNote" data-id="' + p.id + '">Save note</button><button class="btn sm ghost" data-act="photoShare" data-id="' + p.id + '">Save or share</button><button class="btn sm danger" data-act="photoDel" data-id="' + p.id + '">Delete</button></div>',
+      () => hydratePhotos($("#sheet-root")));
+  }
+  async function photoShare(id) {
+    try {
+      const blob = await FT.Photos.get(id), p = S.photos.find((x) => x.id === id); if (!blob || !p) { toast("That photo is not on this phone any more"); return; }
+      const file = new File([blob], "progress-" + p.date + "-" + p.pose + ".jpg", { type: "image/jpeg" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Progress photo" }); return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) { if (!e || e.name !== "AbortError") toast("Could not save that photo"); }
+  }
+
   function viewProgress() {
     const pr = S.profile, pl = S.plan, t = today(), { from, end } = rangeInfo(), n = Calc.daysBetween(from, end) + 1;
     const cur = Calc.rangeStats(S, from, end), pf = Calc.addDays(from, -n), pt = Calc.addDays(from, -1);
@@ -756,10 +851,11 @@
       ms.map((m) => '<button type="button" class="badge' + (m.done ? " done" : "") + '" data-act="badge" data-id="' + m.id + '"><i class="bico" aria-hidden="true"></i><b>' + esc(m.title) + "</b><small>" + (m.done ? "Unlocked" : n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "")) + '</small><span class="mini"><i style="width:' + Math.round(m.pct * 100) + '%"></i></span></button>').join("") + "</div></section>";
     C.macro = '<section class="card"><h2>Where your calories come from</h2><div id="chMacro"></div></section>';
     C.meal = '<section class="card"><h2>Calories by meal</h2><div id="chMeal"></div></section>';
-    const subs = [["overview", "Overview"], ["trends", "Trends"], ["habits", "Habits"]], ps = ui.ps || "overview";
+    const subs = [["overview", "Overview"], ["trends", "Trends"], ["habits", "Habits"], ["photos", "Photos"]], ps = ui.ps || "overview";
     h = '<div class="seg psub" role="tablist" aria-label="Progress sections">' + subs.map((x) => '<button type="button" role="tab" aria-selected="' + (ps === x[0]) + '" class="' + (ps === x[0] ? "on" : "") + '" data-act="psub" data-s="' + x[0] + '">' + x[1] + "</button>").join("") + "</div>";
     if (ps === "overview") h += goalHero(Calc.journey(S, t)) + rangeSeg + C.tiles + C.stands + C.timeline;
     else if (ps === "trends") h += rangeSeg + C.trend + C.macro + C.meal;
+    else if (ps === "photos") h += photosView();
     else h += weekCard() + C.streaks + C.cal;
     return h;
   }
@@ -838,7 +934,8 @@
     h += '<section class="card"><h2>Workout plan</h2><div class="kv"><span>Your workouts</span><b>' + esc(prefsLine({ prefs: pr.workoutPrefs })) + '</b></div><div class="kv"><span>Most time a day</span><b>' + n0(pr.workoutCapMin || 45) + ' min</b></div><p class="muted">Your daily minimum is re-worked every day from your weight, your goal date and what you have done so far.</p><div class="row-btns"><button class="btn sm" data-act="editWorkouts">Change workouts</button></div></section>';
     h += '<section class="card"><h2>Daily goals</h2><div class="kv"><span>Daily workout minimum</span><b>' + n0(pr.exerciseGoalMin) + ' min</b></div><div class="kv"><span>Steps</span><b>' + n0(pr.stepsGoal) + '</b></div><div class="kv"><span>Water</span><b>' + n0(Calc.waterGoalMl(S)) + " ml" + (pr.countOtherFluids ? " (incl. other drinks)" : "") + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="editGoals">Change goals</button></div></section>';
     h += '<section class="card"><h2>My foods and meals</h2><div class="kv"><span>Custom foods</span><b>' + S.myFoods.length + '</b></div><div class="kv"><span>Saved meals</span><b>' + S.savedMeals.length + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="myFoodsOpen">Manage my foods</button><button class="btn sm ghost" data-act="savedOpen">Saved meals</button></div></section>';
-    h += '<section class="card"><h2>Excel backup</h2><p class="muted">Your data lives on this phone. Export saves everything to an Excel workbook (daily summary, food log, exercise, weight, steps, goals). Import brings it back, for example on a new phone.</p><p class="muted">' + (ui.persisted === true ? "Storage is protected on this phone." : "The phone may clear this data if it runs very low on space, so keep a recent Excel backup.") + '</p><div class="kv"><span>Last export</span><b>' + (S.lastExport ? esc(dayLabel(S.lastExport, false)) : "Never") + '</b></div><div class="row-btns"><button class="btn" data-act="export">Export to Excel</button><button class="btn ghost" data-act="importPick">Import from Excel</button></div><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>';
+    h += '<section class="card"><h2>Progress photos</h2><div class="kv"><span>Photos on this phone</span><b>' + S.photos.length + '</b></div><label class="lbl">Weekly photo card on Today</label><div class="seg">' + [["on", "On"], ["off", "Off"]].map((o) => '<button class="' + ((o[0] === "off") === !!S.photoOff ? "on" : "") + '" data-act="photoNudgeSet" data-v="' + o[0] + '">' + o[1] + "</button>").join("") + '</div><p class="muted">One photo a week shows change the scale can miss. Photos stay on this phone and are never uploaded.</p><div class="row-btns"><button class="btn sm" data-act="photosOpen">Open photo log</button></div></section>';
+    h += '<section class="card"><h2>Excel backup</h2><p class="muted">Your data lives on this phone. Export saves everything to an Excel workbook (daily summary, food log, exercise, weight, steps, goals). Import brings it back, for example on a new phone. Progress photos are not in the workbook (it only lists them by date), so save any you want to keep from the photo log.</p><p class="muted">' + (ui.persisted === true ? "Storage is protected on this phone." : "The phone may clear this data if it runs very low on space, so keep a recent Excel backup.") + '</p><div class="kv"><span>Last export</span><b>' + (S.lastExport ? esc(dayLabel(S.lastExport, false)) : "Never") + '</b></div><div class="row-btns"><button class="btn" data-act="export">Export to Excel</button><button class="btn ghost" data-act="importPick">Import from Excel</button></div><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>';
     const th = FT.Theme.get();
     h += '<section class="card"><h2>Appearance</h2><div class="seg">' + [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map((t) => '<button class="' + (th === t[0] ? "on" : "") + '" data-act="setTheme" data-t="' + t[0] + '">' + t[1] + "</button>").join("") + '</div><p class="muted">Auto follows your iPhone setting.</p></section>';
     h += '<section class="card"><h2>Units</h2><div class="seg"><button class="' + (!imperial() ? "on" : "") + '" data-act="units" data-u="metric">kg</button><button class="' + (imperial() ? "on" : "") + '" data-act="units" data-u="imperial">lb</button></div></section>';
@@ -1329,7 +1426,7 @@
   async function doImport(file) {
     try {
       const data = await Store.importBytes(new Uint8Array(await file.arrayBuffer()));
-      openSheet("Import this workbook?", "<p>Found <b>" + data.foods.length + "</b> food entries, <b>" + data.exercise.length + "</b> workouts and <b>" + Object.keys(data.weights).length + "</b> weigh-ins" + (data.profile ? " plus your goal and daily plan" : "") + ".</p><p class=\"muted\">This replaces everything currently on this phone.</p><button class=\"btn block\" data-act=\"confirmImport\">Replace my data</button><button class=\"btn ghost block\" data-act=\"closeSheet\">Cancel</button>");
+      openSheet("Import this workbook?", "<p>Found <b>" + data.foods.length + "</b> food entries, <b>" + data.exercise.length + "</b> workouts and <b>" + Object.keys(data.weights).length + "</b> weigh-ins" + (data.profile ? " plus your goal and daily plan" : "") + ".</p><p class=\"muted\">This replaces everything currently on this phone except your progress photos.</p><button class=\"btn block\" data-act=\"confirmImport\">Replace my data</button><button class=\"btn ghost block\" data-act=\"closeSheet\">Cancel</button>");
       ui.pendingImport = data;
     } catch (e) { toast(e.message || "Could not read that file."); }
   }
@@ -1621,9 +1718,21 @@
     remCal: remCalSheet, remShare,
     export: doExport,
     importPick() { $("#importFile").click(); },
-    confirmImport() { S = Store.normalize(ui.pendingImport); ui.pendingImport = null; commit(); closeSheet(); ui.setup = null; ui.tab = S.profile ? "today" : "today"; ui.date = today(); render(); toast("Data imported"); },
-    reset() { openSheet("Erase everything?", '<p>This deletes your goal, food log, workouts and weight history from this phone. Export to Excel first if you want a copy.</p><button class="btn danger block" data-act="confirmReset">Erase everything</button><button class="btn ghost block" data-act="closeSheet">Keep my data</button>'); },
-    confirmReset() { S = Store.emptyData(); commit(); closeSheet(); ui.setup = null; ui.tab = "today"; ui.date = today(); render(); },
+    confirmImport() { S = Store.normalize(Object.assign(ui.pendingImport, { photos: S.photos, photoSkip: S.photoSkip, photoOff: S.photoOff })); ui.pendingImport = null; commit(); closeSheet(); ui.setup = null; ui.tab = S.profile ? "today" : "today"; ui.date = today(); render(); toast("Data imported"); },
+    reset() { openSheet("Erase everything?", '<p>This deletes your goal, food log, workouts, weight history and progress photos from this phone. Export to Excel first if you want a copy.</p><button class="btn danger block" data-act="confirmReset">Erase everything</button><button class="btn ghost block" data-act="closeSheet">Keep my data</button>'); },
+    photoAdd: photoSheet,
+    photoPick(el) { if (ui.sheet) ui.sheet.pose = el.dataset.p; document.querySelectorAll("#phPoses .cat").forEach((b) => b.classList.toggle("on", b === el)); },
+    photoFilePick() { $("#photoFile").click(); },
+    photoPose(el) { ui.phPose = el.dataset.p; ui.phA = ui.phB = null; ui.sub = true; render(); },
+    photoView(el) { const p = S.photos.find((x) => x.id === el.dataset.id); if (p) photoViewSheet(p); },
+    photoNote(el) { const p = S.photos.find((x) => x.id === el.dataset.id); if (!p) return; p.note = val("phn2").slice(0, 80); commit(); toast("Note saved"); },
+    photoShare(el) { photoShare(el.dataset.id); },
+    photoDel(el) { openSheet("Delete this photo?", '<p>The photo is removed from this phone. This cannot be undone.</p><button class="btn danger block" data-act="photoDelGo" data-id="' + esc(el.dataset.id) + '">Delete photo</button><button class="btn ghost block" data-act="closeSheet">Keep it</button>'); },
+    photoDelGo(el) { const id = el.dataset.id; S.photos = S.photos.filter((x) => x.id !== id); FT.Photos.remove(id).catch(() => {}); dropPhotoUrls(id); commit(); closeSheet(); render(); toast("Photo deleted"); },
+    photoLater() { S.photoSkip = Calc.addDays(today(), 1); commit(); render(); toast("I will ask again tomorrow"); },
+    photoNudgeSet(el) { S.photoOff = el.dataset.v === "off"; commit(); render(); },
+    photosOpen() { ui.ps = "photos"; try { localStorage.setItem("ft.ps", ui.ps); } catch (e) { /* ignore */ } ui.enter = true; ui.dir = -1; ui.tab = "progress"; window.scrollTo(0, 0); render(); },
+    confirmReset() { S = Store.emptyData(); FT.Photos.clear().catch(() => {}); Object.keys(PURL).forEach((k) => { URL.revokeObjectURL(PURL[k]); delete PURL[k]; }); commit(); closeSheet(); ui.setup = null; ui.tab = "today"; ui.date = today(); render(); },
   };
 
   document.addEventListener("click", (e) => {
@@ -1640,6 +1749,8 @@
       if (k === "on") rem[rd].on = e.target.checked; else if (/^\d{2}:\d{2}$/.test(e.target.value)) rem[rd].time = e.target.value; else { e.target.value = rem[rd].time; return; }
       S.profile.reminders = rem; commit(); toast(rem[rd].on ? Calc.REMINDER_LABEL[rd] + " at " + clock(rem[rd].time) : Calc.REMINDER_LABEL[rd] + " is off"); return;
     }
+    if (e.target.dataset && e.target.dataset.cmp) { if (e.target.dataset.cmp === "A") ui.phA = e.target.value; else ui.phB = e.target.value; render(); return; }
+    if (e.target.id === "photoFile") { const f = e.target.files[0]; e.target.value = ""; if (f) addPhoto(f); return; }
     if (e.target.id === "su_t" && ui.setup) { ui.setup.form.target = e.target.value; refreshLive(); return; } if (e.target.id === "dayPick") { const v = e.target.value; if (v && v <= today()) { ui.date = v; render(); } return; } if (e.target.id === "importFile" && e.target.files[0]) { doImport(e.target.files[0]); e.target.value = ""; } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.sheet) closeSheet(); });
   // When midnight passes while the app is open, move "today" forward instead of logging to yesterday.

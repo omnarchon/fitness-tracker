@@ -11,15 +11,16 @@ Every tab in the dark theme (the default) and the light theme. Both follow the p
 | **Dark** | <img src="docs/screenshots/today-dark.png" alt="Today tab, dark theme" width="150"> | <img src="docs/screenshots/food-dark.png" alt="Food tab, dark theme" width="150"> | <img src="docs/screenshots/drinks-dark.png" alt="Drinks tab, dark theme" width="150"> | <img src="docs/screenshots/move-dark.png" alt="Activity tab, dark theme" width="150"> | <img src="docs/screenshots/progress-dark.png" alt="Progress tab, dark theme" width="150"> |
 | **Light** | <img src="docs/screenshots/today-light.png" alt="Today tab, light theme" width="150"> | <img src="docs/screenshots/food-light.png" alt="Food tab, light theme" width="150"> | <img src="docs/screenshots/drinks-light.png" alt="Drinks tab, light theme" width="150"> | <img src="docs/screenshots/move-light.png" alt="Activity tab, light theme" width="150"> | <img src="docs/screenshots/progress-light.png" alt="Progress tab, light theme" width="150"> |
 
-### Progress in full: Overview, Trends and Habits
+### Progress in full: Overview, Trends, Habits and Photos
 
-The Progress tab has three sections. Here is each one scrolled from top to bottom.
+The Progress tab has four sections. Here is each one scrolled from top to bottom. The photos shown are drawn sample images.
 
 | | Dark | Light |
 |---|---|---|
 | **Overview** | <img src="docs/screenshots/progress-overview-dark.png" alt="Progress, overview section, dark theme" width="280"> | <img src="docs/screenshots/progress-overview-light.png" alt="Progress, overview section, light theme" width="280"> |
 | **Trends** | <img src="docs/screenshots/progress-trends-dark.png" alt="Progress, trends section, dark theme" width="280"> | <img src="docs/screenshots/progress-trends-light.png" alt="Progress, trends section, light theme" width="280"> |
 | **Habits** | <img src="docs/screenshots/progress-habits-dark.png" alt="Progress, habits section, dark theme" width="280"> | <img src="docs/screenshots/progress-habits-light.png" alt="Progress, habits section, light theme" width="280"> |
+| **Photos** | <img src="docs/screenshots/progress-photos-dark.png" alt="Progress, photos section, dark theme (sample images)" width="280"> | <img src="docs/screenshots/progress-photos-light.png" alt="Progress, photos section, light theme (sample images)" width="280"> |
 
 ## Put it on your iPhone
 
@@ -41,6 +42,16 @@ Set up inside the Home Screen app. iOS keeps Home Screen apps' storage separate 
 - Settings > **Export to Excel** saves a workbook (Daily Summary, Food Log, Exercise, Weight, Steps, My Foods, Profile) through the iPhone share sheet. Save it to Files or OneDrive.
 - Settings > **Import from Excel** restores that workbook, for a new phone or after clearing data.
 - The app nudges you to export once a week.
+
+## Weekly progress photos
+
+Progress > **Photos** keeps a weekly photo log. A card on Today asks for a starting photo, then one every seven days (Tomorrow snoozes it; Settings turns it off).
+
+- **Add photo** takes or picks a picture, a pose (front, side or back), a date and an optional note. It saves your weight for that day with it.
+- **Compare** shows two photos of the same pose side by side, first and latest by default, with the weeks apart and the weight change. Pick any other pair from the two lists.
+- **Weeks** lists every photo under its week, newest first. Tap one to see it large, add a note, save or share it, or delete it.
+- **Privacy:** pictures are shrunk on the phone and kept in the browser's own database (IndexedDB). They are never uploaded. Erase all data removes them.
+- **Backup:** the Excel workbook has a Photo Log sheet that lists date, pose, weight and note, but it cannot hold the pictures, so import does not bring them back. Use Save or share on a photo to keep a copy.
 
 ## Reminders and overeating
 
@@ -71,6 +82,7 @@ Change the files, then bump `CACHE` in `sw.js` (for example `fitness-tracker-v2`
 - `js/calc.js` calorie and macro plan, burn-off maths.
 - `js/store.js`, `js/xlsx.js` storage and Excel export/import.
 - `js/charts.js`, `js/app.js`, `styles.css` the screens.
+- `js/photos.js` on-phone photo storage and resizing.
 - `docs/screenshots/` the dark and light previews shown at the top of this file.
 
 ## Tests

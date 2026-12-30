@@ -608,11 +608,35 @@
     return data.profile ? data.profile.startWeightKg : 70;
   }
 
+  /* ---- Weekly progress photos. Only notes live in the data; the pictures are in the phone's own database (photos.js). ---- */
+  const PHOTO_POSES = [["front", "Front"], ["side", "Side"], ["back", "Back"]];
+  const POSE_ORDER = { front: 0, side: 1, back: 2 };
+  /* Week 1 is the week the journey starts. */
+  function photoWeekNo(startDate, date) { return Math.max(1, Math.floor(daysBetween(startDate, date) / 7) + 1); }
+  function photoWeeks(data, today) {
+    const pr = data.profile, start = pr ? pr.startDate : today, map = {};
+    for (const p of data.photos || []) { const w = photoWeekNo(start, p.date); (map[w] = map[w] || []).push(p); }
+    return Object.keys(map).map(Number).sort((a, b) => b - a).map((w) => {
+      const from = addDays(start, (w - 1) * 7), list = map[w].slice().sort((a, b) => (POSE_ORDER[a.pose] ?? 9) - (POSE_ORDER[b.pose] ?? 9) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      const dated = list.map((p) => p.kg).filter((k) => typeof k === "number");
+      return { week: w, from, to: addDays(from, 6), photos: list, kg: dated.length ? dated[dated.length - 1] : null };
+    });
+  }
+  /* Is a photo due? The first one is due straight away, then one every seven days. Snoozing hides it until the day it names. */
+  function photoStatus(data, today) {
+    const pr = data.profile, list = data.photos || [];
+    if (!pr) return { due: false, count: 0 };
+    const last = list.reduce((m, p) => (p.date > m ? p.date : m), ""), days = last ? daysBetween(last, today) : null;
+    const snoozed = !!(data.photoSkip && data.photoSkip > today);
+    if (data.photoOff) return { due: false, count: list.length, last: last || null, days, first: !last, week: photoWeekNo(pr.startDate, today) };
+    return { count: list.length, last: last || null, days, first: !last, week: photoWeekNo(pr.startDate, today), due: (!last || days >= 7) && !snoozed };
+  }
+
   const api = {
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);

@@ -6,14 +6,14 @@
   const KEY = "ft.data.v1";
 
   const emptyData = () => ({
-    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], checkIns: [], planHistory: [], steps: {}, weights: {}, myFoods: [], lastExport: null, reminderState: null, dayState: null, streakSeen: 0,
+    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], checkIns: [], planHistory: [], steps: {}, weights: {}, myFoods: [], lastExport: null, reminderState: null, dayState: null, streakSeen: 0, photos: [], photoSkip: null, photoOff: false,
   });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   function normalize(d) {
     const e = emptyData();
     const o = Object.assign(e, d || {});
-    for (const k of ["foods", "exercise", "drinks", "savedMeals", "checkIns", "planHistory", "myFoods"]) if (!Array.isArray(o[k])) o[k] = [];
+    for (const k of ["foods", "exercise", "drinks", "savedMeals", "checkIns", "planHistory", "myFoods", "photos"]) if (!Array.isArray(o[k])) o[k] = [];
     for (const k of ["steps", "weights"]) if (!o[k] || typeof o[k] !== "object") o[k] = {};
     return o;
   }
@@ -109,6 +109,8 @@
     Object.keys(data.weights).sort().forEach((d) => wt.push([d, data.weights[d]]));
     const st = [["Date", "Steps"]];
     Object.keys(data.steps).sort().forEach((d) => st.push([d, data.steps[d]]));
+    const phl = [["Date", "Week", "Pose", "Weight (kg)", "Note"]];
+    (data.photos || []).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).forEach((x) => phl.push([x.date, Calc.photoWeekNo(pr.startDate || x.date, x.date), x.pose, x.kg, x.note || ""]));
     const mf = [["Food", "Serving", "Serving size (g)", "Calories", "Protein (g)", "Carbs (g)", "Fat (g)"]];
     data.myFoods.forEach((x) => mf.push([x.name, x.unit, x.g, x.kcal, x.p, x.c, x.f]));
     const pl = data.plan || {};
@@ -129,6 +131,7 @@
       { name: "Plan History", widths: [12, 11, 12, 11, 9, 13, 11, 10, 13, 13, 30], numFmt: [0, 3, 3, 3, 3, 3, 3, 3, 3, 2, 0], rows: ph },
       { name: "Weight", widths: [12, 12], numFmt: [0, 2], rows: wt },
       { name: "Steps", widths: [12, 10], numFmt: [0, 3], rows: st },
+      { name: "Photo Log", widths: [12, 8, 10, 12, 40], numFmt: [0, 0, 0, 3, 0], rows: phl },
       { name: "My Foods", widths: [30, 14, 14, 10, 11, 10, 9], numFmt: [0, 0, 2, 3, 2, 2, 2], rows: mf },
       { name: "Profile", widths: [18, 18], rows: prof },
     ];

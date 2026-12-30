@@ -354,6 +354,39 @@ test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", 
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
 });
 
+// ---- weekly progress photos ----
+function photoData() {
+  const d = Store.emptyData(); d.profile = { units: "metric", sex: "male", age: 32, heightCm: 175, activity: "light", startWeightKg: 88, goalWeightKg: 80, startDate: "2026-12-01", targetDate: "2027-03-20", exerciseGoalMin: 30, stepsGoal: 8000 };
+  d.plan = { kcal: 1900, protein: 120, carbs: 200, fat: 60 };
+  return d;
+}
+test("photos: week numbers count from the start date and group newest first, front before side", () => {
+  const d = photoData();
+  d.photos = [{ id: "a", date: "2026-12-01", pose: "side", kg: 88 }, { id: "b", date: "2026-12-02", pose: "front", kg: 88 }, { id: "c", date: "2026-12-09", pose: "front", kg: 87.4 }];
+  assert.equal(Calc.photoWeekNo("2026-12-01", "2026-12-01"), 1); assert.equal(Calc.photoWeekNo("2026-12-01", "2026-12-07"), 1); assert.equal(Calc.photoWeekNo("2026-12-01", "2026-12-08"), 2);
+  assert.equal(Calc.photoWeekNo("2026-12-01", "2026-11-20"), 1, "a photo from before the start counts as week 1");
+  const w = Calc.photoWeeks(d, "2026-12-12");
+  assert.deepEqual(w.map((x) => x.week), [2, 1]); assert.deepEqual(w[1].photos.map((p) => p.id), ["b", "a"]);
+  assert.equal(w[0].from, "2026-12-08"); assert.equal(w[0].to, "2026-12-14"); assert.equal(w[0].kg, 87.4);
+  assert.deepEqual(Calc.photoWeeks(Store.emptyData(), "2026-12-12"), []);
+});
+test("photos: the first photo is due at once, then every seven days; snooze and the off switch hide it", () => {
+  const d = photoData(), t = "2026-12-03";
+  let s = Calc.photoStatus(d, t); assert(s.due && s.first && s.count === 0);
+  d.photos.push({ id: "a", date: "2026-12-03", pose: "front", kg: 88 });
+  assert.equal(Calc.photoStatus(d, "2026-12-09").due, false); s = Calc.photoStatus(d, "2026-12-10"); assert(s.due && s.days === 7 && !s.first);
+  d.photoSkip = "2026-12-11"; assert.equal(Calc.photoStatus(d, "2026-12-10").due, false, "snoozed until tomorrow"); assert.equal(Calc.photoStatus(d, "2026-12-11").due, true, "the snooze ends on its date");
+  d.photoSkip = null; d.photoOff = true; assert.equal(Calc.photoStatus(d, "2026-12-30").due, false);
+  assert.equal(Calc.photoStatus(Store.emptyData(), t).due, false, "no profile, no prompt");
+});
+test("photos: notes are kept in saved data, listed in the Excel Photo Log, and survive an import of an older workbook", async () => {
+  const d = photoData(); d.photos = [{ id: "a", date: "2026-12-03", pose: "front", kg: 88, note: "morning" }];
+  assert.equal(Store.normalize({ photos: "oops" }).photos.length, 0); assert.deepEqual(Store.normalize(null).photos, []);
+  const wb = Store.buildWorkbook(d, "2026-12-10"), sheet = (wb.sheets || wb).find((x) => x.name === "Photo Log");
+  assert(sheet, "Photo Log sheet"); assert.deepEqual(sheet.rows[1], ["2026-12-03", 1, "front", 88, "morning"]);
+  const back = await Store.importBytes(Store.exportBytes(d, "2026-12-10")); assert.deepEqual(back.photos, [], "a workbook holds no pictures, so none are imported");
+});
+
 (async () => {
   let failed = 0;
   for (const [name, fn] of tests) {
