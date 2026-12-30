@@ -326,6 +326,17 @@ test("photo streak badge photos: the first run of N consecutive weeks, one photo
   assert.equal(Calc.streakPhotos(d, 2, day(8)).cells.length, 2); assert.equal(Calc.streakPhotos(d, 3, day(8)), null, "photos after the day are ignored");
   d.photos.push({ id: "g", date: day(21), pose: "front" }); r = Calc.streakPhotos(d, 4, T); assert.deepEqual(r.weeks, [1, 2, 3, 4]); assert.equal(r.cells.length, 4);
 });
+test("current streak photos: the run that is going now, its latest weeks, one photo each, none under two weeks", () => {
+  const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n);
+  d.photos = [{ id: "a", date: day(0), pose: "front" }, { id: "b", date: day(7), pose: "front" }, { id: "c", date: day(14), pose: "front" }];
+  let r = Calc.currentStreakPhotos(d, day(15), 8); assert.deepEqual(r.weeks, [1, 2, 3]); assert.equal(r.length, 3);
+  r = Calc.currentStreakPhotos(d, day(22), 8); assert.deepEqual(r.weeks, [1, 2, 3], "week 4 has no photo yet: last week's run still counts");
+  assert.equal(Calc.currentStreakPhotos(d, day(29), 8), null, "week 5 and no week-4 photo: the run has ended");
+  assert.equal(Calc.currentStreakPhotos(d, day(6), 8), null, "one week is not a collage");
+  d.photos = Array.from({ length: 10 }, (_, i) => ({ id: "w" + i, date: day(i * 7), pose: "front" }));
+  r = Calc.currentStreakPhotos(d, day(63), 8); assert.deepEqual(r.weeks, [3, 4, 5, 6, 7, 8, 9, 10], "only the latest eight weeks"); assert.equal(r.length, 10); assert.equal(r.cells.length, 8);
+  d.photos = d.photos.filter((p) => p.id !== "w4"); r = Calc.currentStreakPhotos(d, day(63), 8); assert.deepEqual(r.weeks, [6, 7, 8, 9, 10], "a missed week cuts the run");
+});
 test("last photos: the latest photo of each pose up to the day, in front/side/back order, without stale poses", () => {
   const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n);
   assert.deepEqual(Calc.lastPhotos(d, day(30)), [], "no photos, no strip");

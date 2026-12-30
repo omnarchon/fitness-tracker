@@ -493,17 +493,35 @@
     const kgs = list.filter((p) => used.has(p.id)).map((p) => p.kg).filter((k) => typeof k === "number");
     return { month, weeks, rows, count: used.size, kgFirst: kgs.length ? kgs[0] : null, kgLast: kgs.length ? kgs[kgs.length - 1] : null, ok: weeks.length >= 2 };
   }
-  /* The photos behind a photo streak badge: the first run of `n` consecutive journey weeks that each have a photo, with
-     one photo per week. The pose used most across those weeks is preferred, so the pictures line up; a week without it
-     contributes its first photo. Returns null if there was never such a run. */
-  function streakPhotos(data, n, today) {
-    const pr = data.profile; if (!pr) return null;
-    const by = {}; for (const p of (data.photos || []).filter((x) => x.date <= today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) (by[photoWeekNo(pr.startDate, p.date)] = by[photoWeekNo(pr.startDate, p.date)] || []).push(p);
-    let run = []; for (const w of Object.keys(by).map(Number).sort((a, b) => a - b)) { run = run.length && w === run[run.length - 1] + 1 ? run.concat(w) : [w]; if (run.length >= n) break; }
-    if (run.length < n) return null;
+  /* Photos by journey week up to `today`, and the pick of one photo per week for a run of weeks: the pose used most
+     across the run is preferred so the pictures line up (ties go front, side, back); a week without it contributes
+     its first photo. */
+  function photosByWeek(data, today) {
+    const pr = data.profile, by = {}; if (!pr) return by;
+    for (const p of (data.photos || []).filter((x) => x.date <= today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) { const w = photoWeekNo(pr.startDate, p.date); (by[w] = by[w] || []).push(p); }
+    return by;
+  }
+  function pickRun(by, run) {
     const order = PHOTO_POSES.map((x) => x[0]), count = (pose) => run.filter((w) => by[w].some((p) => p.pose === pose)).length, pose = order.slice().sort((a, b) => count(b) - count(a) || order.indexOf(a) - order.indexOf(b))[0];
     const cells = run.map((w) => by[w].find((p) => p.pose === pose) || by[w][0]), kgs = cells.map((p) => p.kg).filter((k) => typeof k === "number");
     return { weeks: run, pose, cells, kgFirst: kgs.length ? kgs[0] : null, kgLast: kgs.length ? kgs[kgs.length - 1] : null };
+  }
+  /* The photos behind a photo streak badge: the first run of `n` consecutive journey weeks that each have a photo,
+     one photo per week. Returns null if there was never such a run. */
+  function streakPhotos(data, n, today) {
+    if (!data.profile) return null;
+    const by = photosByWeek(data, today); let run = [];
+    for (const w of Object.keys(by).map(Number).sort((a, b) => a - b)) { run = run.length && w === run[run.length - 1] + 1 ? run.concat(w) : [w]; if (run.length >= n) break; }
+    return run.length < n ? null : pickRun(by, run);
+  }
+  /* The photos of the run that is going now (the one the photo streak counts): its latest `max` weeks, or null when
+     the run is shorter than two weeks. */
+  function currentStreakPhotos(data, today, max) {
+    if (!data.profile) return null;
+    const by = photosByWeek(data, today), cur = photoWeekNo(data.profile.startDate, today); let w = by[cur] ? cur : cur - 1; const run = [];
+    while (by[w]) { run.unshift(w); w--; }
+    const use = run.slice(-(max || 8));
+    return use.length < 2 ? null : Object.assign(pickRun(by, use), { length: run.length });
   }
   /* Last photos: the latest photo of each pose on or before `to`, in front/side/back order, leaving out a pose whose
      latest photo is more than 21 days older than the newest one overall (it would be a stale reference). */
@@ -712,7 +730,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, photoStreak, PHOTO_STREAK_TIERS, photoMonths, collagePlan, weekCollagePlan, lastPhotos, streakPhotos, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, photoStreak, PHOTO_STREAK_TIERS, photoMonths, collagePlan, weekCollagePlan, lastPhotos, streakPhotos, currentStreakPhotos, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);

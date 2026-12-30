@@ -680,10 +680,18 @@
   // a photo streak badge opens the photos that earned it: one per week, a row of up to four
   function streakCollage(n) {
     const sp = Calc.streakPhotos(S, n, today()); if (!sp) return false;
-    const cols = Math.min(n, 4), rows = [];
+    streakOpen(sp, n + "-week photo streak", "Weeks " + sp.weeks[0] + " to " + sp.weeks[sp.weeks.length - 1] + ", a photo every week", "photo-streak-" + n + "-weeks.jpg"); return true;
+  }
+  function streakOpen(sp, title, sub, name) {
+    const cols = Math.min(sp.cells.length, 4), rows = [];
     for (let i = 0; i < sp.cells.length; i += cols) { const cells = sp.cells.slice(i, i + cols); while (cells.length < cols) cells.push(null); rows.push({ pose: sp.pose, cells }); }
-    const plan = { rows, blank: true, count: sp.cells.length, kgFirst: sp.kgFirst, kgLast: sp.kgLast, title: n + "-week photo streak", sub: "Weeks " + sp.weeks[0] + " to " + sp.weeks[sp.weeks.length - 1] + ", a photo every week" };
-    collageOpen(plan, "photo-streak-" + n + "-weeks.jpg", "The " + n + " weekly photos behind your " + n + "-week photo streak", n + "-week photo streak"); return true;
+    return collageOpen({ rows, blank: true, count: sp.cells.length, kgFirst: sp.kgFirst, kgLast: sp.kgLast, title, sub }, name, "The weekly photos behind your " + title, title);
+  }
+  // the streak strip on the Photos tab: the run that is going now, one small photo per week
+  function streakNowCollage() {
+    const sp = Calc.currentStreakPhotos(S, today(), 8); if (!sp) { toast("Photos from two weeks in a row make a streak collage"); return; }
+    const first = sp.weeks[0], last = sp.weeks[sp.weeks.length - 1];
+    streakOpen(sp, sp.length + "-week photo streak", (sp.length > sp.weeks.length ? "The latest " + sp.weeks.length + " weeks, " : "Weeks ") + first + " to " + last + (sp.length > sp.weeks.length ? "" : ", a photo every week"), "photo-streak-now-" + today() + ".jpg");
   }
   function weekPlanFor(from, to) {
     const plan = Calc.weekCollagePlan(S, from, to); if (!plan.ok) return null;
@@ -819,7 +827,8 @@
     const ps = Calc.photoStreak(S, t), nextTier = Calc.PHOTO_STREAK_TIERS.find((x) => x > ps.best);
     const streakStrip = ps.current ? '<div class="wstreak"><span class="flame">' + ico("flame") + "</span><span><b>" + ps.current + "-week photo streak</b><small>" + (ps.atRisk ? "Take this week's photo to keep it going." : "Best so far: " + ps.best + (ps.best === 1 ? " week" : " weeks")) + (nextTier ? " · next badge at " + nextTier + " weeks" : "") + "</small></span></div>"
       : ps.best ? '<div class="wstreak off"><span class="flame">' + ico("flame") + "</span><span><b>No photo streak right now</b><small>Best so far: " + ps.best + (ps.best === 1 ? " week" : " weeks") + ". A photo this week starts a new one.</small></span></div>" : "";
-    let h = '<section class="card ph-hero"><div class="meal-h"><h2>Weekly photo</h2><span class="pill ' + (st.due ? "warn" : "ok") + '">Week ' + st.week + "</span></div><p class=\"muted\">" + msg + "</p>" + streakStrip + '<div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button></div><p class="hint">Photos stay on this phone. They are not part of the Excel backup.</p></section>';
+    const sn = Calc.currentStreakPhotos(S, t, 8), streakPics = sn ? '<div class="spc"><div class="spc-top"><p class="lastp-h">' + (sn.length > sn.weeks.length ? "Latest " + sn.weeks.length + " weeks" : "Your " + sn.weeks.length + " weeks") + '</p><button type="button" class="btn sm ghost" data-act="streakNow">Save or share</button></div><div class="spc-g">' + sn.cells.map((p, i) => '<button type="button" class="ph-th" data-act="photoView" data-id="' + p.id + '">' + photoImg("t:" + p.id, "", poseName(p.pose) + " photo, week " + sn.weeks[i]) + '<span class="ph-tag">Wk ' + sn.weeks[i] + "</span></button>").join("") + "</div></div>" : "";
+    let h = '<section class="card ph-hero"><div class="meal-h"><h2>Weekly photo</h2><span class="pill ' + (st.due ? "warn" : "ok") + '">Week ' + st.week + "</span></div><p class=\"muted\">" + msg + "</p>" + streakStrip + streakPics + '<div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button></div><p class="hint">Photos stay on this phone. They are not part of the Excel backup.</p></section>';
     if (!S.photos.length) return h;
     // compare two photos of the same pose
     const have = Calc.PHOTO_POSES.filter((p) => S.photos.some((x) => x.pose === p[0])), pose = have.some((p) => p[0] === ui.phPose) ? ui.phPose : have.slice().sort((a, b) => S.photos.filter((x) => x.pose === b[0]).length - S.photos.filter((x) => x.pose === a[0]).length)[0][0];
@@ -1864,6 +1873,7 @@
     collageMake(el) { collageSheet(el.dataset.m); },
     wkCollage(el) { wkCollage(el); },
     lastCollage() { lastCollage(); },
+    streakNow() { streakNowCollage(); },
     collageShare,
     photoLater() { S.photoSkip = Calc.addDays(today(), 1); commit(); render(); toast("I will ask again tomorrow"); },
     photoNudgeSet(el) { S.photoOff = el.dataset.v === "off"; const rem = Calc.remindersOf(S.profile); rem.photo.on = !S.photoOff; S.profile.reminders = rem; commit(); render(); },
