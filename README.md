@@ -11,6 +11,15 @@ Every tab in the dark theme (the default) and the light theme. Both follow the p
 | **Dark** | <img src="docs/screenshots/today-dark.png" alt="Today tab, dark theme" width="150"> | <img src="docs/screenshots/food-dark.png" alt="Food tab, dark theme" width="150"> | <img src="docs/screenshots/drinks-dark.png" alt="Drinks tab, dark theme" width="150"> | <img src="docs/screenshots/move-dark.png" alt="Activity tab, dark theme" width="150"> | <img src="docs/screenshots/progress-dark.png" alt="Progress tab, dark theme" width="150"> |
 | **Light** | <img src="docs/screenshots/today-light.png" alt="Today tab, light theme" width="150"> | <img src="docs/screenshots/food-light.png" alt="Food tab, light theme" width="150"> | <img src="docs/screenshots/drinks-light.png" alt="Drinks tab, light theme" width="150"> | <img src="docs/screenshots/move-light.png" alt="Activity tab, light theme" width="150"> | <img src="docs/screenshots/progress-light.png" alt="Progress tab, light theme" width="150"> |
 
+### Progress: Trends and Habits in full
+
+The Progress tab has three sections. Overview is shown in the table above. Here are the other two, scrolled from top to bottom.
+
+| | Dark | Light |
+|---|---|---|
+| **Trends** | <img src="docs/screenshots/progress-trends-dark.png" alt="Progress, trends section, dark theme" width="280"> | <img src="docs/screenshots/progress-trends-light.png" alt="Progress, trends section, light theme" width="280"> |
+| **Habits** | <img src="docs/screenshots/progress-habits-dark.png" alt="Progress, habits section, dark theme" width="280"> | <img src="docs/screenshots/progress-habits-light.png" alt="Progress, habits section, light theme" width="280"> |
+
 ## Put it on your iPhone
 
 The app has to be served from an HTTPS address so iOS can install it and keep it working offline. Any static host works. Upload the contents of this folder (index.html at the top level):
