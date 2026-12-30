@@ -72,7 +72,8 @@
 
   function render() {
     const app = $("#app");
-    if (!S.profile || ui.setup) { app.className = "setup-mode"; $("#top").innerHTML = ""; $("#main").innerHTML = renderSetup(); $("#tabs").hidden = true; afterSetup(); return; }
+    if (!S.profile && !ui.setup) ui.setup = { step: "welcome", form: defaultForm() };
+    if (ui.setup) { app.className = "setup-mode"; $("#top").innerHTML = ""; $("#main").innerHTML = renderSetup(); $("#tabs").hidden = true; afterSetup(); return; }
     app.className = "";
     const title = { today: "Today", food: "Food log", drinks: "Drinks", move: "Activity", progress: "Progress", settings: "Settings" }[ui.tab];
     const dated = ui.tab === "today" || ui.tab === "food" || ui.tab === "move" || ui.tab === "drinks";
@@ -537,77 +538,181 @@
     openSheet(title, '<label class="lbl" for="nv">' + esc(label) + '</label><input id="nv" type="text" inputmode="decimal" value="' + esc(value) + '">' + (extra || "") + '<button class="btn block" data-act="' + act + '">Save</button>', () => { const el = $("#nv"); el.focus(); el.select(); });
   }
 
-  // ---------- Setup ----------
+  // ---------- Setup wizard ----------
+  const STEPS = ["about", "body", "activity", "goal"];
+  const EX_CHIPS = [0, 15, 30, 45, 60, 90];
+
   function defaultForm() {
-    const pr = S.profile, t = today();
-    const cur = pr ? Calc.latestWeightKg(S, t) : null;
+    const pr = S.profile, t = today(), cur = pr ? Calc.latestWeightKg(S, t) : null;
     return {
-      units: pr ? pr.units : "metric", sex: pr ? pr.sex : "male", age: pr ? pr.age : "", heightCm: pr ? pr.heightCm : "",
-      weightKg: cur || "", goalKg: pr ? pr.goalWeightKg : "", target: pr ? pr.targetDate : (t < "2027-03-20" ? "2027-03-20" : Calc.addDays(t, 80)),
+      units: pr ? pr.units : "metric", sex: pr ? pr.sex : "", age: pr ? pr.age : 30, heightCm: pr ? pr.heightCm : 170,
+      weightKg: cur || 70, goalKg: pr ? pr.goalWeightKg : 65, target: pr ? pr.targetDate : (t < "2027-03-20" ? "2027-03-20" : Calc.addDays(t, 84)),
       activity: pr ? pr.activity : "light", exMin: pr ? pr.exerciseGoalMin : 30, steps: pr ? pr.stepsGoal : 8000,
     };
-  }
-  function renderSetup() {
-    const st = ui.setup || (ui.setup = { step: "form", form: defaultForm() });
-    if (st.step === "plan") return renderPlan(st);
-    const f = st.form, im = f.units === "imperial";
-    const wv = (kg) => (kg === "" ? "" : n1(im ? Calc.kgToLb(kg) : kg));
-    const ftIn = f.heightCm === "" ? ["", ""] : (() => { const tot = f.heightCm / 2.54; return [Math.floor(tot / 12), Math.round(tot % 12)]; })();
-    return '<div class="setup"><h1>' + (S.profile ? "Update your goal" : "Set up your goal") + "</h1><p class=\"muted\">Tell me a little about you and your target. I will work out how many calories, protein, carbs and fat to eat each day.</p>" +
-      '<div class="seg"><button class="' + (!im ? "on" : "") + '" data-act="setUnits" data-u="metric">Metric (kg, cm)</button><button class="' + (im ? "on" : "") + '" data-act="setUnits" data-u="imperial">Imperial (lb, ft)</button></div>' +
-      '<label class="lbl">Sex</label><div class="seg"><button class="' + (f.sex === "male" ? "on" : "") + '" data-act="setSex" data-s="male">Male</button><button class="' + (f.sex === "female" ? "on" : "") + '" data-act="setSex" data-s="female">Female</button></div>' +
-      '<div class="two"><div><label class="lbl" for="su_age">Age</label><input id="su_age" type="text" inputmode="numeric" value="' + esc(f.age) + '"></div>' +
-      (im ? '<div><label class="lbl">Height</label><div class="two tight"><input id="su_ft" type="text" inputmode="numeric" placeholder="ft" value="' + ftIn[0] + '" aria-label="Feet"><input id="su_in" type="text" inputmode="numeric" placeholder="in" value="' + ftIn[1] + '" aria-label="Inches"></div></div>'
-        : '<div><label class="lbl" for="su_cm">Height (cm)</label><input id="su_cm" type="text" inputmode="decimal" value="' + esc(f.heightCm === "" ? "" : Math.round(f.heightCm)) + '"></div>') + "</div>" +
-      '<div class="two"><div><label class="lbl" for="su_w">Current weight (' + (im ? "lb" : "kg") + ')</label><input id="su_w" type="text" inputmode="decimal" value="' + wv(f.weightKg) + '"></div>' +
-      '<div><label class="lbl" for="su_g">Goal weight (' + (im ? "lb" : "kg") + ')</label><input id="su_g" type="text" inputmode="decimal" value="' + wv(f.goalKg) + '"></div></div>' +
-      '<label class="lbl" for="su_t">Reach goal by</label><input id="su_t" type="date" value="' + esc(f.target) + '" min="' + Calc.addDays(today(), 7) + '">' +
-      '<label class="lbl" for="su_a">Daily activity level</label><select id="su_a">' + Object.keys(Calc.ACTIVITY).map((k) => '<option value="' + k + '"' + (f.activity === k ? " selected" : "") + ">" + Calc.ACTIVITY[k].label + " - " + Calc.ACTIVITY[k].hint + "</option>").join("") + "</select>" +
-      '<div class="two"><div><label class="lbl" for="su_e">Exercise goal (min/day)</label><input id="su_e" type="text" inputmode="numeric" value="' + esc(f.exMin) + '"></div><div><label class="lbl" for="su_s">Steps goal</label><input id="su_s" type="text" inputmode="numeric" value="' + esc(f.steps) + '"></div></div>' +
-      '<p id="su_err" class="err" hidden></p><button class="btn block" data-act="buildPlan">Build my plan</button>' + (S.profile ? '<button class="btn ghost block" data-act="cancelSetup">Cancel</button>' : "") + "</div>";
-  }
-  function readForm() {
-    const f = ui.setup.form, im = f.units === "imperial", errs = [];
-    const age = num("su_age"); let cm;
-    if (im) { const ft = num("su_ft"), inch = num("su_in") || 0; cm = ft === null ? null : (ft * 12 + inch) * 2.54; } else cm = num("su_cm");
-    let w = num("su_w"), g = num("su_g");
-    if (im) { w = w === null ? null : Calc.lbToKg(w); g = g === null ? null : Calc.lbToKg(g); }
-    const target = val("su_t"), exMin = num("su_e"), steps = num("su_s");
-    if (age === null || age < 14 || age > 90) errs.push("Enter an age between 14 and 90.");
-    if (cm === null || cm < 120 || cm > 230) errs.push("Enter a height between 120 and 230 cm (about 4 ft to 7 ft 6 in).");
-    if (w === null || w < 30 || w > 300) errs.push("Enter your current weight.");
-    if (g === null || g < 30 || g > 300) errs.push("Enter a goal weight.");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(target) || Calc.daysBetween(today(), target) < 7) errs.push("Pick a date at least a week from today.");
-    if (!errs.length) {
-      const im2 = f.units === "imperial", fmt = (kg) => n1(im2 ? Calc.kgToLb(kg) : kg) + (im2 ? " lb" : " kg");
-      Calc.goalProblems({ age, heightCm: cm, weightKg: w, goalKg: g }, fmt).forEach((m) => errs.push(m));
-    }
-    Object.assign(f, { age: age === null ? "" : age, heightCm: cm === null ? "" : cm, weightKg: w === null ? "" : w, goalKg: g === null ? "" : g, target: target || f.target, activity: val("su_a") || f.activity, exMin: exMin === null ? 30 : exMin, steps: steps === null ? 8000 : steps });
-    return errs;
   }
   function planFromForm(f) {
     return Calc.makePlan({ sex: f.sex, age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, goalKg: f.goalKg, activity: f.activity, exerciseMin: f.exMin, days: Calc.daysBetween(today(), f.target) });
   }
+  const fmtKg = (f) => (kg) => n1(f.units === "imperial" ? Calc.kgToLb(kg) : kg) + (f.units === "imperial" ? " lb" : " kg");
+
+  // number field config: slider range, step, how the stored value maps to what is shown
+  function nfCfg(name, f) {
+    const im = f.units === "imperial";
+    if (name === "age") return { min: 14, max: 90, step: 1, dec: 0, unit: "years", get: () => f.age, set: (v) => { f.age = v; } };
+    if (name === "steps") return { min: 1000, max: 30000, step: 500, dec: 0, unit: "steps a day", get: () => f.steps, set: (v) => { f.steps = v; } };
+    if (name === "height") {
+      return im ? { min: 48, max: 87, step: 1, dec: 0, unit: "", ro: true, get: () => f.heightCm / 2.54, set: (v) => { f.heightCm = v * 2.54; }, fmt: (v) => Math.floor(Math.round(v) / 12) + " ft " + (Math.round(v) % 12) + " in" }
+        : { min: 120, max: 220, step: 1, dec: 0, unit: "cm", get: () => f.heightCm, set: (v) => { f.heightCm = v; } };
+    }
+    const key = name === "weight" ? "weightKg" : "goalKg";
+    return im ? { min: 66, max: 440, step: 1, dec: 0, unit: "lb", get: () => Calc.kgToLb(f[key]), set: (v) => { f[key] = Calc.lbToKg(v); } }
+      : { min: 30, max: 200, step: 0.5, dec: 1, unit: "kg", get: () => f[key], set: (v) => { f[key] = v; } };
+  }
+  const nfShow = (c, v) => (c.fmt ? c.fmt(v) : c.dec ? v.toFixed(c.dec) : String(Math.round(v)));
+  function numField(name, label, f) {
+    const c = nfCfg(name, f), v = Calc.clamp(c.get(), c.min, c.max);
+    return '<div class="nf" data-name="' + name + '"><label class="lbl" for="nf_' + name + '">' + esc(label) + '</label><div class="nf-row">' +
+      '<button type="button" class="nf-btn" data-act="nfStep" data-name="' + name + '" data-s="-1" aria-label="Decrease ' + esc(label) + '">−</button>' +
+      '<div class="nf-val"><input id="nf_' + name + '" class="nf-input" data-nf="' + name + '" type="text" inputmode="decimal" value="' + nfShow(c, v) + '"' + (c.ro ? " readonly" : "") + ' aria-label="' + esc(label) + '"><span class="nf-unit">' + esc(c.unit) + "</span></div>" +
+      '<button type="button" class="nf-btn" data-act="nfStep" data-name="' + name + '" data-s="1" aria-label="Increase ' + esc(label) + '">+</button></div>' +
+      '<input class="nf-range" data-nf="' + name + '" type="range" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + v + '" aria-label="' + esc(label) + ' slider"></div>';
+  }
+  function onNF(el) {
+    const st = ui.setup; if (!st) return;
+    const name = el.dataset.nf, f = st.form, c = nfCfg(name, f), range = el.type === "range";
+    const v = parseFloat(String(el.value).replace(",", "."));
+    if (isNaN(v)) return;
+    if (!range && (v < c.min || v > c.max)) { el.classList.add("bad"); return; }
+    el.classList.remove("bad");
+    c.set(Calc.clamp(v, c.min, c.max));
+    syncNF(name, range ? "text" : "range"); refreshLive();
+  }
+  function syncNF(name, which) {
+    const f = ui.setup.form, c = nfCfg(name, f), v = Calc.clamp(c.get(), c.min, c.max), box = document.querySelector('.nf[data-name="' + name + '"]');
+    if (!box) return;
+    if (which === "text") box.querySelector(".nf-input").value = nfShow(c, v); else box.querySelector(".nf-range").value = v;
+  }
+
+  // live feedback boxes
+  const bmiClass = (b) => (b < 18.5 ? ["Underweight", "over"] : b < 25 ? ["Healthy", "ok"] : b < 30 ? ["Overweight", "warn"] : ["Obese", "over"]);
+  function bmiBox(f, kg) {
+    const b = Calc.bmi(kg, f.heightCm), cat = bmiClass(b), W = fmtKg(f), hi = Math.floor(24.9 * Math.pow(f.heightCm / 100, 2) * 10) / 10;
+    return '<span class="pill ' + cat[1] + '">BMI ' + b.toFixed(1) + " · " + cat[0] + '</span><p class="muted">Healthy weight for your height: ' + W(Calc.minGoalKg(f.heightCm)) + " to " + W(hi) + ".</p>";
+  }
+  function exHint(f) {
+    const k = Math.round(Calc.activityKcal(5, f.weightKg, f.exMin));
+    return f.exMin ? "Counts for about <b>" + n0(k) + " kcal</b> a day, so you can eat a little more and reach your goal sooner." : "No workouts counted. You can still log them, and they will count as extra.";
+  }
+  function goalLive(f) {
+    const W = fmtKg(f), days = Calc.daysBetween(today(), f.target), diff = f.weightKg - f.goalKg;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.target) || days < 7) return '<p class="err">Pick a date at least a week from today.</p>';
+    const p = planFromForm(f), problems = Calc.goalProblems({ age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, goalKg: f.goalKg }, W);
+    const head = p.goal === "maintain" ? "Stay at " + W(f.goalKg) : (p.goal === "lose" ? "Lose " : "Gain ") + W(Math.abs(diff));
+    let h = '<div class="gl-head"><b>' + head + "</b>";
+    if (p.goal !== "maintain") {
+      const rate = Math.abs(diff) / (days / 7), pct = (rate / f.weightKg) * 100;
+      const lvl = pct <= 0.5 ? ["Gentle pace", "ok"] : pct <= 0.75 ? ["Steady pace", "ok"] : pct <= 1 ? ["Fast pace", "warn"] : ["Too fast", "over"];
+      h += '<span class="pill ' + lvl[1] + '">' + lvl[0] + "</span></div>" +
+        '<p class="muted">You would need ' + W(rate) + ' a week over ' + Math.round(days / 7) + ' weeks.</p><div class="pace" aria-hidden="true"><i style="left:' + Math.min(100, (pct / 1.25) * 100).toFixed(0) + '%"></i></div><div class="pace-l"><span>Gentle</span><span>Steady</span><span>Fast</span><span>Too fast</span></div>';
+    } else h += "</div>";
+    h += '<p class="gl-kcal">About <b>' + n0(p.kcal) + "</b> kcal a day" + (p.finishDays ? ", reaching it around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b>" : "") + ".</p>";
+    if (p.goal === "lose" && p.capped) h += '<p class="note">That date is faster than a safe pace, so the plan uses the safe limit and finishes a bit later.</p>';
+    problems.forEach((m) => { h += '<p class="err">' + esc(m) + "</p>"; });
+    return h;
+  }
+  function dateChips(f) {
+    const t = today(), opts = [4, 8, 12, 16].map((w) => ({ label: w + " weeks", d: Calc.addDays(t, w * 7) }));
+    const dflt = t < "2027-03-20" ? "2027-03-20" : null;
+    if (dflt && !opts.some((o) => o.d === dflt)) opts.push({ label: shortDate(dflt), d: dflt });
+    return opts.map((o) => '<button type="button" class="opt-chip' + (f.target === o.d ? " on" : "") + '" data-act="setDate" data-d="' + o.d + '">' + esc(o.label) + "</button>").join("");
+  }
+  function refreshLive() {
+    const st = ui.setup; if (!st) return; const f = st.form;
+    const set = (id, html) => { const el = $("#" + id); if (el) el.innerHTML = html; };
+    set("bmiBox", bmiBox(f, f.weightKg)); set("goalBmi", bmiBox(f, f.goalKg)); set("exHint", exHint(f)); set("goalLive", goalLive(f)); set("dateChips", dateChips(f));
+  }
+
+  // steps
+  const stepHead = (title, sub) => "<h1>" + title + '</h1><p class="muted lead">' + sub + "</p>";
+  function unitSeg(f) {
+    return '<div class="seg"><button type="button" class="' + (f.units !== "imperial" ? "on" : "") + '" data-act="setUnits" data-u="metric">Metric (kg, cm)</button><button type="button" class="' + (f.units === "imperial" ? "on" : "") + '" data-act="setUnits" data-u="imperial">Imperial (lb, ft)</button></div>';
+  }
+  function stepAbout(f) {
+    return stepHead("About you", "Your body uses a different amount of energy depending on sex and age. This stays on your phone.") +
+      '<label class="lbl">Sex</label><div class="opts"><button type="button" class="opt' + (f.sex === "male" ? " on" : "") + '" data-act="setSex" data-s="male"><b>Male</b><small>Used in the calorie formula</small></button><button type="button" class="opt' + (f.sex === "female" ? " on" : "") + '" data-act="setSex" data-s="female"><b>Female</b><small>Used in the calorie formula</small></button></div>' +
+      numField("age", "Age", f);
+  }
+  function stepBody(f) {
+    return stepHead("Your body", "Slide, tap plus and minus, or type a number.") + unitSeg(f) + numField("height", "Height", f) + numField("weight", "Current weight", f) + '<div id="bmiBox" class="live"></div>';
+  }
+  function stepActivity(f) {
+    const keys = Object.keys(Calc.ACTIVITY);
+    return stepHead("Your activity", "First, an ordinary day without workouts. Then the exercise you plan to do.") +
+      '<label class="lbl">A normal day</label><div class="lvls">' + keys.map((k, i) => '<button type="button" class="lvl' + (f.activity === k ? " on" : "") + '" data-act="setLevel" data-k="' + k + '"><span class="meter" aria-hidden="true">' + keys.map((_, j) => '<i class="' + (j <= i ? "f" : "") + '"></i>').join("") + '</span><span class="nm"><b>' + Calc.ACTIVITY[k].label + "</b><small>" + Calc.ACTIVITY[k].hint + "</small></span></button>").join("") + "</div>" +
+      '<label class="lbl">Planned exercise a day</label><div class="opt-chips" id="exChips">' + EX_CHIPS.map((m) => '<button type="button" class="opt-chip' + (f.exMin === m ? " on" : "") + '" data-act="setEx" data-m="' + m + '">' + (m ? m + " min" : "None") + "</button>").join("") + '</div><p id="exHint" class="muted"></p>' +
+      numField("steps", "Daily steps goal", f);
+  }
+  function stepGoal(f) {
+    return stepHead("Your goal", "Pick the weight you want and when. I will check the pace is safe.") +
+      numField("goal", "Goal weight", f) + '<div id="goalBmi" class="live"></div>' +
+      '<label class="lbl">Reach it by</label><div class="opt-chips" id="dateChips"></div><input id="su_t" class="date-in" type="date" value="' + esc(f.target) + '" min="' + Calc.addDays(today(), 7) + '" aria-label="Target date">' +
+      '<div id="goalLive" class="card gl"></div>';
+  }
+  function renderWelcome() {
+    const feat = (k, t, s) => '<li><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">' + ICON[k] + "</svg><span><b>" + t + "</b><small>" + s + "</small></span></li>";
+    return '<div class="welcome enter"><img class="logo" src="icons/icon-192.png" width="88" height="88" alt=""><h1>Fitness Tracker</h1><p class="lead">Set your goal and get daily calories, protein, carbs and fat. Then log meals, drinks and workouts in a few taps.</p>' +
+      '<ul class="feats">' + feat("food", "Indian and everyday foods", "About 160 foods, counted for you") + feat("drinks", "Water, tea, coffee and juice", "Calories and caffeine included") + feat("move", "99 workouts", "By minutes or by reps") + feat("progress", "Charts and Excel backup", "Your data stays on this phone") + "</ul>" +
+      '<button class="btn block" data-act="begin">Get started</button><button class="link center" data-act="importPick">I already have an Excel backup</button><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><p class="muted center fine">Takes about a minute.</p></div>';
+  }
+  function renderSetup() {
+    const st = ui.setup;
+    if (st.step === "welcome") return renderWelcome();
+    if (st.step === "plan") return renderPlan(st);
+    const f = st.form, i = STEPS.indexOf(st.step), edit = !!S.profile;
+    const body = { about: stepAbout, body: stepBody, activity: stepActivity, goal: stepGoal }[st.step](f), cls = st.dir ? " slide-" + st.dir : "";
+    st.dir = null;
+    return '<div class="wiz"><div class="wiz-head"><button type="button" class="icon-btn" data-act="' + (i === 0 ? (edit ? "cancelSetup" : "toWelcome") : "back") + '" aria-label="' + (i === 0 && edit ? "Cancel" : "Back") + '">' + (i === 0 && edit ? "Cancel" : "‹") + "</button>" +
+      '<div class="wiz-progress" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="' + (i + 1) + '" aria-label="Step ' + (i + 1) + ' of 4"><i style="width:' + ((i + 1) / 4) * 100 + '%"></i></div><span class="wiz-step">' + (i + 1) + " / 4</span></div>" +
+      '<div class="wiz-body' + cls + '">' + body + '</div><div class="wiz-foot"><p id="wizErr" class="err" hidden></p><button type="button" class="btn block" data-act="next">' + (st.step === "goal" ? "Build my plan" : "Continue") + "</button></div></div>";
+  }
   function renderPlan(st) {
-    const f = st.form, p = st.plan, im = f.units === "imperial";
-    const W = (kg) => n1(im ? Calc.kgToLb(kg) : kg) + (im ? " lb" : " kg");
-    const warns = [];
+    const f = st.form, p = st.plan, W = fmtKg(f), warns = [];
     if (p.goal === "lose" && p.capped) warns.push("Reaching " + W(f.goalKg) + " by " + shortDate(f.target) + " would need a bigger daily deficit than is safe, so your calories are held at the safe limit and moving this date earlier will not change them. At this pace you would get there around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b>.");
     if (p.floored) warns.push("Your calories are held at a minimum of " + n0(p.kcal) + " a day. Going lower is not recommended without a doctor.");
     if (p.goal === "gain" && p.capped) warns.push("Gaining that fast would mostly add fat. The plan uses a steady surplus instead, finishing around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b>.");
-    let h = '<div class="setup"><h1>Your daily plan</h1><section class="card plan"><div class="plan-kcal"><b>' + n0(p.kcal) + "</b><span>calories a day</span></div><div class=\"tiles\">" +
-      '<div class="tile p"><span>Protein</span><b>' + n0(p.protein) + " g</b></div><div class=\"tile c\"><span>Carbs</span><b>" + n0(p.carbs) + " g</b></div><div class=\"tile f\"><span>Fat</span><b>" + n0(p.fat) + " g</b></div></div>" +
-      (p.finishDays ? '<p class="finish">Projected to reach ' + W(f.goalKg) + " around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b> (" + p.finishDays + " days)</p>" : "") + "</section>";
-    h += '<section class="card"><h2>How this is worked out</h2><ul class="how"><li>Your body burns about <b>' + n0(p.bmr) + "</b> kcal at rest and about <b>" + n0(p.tdee) + "</b> kcal a day with your activity.</li>" +
-      (p.goal === "maintain" ? "<li>You are at your goal weight, so the plan matches what you burn.</li>" : "<li>Going from " + W(f.weightKg) + " to " + W(f.goalKg) + " by " + esc(shortDate(f.target)) + " means " + (p.goal === "lose" ? "eating about <b>" + n0(Math.abs(p.deficit)) + "</b> kcal less than you burn" : "eating about <b>" + n0(Math.abs(p.deficit)) + "</b> kcal more than you burn") + ", roughly " + n1(Math.abs(im ? Calc.kgToLb(p.weeklyKg) : p.weeklyKg)) + (im ? " lb" : " kg") + " a week.</li>") +
+    const how = "<li>Your body burns about <b>" + n0(p.bmr) + "</b> kcal at rest and about <b>" + n0(p.tdee) + "</b> kcal a day with your activity.</li>" +
+      (p.goal === "maintain" ? "<li>You are at your goal weight, so the plan matches what you burn.</li>" : "<li>Going from " + W(f.weightKg) + " to " + W(f.goalKg) + " by " + esc(shortDate(f.target)) + " means " + (p.goal === "lose" ? "eating about <b>" + n0(Math.abs(p.deficit)) + "</b> kcal less than you burn" : "eating about <b>" + n0(Math.abs(p.deficit)) + "</b> kcal more than you burn") + ", roughly " + n1(Math.abs(f.units === "imperial" ? Calc.kgToLb(p.weeklyKg) : p.weeklyKg)) + (f.units === "imperial" ? " lb" : " kg") + " a week.</li>") +
       (p.workoutKcal ? "<li>Your <b>" + n0(f.exMin) + " min</b> of daily exercise adds about <b>" + n0(p.workoutKcal) + "</b> kcal to what you burn, so it raises your calories and shortens the time to your goal.</li>" : "<li>No daily exercise is counted. Add exercise minutes to eat a little more and reach your goal sooner.</li>") +
-      "<li>Protein is set near 1.8 g per kg of body weight, fat at about 27% of calories, and carbs fill the rest.</li></ul>" +
-      warns.map((w) => '<p class="note">' + w + "</p>").join("") + '<p class="muted">General guidance, not medical advice. Talk to a doctor before big changes, especially with a health condition.</p></section>';
-    h += '<button class="btn block" data-act="startTracking">' + (S.profile ? "Save this plan" : "Start tracking") + '</button><button class="btn ghost block" data-act="backToForm">Change my answers</button>';
-    if (p.capped && p.finishDays && p.goal !== "maintain") h += '<button class="btn ghost block" data-act="useRealistic">Use ' + esc(shortDate(Calc.addDays(today(), p.finishDays))) + " as my goal date</button>";
-    return h + "</div>";
+      "<li>Protein is set near 1.8 g per kg of body weight, fat at about 27% of calories, and carbs fill the rest.</li>";
+    const finish = p.finishDays ? '<p class="finish">Projected to reach ' + W(f.goalKg) + " around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b> (" + p.finishDays + " days)</p>" : "";
+    return '<div class="wiz"><div class="wiz-head"><button type="button" class="icon-btn" data-act="back" aria-label="Back">‹</button><div class="wiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-label="Setup complete"><i style="width:100%"></i></div><span class="wiz-step">Done</span></div>' +
+      '<div class="wiz-body slide-fwd"><h1>Your plan is ready</h1><p class="muted lead">Here is what to eat each day. You can change anything later in Settings.</p>' +
+      '<section class="card plan"><div class="plan-kcal"><b class="cu" data-to="' + p.kcal + '">' + n0(p.kcal) + "</b><span>calories a day</span></div><div id=\"planDonut\"></div></section>" +
+      (p.goal !== "maintain" ? '<section class="card"><h2>Your path</h2><div id="planLine"></div>' + finish + "</section>" : '<section class="card"><p class="finish">You are already at your goal weight. This plan helps you stay there.</p></section>') +
+      '<section class="card"><details><summary>How this is worked out</summary><ul class="how">' + how + "</ul></details>" + warns.map((w) => '<p class="note">' + w + "</p>").join("") + '<p class="muted">General guidance, not medical advice. Talk to a doctor before big changes, especially with a health condition.</p></section></div>' +
+      '<div class="wiz-foot"><button type="button" class="btn block" data-act="startTracking">' + (S.profile ? "Save this plan" : "Start tracking") + "</button>" +
+      (p.capped && p.finishDays && p.goal !== "maintain" ? '<button type="button" class="btn ghost block" data-act="useRealistic">Use ' + esc(shortDate(Calc.addDays(today(), p.finishDays))) + " as my goal date</button>" : "") + "</div></div>";
   }
-  function afterSetup() { window.scrollTo(0, 0); }
+  function afterSetup() {
+    window.scrollTo(0, 0);
+    const st = ui.setup; if (!st) return;
+    if (st.step === "plan") {
+      const f = st.form, p = st.plan, W = fmtKg(f), tot = p.protein * 4 + p.carbs * 4 + p.fat * 9 || 1;
+      Charts.donut($("#planDonut"), {
+        label: "Daily calories split into protein, carbs and fat", center: { title: "Macros", sub: "tap to explore" },
+        slices: [["Protein", p.protein, 4, "var(--protein)"], ["Carbs", p.carbs, 4, "var(--carbs)"], ["Fat", p.fat, 9, "var(--fat)"]].map((x) => ({ label: x[0], v: x[1] * x[2], color: x[3], text: n0(x[1]) + " g · " + Math.round((x[1] * x[2] / tot) * 100) + "%" })),
+      });
+      if (p.goal !== "maintain" && $("#planLine")) {
+        const end = p.finishDays || Calc.daysBetween(today(), f.target), disp = (kg) => (f.units === "imperial" ? Calc.kgToLb(kg) : kg), series = [];
+        const toTarget = Calc.daysBetween(today(), f.target);
+        if (p.capped && toTarget < end) series.push({ name: "Your date", color: "var(--muted)", dash: true, pts: [{ x: 0, y: disp(f.weightKg) }, { x: toTarget, y: disp(f.goalKg) }] });
+        series.push({ name: "Plan", color: "var(--accent)", end: true, tip: true, pts: [{ x: 0, y: disp(f.weightKg), tip: "Today · " + W(f.weightKg) }, { x: end, y: disp(f.goalKg), tip: shortDate(Calc.addDays(today(), end)) + " · " + W(f.goalKg) }] });
+        const ticks = [0, 1, 2, 3].map((k) => { const x = Math.round((end * k) / 3); return { x, label: shortDate(Calc.addDays(today(), x)) }; });
+        Charts.line($("#planLine"), { label: "Projected weight", xmin: 0, xmax: Math.max(end, toTarget), ticks, fmt: (v) => n1(v), series });
+      }
+    } else if (st.step !== "welcome") refreshLive();
+    animateIn();
+  }
 
   function applyPlan(st) {
     const f = st.form, p = st.plan, t = today();
@@ -726,19 +831,36 @@
     closeSheet() { closeSheet(); },
     range(el) { ui.range = el.dataset.r; render(); },
     units(el) { S.profile.units = el.dataset.u; commit(); render(); },
-    // setup
-    setUnits(el) { readForm(); ui.setup.form.units = el.dataset.u; render(); },
-    setSex(el) { readForm(); ui.setup.form.sex = el.dataset.s; render(); },
-    buildPlan() {
-      const errs = readForm(), box = $("#su_err");
-      if (errs.length) { box.innerHTML = errs.map(esc).join("<br>"); box.hidden = false; return; }
-      ui.setup.plan = planFromForm(ui.setup.form); ui.setup.step = "plan"; render();
+    // setup wizard
+    begin() { ui.setup.step = "about"; ui.setup.dir = "fwd"; render(); },
+    toWelcome() { ui.setup.step = "welcome"; render(); },
+    setUnits(el) { ui.setup.form.units = el.dataset.u; render(); },
+    setSex(el) { ui.setup.form.sex = el.dataset.s; document.querySelectorAll(".opt").forEach((b) => b.classList.toggle("on", b === el)); const e = $("#wizErr"); if (e) e.hidden = true; },
+    setLevel(el) { ui.setup.form.activity = el.dataset.k; document.querySelectorAll(".lvl").forEach((b) => b.classList.toggle("on", b === el)); },
+    setEx(el) { ui.setup.form.exMin = +el.dataset.m; document.querySelectorAll("#exChips .opt-chip").forEach((b) => b.classList.toggle("on", b === el)); refreshLive(); },
+    setDate(el) { ui.setup.form.target = el.dataset.d; const i = $("#su_t"); if (i) i.value = el.dataset.d; refreshLive(); },
+    nfStep(el) {
+      const f = ui.setup.form, name = el.dataset.name, c = nfCfg(name, f), dec = c.dec || 0;
+      c.set(Calc.clamp(Calc.round(Math.round(c.get() / c.step) * c.step + (+el.dataset.s) * c.step, dec + 1), c.min, c.max));
+      syncNF(name, "text"); syncNF(name, "range"); refreshLive();
     },
-    backToForm() { ui.setup.step = "form"; render(); },
+    next() {
+      const st = ui.setup, f = st.form, errs = [];
+      if (st.step === "about" && !f.sex) errs.push("Choose male or female. It is used in the calorie formula.");
+      if (st.step === "goal") {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(f.target) || Calc.daysBetween(today(), f.target) < 7) errs.push("Pick a date at least a week from today.");
+        Calc.goalProblems({ age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, goalKg: f.goalKg }, fmtKg(f)).forEach((m) => errs.push(m));
+      }
+      if (errs.length) { const box = $("#wizErr"); box.innerHTML = errs.map(esc).join("<br>"); box.hidden = false; box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake"); return; }
+      const i = STEPS.indexOf(st.step);
+      if (i < STEPS.length - 1) st.step = STEPS[i + 1]; else { st.plan = planFromForm(f); st.step = "plan"; }
+      st.dir = "fwd"; render();
+    },
+    back() { const st = ui.setup; st.step = st.step === "plan" ? "goal" : STEPS[Math.max(0, STEPS.indexOf(st.step) - 1)]; st.dir = "back"; render(); },
     useRealistic() { const f = ui.setup.form; f.target = Calc.addDays(today(), ui.setup.plan.finishDays); ui.setup.plan = planFromForm(f); render(); },
     startTracking() { applyPlan(ui.setup); },
     cancelSetup() { ui.setup = null; render(); },
-    editProfile() { ui.setup = { step: "form", form: defaultForm() }; render(); },
+    editProfile() { ui.setup = { step: "about", form: defaultForm() }; render(); },
     recalc() {
       const f = defaultForm(); f.weightKg = Calc.latestWeightKg(S, today());
       if (Calc.daysBetween(today(), f.target) < 7) f.target = Calc.addDays(today(), 28);
@@ -776,7 +898,9 @@
     const el = e.target.closest("[data-act]");
     if (el && ACT[el.dataset.act]) { e.preventDefault(); ACT[el.dataset.act](el, e); }
   });
-  document.addEventListener("change", (e) => { if (e.target.id === "dayPick") { const v = e.target.value; if (v && v <= today()) { ui.date = v; render(); } return; } if (e.target.id === "importFile" && e.target.files[0]) { doImport(e.target.files[0]); e.target.value = ""; } });
+  document.addEventListener("input", (e) => { if (e.target.dataset && e.target.dataset.nf) onNF(e.target); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("nf-input") && ui.setup) { e.preventDefault(); e.target.blur(); ACT.next(); } });
+  document.addEventListener("change", (e) => { if (e.target.id === "su_t" && ui.setup) { ui.setup.form.target = e.target.value; refreshLive(); return; } if (e.target.id === "dayPick") { const v = e.target.value; if (v && v <= today()) { ui.date = v; render(); } return; } if (e.target.id === "importFile" && e.target.files[0]) { doImport(e.target.files[0]); e.target.value = ""; } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.sheet) closeSheet(); });
   // When midnight passes while the app is open, move "today" forward instead of logging to yesterday.
   ui.lastToday = today();
