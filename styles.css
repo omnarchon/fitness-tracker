@@ -576,3 +576,26 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 .badge.done .bico::after { content: "✓"; color: #04201d; font-weight: 800; font-size: 14px; line-height: 1; }
 .badge.done small { color: var(--good-ink); font-weight: 700; }
 #pmSeg button { padding: 0 3px; font-size: 12px; }
+
+/* v17: burn it off, reminders */
+.burn-card h3.bgrp { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.bchips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.bchip { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 44px; padding: 8px 10px; text-align: left; background: var(--card); border: 1.5px solid var(--edge, var(--line)); border-radius: 12px; font-size: 13px; font-weight: 600; }
+.bchip b { font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+.bchip.on { background: color-mix(in srgb, var(--accent) 16%, var(--card)); border-color: var(--accent); }
+.bchip:active { transform: translate(1px, 1px); }
+.burn-big { display: grid; justify-items: center; text-align: center; margin: 14px 0 10px; gap: 0; }
+.burn-big b { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.burn-big span { font-size: 14px; font-weight: 600; }
+.burn-big small { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.remind { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); background: color-mix(in srgb, var(--warn) 8%, var(--card)); }
+.rem-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.rem-row:first-of-type { border-top: 0; }
+.rem-t { display: grid; }
+.rem-t small { color: var(--muted); font-size: 12px; }
+.rem-set { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.rem-set:first-of-type { border-top: 0; }
+.rem-set .chk { margin: 8px 0; }
+.time-in { width: auto; min-width: 110px; min-height: 40px; padding: 4px 8px; border-radius: 10px; border: 1.5px solid var(--edge, var(--line)); background: var(--card-2, var(--card)); color: inherit; font: inherit; }
+@media (max-width: 340px) { .bchips { grid-template-columns: 1fr; } }
+a.btn { display: block; text-align: center; text-decoration: none; line-height: 1.2; padding-top: 14px; padding-bottom: 14px; }

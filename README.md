@@ -23,6 +23,12 @@ Set up inside the Home Screen app. iOS keeps Home Screen apps' storage separate 
 - Settings > **Import from Excel** restores that workbook, for a new phone or after clearing data.
 - The app nudges you to export once a week.
 
+## Reminders and overeating
+
+- **Burn it off:** when you eat over your target, Today (and the top of Activity) shows a *Burn it off* card. It adds your planned workout and today's share of the extra (at most 500 kcal a day; the rest carries to tomorrow), then lists ways to burn it outdoors (walk, jog, run, cycle) and at home (jumping jacks, high knees, burpees and more) with the minutes each takes. Pick one and the card counts down the minutes left as you log activity.
+- **Reminders:** Settings > Reminders sets a time for weigh-in, breakfast, lunch and dinner. While the app is open, a due reminder shows on Today until you log it, skip it or snooze it.
+- **Lock-screen alerts:** a Home Screen web app cannot notify you when it is closed. *Add alerts to Calendar* makes a calendar file with daily repeating events, so the iPhone sends the alerts itself. If you change a time, delete the old Calendar events first.
+
 ## Updating
 
 Change the files, then bump `CACHE` in `sw.js` (for example `fitness-tracker-v2`) so phones fetch the new version.

@@ -74,6 +74,12 @@ test("food and drink data: calories roughly match macros", () => {
   for (const f of FOODS) { if (f.alc) continue; const c = 4 * f.p + 4 * f.c + 9 * f.f; assert(Math.abs(c - f.kcal) / Math.max(f.kcal, 1) <= 0.15 || Math.abs(c - f.kcal) <= 8, f.name); }
   for (const f of DRINKS) { const c = 4 * f.p + 4 * f.c + 9 * f.f; assert(Math.abs(c - f.kcal) <= 25 || Math.abs(c - f.kcal) / Math.max(f.kcal, 1) <= 0.2, f.name); }
 });
+test("excel: reminder times and on/off survive export and import", async () => {
+  const { d, t } = sampleData(); d.profile.reminders = { dinner: { on: false, time: "21:15" }, lunch: { on: true, time: "12:30" } };
+  const back = await Store.importBytes(Store.exportBytes(d, t)), r = Calc.remindersOf(back.profile);
+  assert.deepEqual(r.dinner, { on: false, time: "21:15" }); assert.deepEqual(r.lunch, { on: true, time: "12:30" }); assert.deepEqual(r.weigh, Calc.REMINDER_DEFAULTS.weigh);
+  const none = await Store.importBytes(Store.exportBytes(sampleData().d, t)); assert.equal(none.profile.reminders, undefined, "no reminders stored means defaults");
+});
 test("excel: export then import keeps everything", async () => {
   const { d, t } = sampleData(), back = await Store.importBytes(Store.exportBytes(d, t));
   assert.equal(back.foods.length, 2); assert.equal(back.foods[1].name, "Café “chai” & <b>"); assert.equal(back.foods[0].mode, "g");
@@ -284,6 +290,41 @@ test("progress: milestones unlock as the numbers are reached", () => {
   const ms = Calc.milestones(d, Calc.addDays(T0, 7)), by = (id) => ms.find((m) => m.id === id);
   assert.equal(by("log7").done, true); assert.equal(by("log30").done, false); assert(by("log30").pct > 0.2 && by("log30").pct < 0.3);
   assert.equal(by("kg1").done, true); assert.equal(by("kg5").done, false); assert.equal(by("goal").done, false);
+});
+// ---- overeating and reminders ----
+test("burn plan: today's burn goal is capped, extra burn counts toward it, and the rest carries to tomorrow", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), t = Calc.addDays(T0, 3), big = Math.round(d.plan.kcal + 800);
+  d.foods.push({ id: "big", date: t, meal: "Dinner", name: "feast", mode: "srv", qty: 1, unit: "1", sg: 100, per: { kcal: big, p: 0, c: 0, f: 0 }, kcal: big, p: 0, c: 0, f: 0 });
+  let bp = Calc.burnPlan(Calc.daySummary(d, t), 500); assert.equal(Math.round(bp.need), 800); assert.equal(bp.share, 500); assert.equal(Math.round(bp.left), Math.round(d.plan.workoutKcal + 500), "the planned workout plus today's share"); assert.equal(Math.round(bp.carry), 300); assert.equal(bp.done, false);
+  d.exercise.push({ id: "w", date: t, type: "Jog", aid: "jog", mode: "min", min: 40, count: 0, unit: null, intensity: "moderate", kcal: d.plan.workoutKcal + 200 });
+  bp = Calc.burnPlan(Calc.daySummary(d, t), 500); assert.equal(Math.round(bp.left), 300, "the workout plus 200 kcal more is burned, 300 to go today");
+  d.exercise[0].kcal = d.plan.workoutKcal + 500; bp = Calc.burnPlan(Calc.daySummary(d, t), 500); assert.equal(bp.done, true); assert.equal(Math.round(bp.carry), 300);
+  const ok = journeyData(80, 81, ["brisk"], 45).d; assert.equal(Calc.burnPlan(Calc.daySummary(ok, T0), 500), null, "no plan when you are within target");
+});
+test("burn ways: outdoor and at-home options, minutes grow with the calories, rep moves come with rep counts", () => {
+  const a = Calc.burnWays(150, 80), b = Calc.burnWays(300, 80);
+  assert(a.some((w) => w.where === "out") && a.filter((w) => w.where === "home").length >= 4);
+  a.forEach((w, i) => assert(b.find((x) => x.aid === w.aid).minutes >= w.minutes));
+  const jj = a.find((w) => w.aid === "jj"); assert(jj.reps > 0 && jj.unit === "reps"); assert(/steps/.test(a.find((w) => w.aid === "brisk").extra));
+  assert(Calc.burnWays(150, 80).find((w) => w.aid === "jog").minutes < Calc.burnWays(150, 80).find((w) => w.aid === "brisk").minutes, "jogging is quicker than walking");
+});
+test("reminders: due only after their time, until done, and respecting skip and snooze", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), day = T0, st = { dismissed: [], snooze: {} }, at = (h, m) => h * 60 + m;
+  assert.deepEqual(Calc.dueReminders(d, day, at(6, 0), 0, st).map((r) => r.id), []);
+  assert.deepEqual(Calc.dueReminders(d, day, at(9, 0), 0, st).map((r) => r.id), ["weigh", "breakfast"].filter((id) => id !== "weigh" || d.weights[day] == null));
+  d.weights[day] = 88; assert.deepEqual(Calc.dueReminders(d, day, at(9, 0), 0, st).map((r) => r.id), ["breakfast"], "weighed in already");
+  d.foods.push({ id: "b", date: day, meal: "Breakfast", name: "x", mode: "srv", qty: 1, unit: "1", sg: 100, per: { kcal: 100, p: 0, c: 0, f: 0 }, kcal: 100, p: 0, c: 0, f: 0 }); assert.deepEqual(Calc.dueReminders(d, day, at(9, 0), 0, st), [], "breakfast is logged");
+  assert.deepEqual(Calc.dueReminders(d, day, at(13, 30), 0, st).map((r) => r.id), ["lunch"]); st.snooze.lunch = 1000; assert.deepEqual(Calc.dueReminders(d, day, at(13, 30), 500, st), [], "snoozed"); assert.equal(Calc.dueReminders(d, day, at(13, 30), 2000, st).length, 1, "snooze over");
+  st.dismissed.push("lunch"); assert.deepEqual(Calc.dueReminders(d, day, at(13, 30), 2000, st), [], "skipped for today"); assert.deepEqual(Calc.dueReminders(d, day, at(19, 30), 0, st), [], "lunch window has closed");
+  d.profile.reminders = { dinner: { on: false, time: "20:00" } }; assert.deepEqual(Calc.dueReminders(d, day, at(20, 30), 0, { dismissed: [], snooze: {} }), [], "switched off");
+});
+test("reminders: the calendar file has a daily repeating event with an alert for each reminder that is on", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45); d.profile.reminders = { dinner: { on: false, time: "20:00" }, lunch: { on: true, time: "12:45" } };
+  const ics = Calc.remindersICS(d.profile, "2026-12-31", "2027-04-20", "20261230T120000Z", "https://example.com/app/");
+  assert(ics.startsWith("BEGIN:VCALENDAR\r\n") && ics.endsWith("END:VCALENDAR\r\n"));
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 3, "weigh-in, breakfast and lunch; dinner is off"); assert.equal((ics.match(/BEGIN:VALARM/g) || []).length, 3);
+  assert(ics.includes("DTSTART:20261231T124500") && ics.includes("RRULE:FREQ=DAILY;UNTIL=20270420T235959") && ics.includes("SUMMARY:Log lunch") && !ics.includes("Log dinner"));
+  assert(ics.split("\r\n").every((l) => l.length <= 75), "lines are folded");
 });
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");

@@ -6,7 +6,7 @@
   const KEY = "ft.data.v1";
 
   const emptyData = () => ({
-    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], checkIns: [], planHistory: [], steps: {}, weights: {}, myFoods: [], lastExport: null,
+    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], checkIns: [], planHistory: [], steps: {}, weights: {}, myFoods: [], lastExport: null, reminderState: null, dayState: null,
   });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -115,7 +115,7 @@
     const prof = [["Setting", "Value"],
       ["units", pr.units], ["sex", pr.sex], ["age", pr.age], ["heightCm", pr.heightCm], ["activity", pr.activity],
       ["startWeightKg", pr.startWeightKg], ["goalWeightKg", pr.goalWeightKg], ["startDate", pr.startDate], ["targetDate", pr.targetDate],
-      ["exerciseGoalMin", pr.exerciseGoalMin], ["stepsGoal", pr.stepsGoal], ["waterGoalMl", pr.waterGoalMl], ["countOtherFluids", pr.countOtherFluids ? 1 : 0], ["workoutPrefs", (pr.workoutPrefs || []).join(",")], ["workoutCapMin", pr.workoutCapMin], ["lastCheckIn", pr.lastCheckIn],
+      ["exerciseGoalMin", pr.exerciseGoalMin], ["stepsGoal", pr.stepsGoal], ["waterGoalMl", pr.waterGoalMl], ["countOtherFluids", pr.countOtherFluids ? 1 : 0], ["workoutPrefs", (pr.workoutPrefs || []).join(",")], ["workoutCapMin", pr.workoutCapMin], ["lastCheckIn", pr.lastCheckIn], ["reminders", pr.reminders ? JSON.stringify(Calc.remindersOf(pr)) : undefined],
       ["planKcal", pl.kcal], ["planProtein", pl.protein], ["planCarbs", pl.carbs], ["planFat", pl.fat],
       ["planManual", pl.manual ? 1 : 0], ["planVer", pl.ver], ["planBaseTdee", pl.baseTdee], ["planWorkoutKcal", pl.workoutKcal], ["planWorkoutMin", pl.workout && pl.workout.minutes], ["planWorkoutRate", pl.workout && pl.workout.rate], ["planFinishDate", pl.finishDate], ["planFinishDays", pl.finishDays], ["bmr", pl.bmr], ["tdee", pl.tdee], ["deficit", pl.deficit], ["weeklyKg", pl.weeklyKg], ["planCreated", pl.createdAt],
       ["exportedOn", today]];
@@ -175,6 +175,7 @@
         startDate: normDate(prof.startDate) || Calc.todayISO(), targetDate: normDate(prof.targetDate) || Calc.todayISO(),
         exerciseGoalMin: num(prof.exerciseGoalMin, 30), stepsGoal: num(prof.stepsGoal, 8000), waterGoalMl: num(prof.waterGoalMl) || undefined, countOtherFluids: num(prof.countOtherFluids) === 1, workoutPrefs: prof.workoutPrefs ? String(prof.workoutPrefs).split(",").filter((id) => Calc.ACT_BY_ID[id]) : ["brisk"], workoutCapMin: num(prof.workoutCapMin) || 45, lastCheckIn: normDate(prof.lastCheckIn) || undefined,
       };
+      if (prof.reminders) { try { d.profile.reminders = Calc.remindersOf({ reminders: JSON.parse(prof.reminders) }); } catch (e) { /* ignore a bad value */ } }
       d.plan = {
         kcal: num(prof.planKcal), protein: num(prof.planProtein), carbs: num(prof.planCarbs), fat: num(prof.planFat),
         manual: num(prof.planManual) === 1, ver: num(prof.planVer) || undefined, baseTdee: num(prof.planBaseTdee) || undefined, workout: prof.planWorkoutMin ? { minutes: num(prof.planWorkoutMin), rate: num(prof.planWorkoutRate), kcal: num(prof.planWorkoutKcal), short: false, prefs: prof.workoutPrefs ? String(prof.workoutPrefs).split(",") : ["brisk"] } : undefined, workoutKcal: num(prof.planWorkoutKcal), finishDate: normDate(prof.planFinishDate), finishDays: num(prof.planFinishDays) || null, bmr: num(prof.bmr), tdee: num(prof.tdee), deficit: num(prof.deficit), weeklyKg: num(prof.weeklyKg),

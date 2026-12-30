@@ -359,6 +359,72 @@
     return () => { data.plan = snapshot.plan; data.profile = snapshot.profile; data.planHistory = snapshot.planHistory; data.checkIns = snapshot.checkIns; };
   }
 
+  // ---------- overeating: burn plan ----------
+  /* What to burn today after eating over target. The daily target already assumes the planned workout, so the
+     total to burn today is that workout plus today's share of the overage (at most `cap` kcal). Everything
+     logged counts toward it; whatever is too much for one day carries to tomorrow. */
+  function burnPlan(s, cap) {
+    const need = Math.max(0, s.eaten - s.target); if (need <= 0.5) return null;
+    const share = Math.min(need, cap || 500), planned = s.planned || 0, total = planned + share, left = Math.max(0, total - s.burned);
+    return { need, share, planned, total, left, done: left <= 0.5, carry: Math.max(0, need - share), pct: Math.min(1, s.burned / total), burned: s.burned, extra: s.extra };
+  }
+  const BURN_OUT = ["brisk", "jog", "run8", "cycle"], BURN_HOME = ["jj", "highknees", "mc", "burpee", "surya", "homedance", "marching", "stairs"];
+  /* Ways to burn `kcal`, outdoors and at home, as minutes and (for rep moves) rep counts. Very long options are left out. */
+  function burnWays(kcal, kg) {
+    const k = Math.max(0, kcal);
+    const way = (id, where) => {
+      const a = ACT_BY_ID[id], perMin = ((a.met - 1) * kg) / 60, minutes = Math.ceil(k / perMin);
+      const reps = a.unit ? Math.ceil((k / perMin) * 60 / a.sec) : 0;
+      let extra = ""; if (id === "brisk") extra = "about " + (Math.ceil(k / kcalPerStep(kg) / 100) * 100).toLocaleString("en-US") + " steps";
+      return { aid: id, name: a.name, where, minutes, reps, unit: a.unit, extra };
+    };
+    const out = BURN_OUT.map((id) => way(id, "out")), home = BURN_HOME.map((id) => way(id, "home")).filter((w) => w.minutes <= 90 || w.aid === "marching");
+    return out.concat(home.length >= 4 ? home : BURN_HOME.slice(0, 4).map((id) => way(id, "home")));
+  }
+
+  // ---------- reminders ----------
+  const REMINDER_DEFAULTS = { weigh: { on: true, time: "07:30" }, breakfast: { on: true, time: "08:30" }, lunch: { on: true, time: "13:00" }, dinner: { on: true, time: "20:00" } };
+  const REMINDER_LABEL = { weigh: "Weigh in", breakfast: "Log breakfast", lunch: "Log lunch", dinner: "Log dinner" };
+  const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+  function remindersOf(profile) {
+    const r = (profile && profile.reminders) || {}, out = {};
+    for (const k of Object.keys(REMINDER_DEFAULTS)) out[k] = { on: r[k] && r[k].on !== undefined ? !!r[k].on : REMINDER_DEFAULTS[k].on, time: r[k] && /^\d{2}:\d{2}$/.test(r[k].time || "") ? r[k].time : REMINDER_DEFAULTS[k].time };
+    return out;
+  }
+  /* Reminders that are due now: past their time, not yet done today, not skipped or snoozed.
+     Meal reminders stop after 5 hours and the weigh-in after 12. */
+  function dueReminders(data, date, nowMin, nowTs, state) {
+    const rem = remindersOf(data.profile), out = [];
+    for (const id of Object.keys(rem)) {
+      const r = rem[id]; if (!r.on) continue;
+      const at = toMin(r.time), win = id === "weigh" ? 720 : 300; if (nowMin < at || nowMin - at > win) continue;
+      if (state && state.dismissed && state.dismissed.includes(id)) continue;
+      if (state && state.snooze && state.snooze[id] && state.snooze[id] > nowTs) continue;
+      if (id === "weigh") { if (data.weights[date] != null) continue; }
+      else if (data.foods.some((f) => f.date === date && f.meal === id[0].toUpperCase() + id.slice(1))) continue;
+      out.push({ id, label: REMINDER_LABEL[id], time: r.time });
+    }
+    return out.sort((a, b) => toMin(a.time) - toMin(b.time));
+  }
+  // A calendar file with a daily repeating event and an alert for each reminder, so the phone itself sends the alerts.
+  function icsEscape(t) { return String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
+  function icsFold(line) { const out = []; let rest = line; while (rest.length > 73) { out.push(rest.slice(0, 73)); rest = " " + rest.slice(73); } out.push(rest); return out.join("\r\n"); }
+  function remindersICS(profile, fromDate, untilDate, stamp, url) {
+    const rem = remindersOf(profile), ymd = (d) => d.replace(/-/g, "");
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fitness Tracker//Reminders//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+    for (const id of Object.keys(rem)) {
+      if (!rem[id].on) continue;
+      const at = toMin(rem[id].time), end = at + 15, hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + String(m % 60).padStart(2, "0") + "00";
+      const text = id === "weigh" ? "Step on the scale and log your weight in Fitness Tracker." : "Log your " + id + " in Fitness Tracker.";
+      lines.push("BEGIN:VEVENT", "UID:ft-" + id + "-" + ymd(fromDate) + "@fitness-tracker", "DTSTAMP:" + stamp, "DTSTART:" + ymd(fromDate) + "T" + hhmm(at), "DTEND:" + ymd(fromDate) + "T" + hhmm(end),
+        "RRULE:FREQ=DAILY;UNTIL=" + ymd(untilDate) + "T235959", "SUMMARY:" + icsEscape(REMINDER_LABEL[id]), "DESCRIPTION:" + icsEscape(text));
+      if (url) lines.push("URL:" + url);
+      lines.push("BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape(REMINDER_LABEL[id]), "END:VALARM", "END:VEVENT");
+    }
+    lines.push("END:VCALENDAR");
+    return lines.map(icsFold).join("\r\n") + "\r\n";
+  }
+
   // ---------- progress: stats, streaks, milestones ----------
   /* How one day looks on the consistency calendar. */
   function dayStatus(data, date) {
@@ -507,7 +573,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);

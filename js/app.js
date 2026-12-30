@@ -125,10 +125,12 @@
     let h = "";
     if (S.plan.ver !== 2 && !S.plan.manual) h += '<button class="banner" data-act="recalc">Your plan now counts your exercise minutes. Tap to recalculate your daily targets.</button>';
     if (needsBackup()) h += '<button class="banner" data-act="export">Back up your data to Excel. Last backup: ' + (S.lastExport ? esc(shortDate(S.lastExport)) : "never") + "</button>";
+    h += remindCard();
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small) + '</div><div class="hero-stats">' +
       stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
       (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + "</section>";
-    if (s.eaten > s.budget) h += burnCard(s);
+    if (ui.date === today()) h += burnPlanCard(s);
+    else if (s.eaten > s.budget) h += burnCard(s);
     else if (s.eaten > pl.kcal) h += '<section class="card good"><h2>Covered by your activity</h2><p>You ate ' + n0(s.eaten - pl.kcal) + " kcal over your target, and today's activity (" + n0(s.burned) + " kcal) balances it.</p></section>";
     h += '<section class="card"><h2>Macros</h2>' + macroBar("Protein", s.p, pl.protein, "var(--protein)") + macroBar("Carbs", s.c, pl.carbs, "var(--carbs)") + macroBar("Fat", s.f, pl.fat, "var(--fat)") + "</section>";
     h += hydrationCard(s);
@@ -160,6 +162,81 @@
     if (!S.foods.length && !S.weights[today()]) return false;
     if (!S.lastExport) return S.foods.length >= 5;
     return Calc.daysBetween(S.lastExport, today()) >= 7;
+  }
+
+  // ---------- overeating: burn it off today ----------
+  function burnPick(ways) {
+    const st = S.dayState && S.dayState.date === today() ? S.dayState : null, want = st && st.burnAid;
+    return ways.find((w) => w.aid === want) || ways.find((w) => (S.profile.workoutPrefs || []).includes(w.aid)) || ways.find((w) => w.aid === "brisk") || ways[0];
+  }
+  function burnPlanCard(s) {
+    if (ui.date !== today()) return "";
+    const bp = Calc.burnPlan(s, 500); if (!bp) return "";
+    const carry = bp.carry > 5 ? "<p class=\"muted\">" + n0(bp.carry) + " more kcal is too much to burn safely in one day. Eat about " + n0(Math.round(bp.carry / 10) * 10) + " kcal less tomorrow, or burn it over the next day or two.</p>" : "";
+    if (bp.done) {
+      return '<section class="card good burn-card"><div class="meal-h"><h2>Burned off</h2><span class="pill ok">Done</span></div><p>You ate ' + n0(bp.need) + " kcal over your target and have burned " + n0(bp.burned) + " kcal today. That covers your planned workout and " + (bp.carry > 5 ? "today's share of the extra." : "the extra.") + "</p>" + carry + "</section>";
+    }
+    const ways = Calc.burnWays(bp.left, s.kg), pick = burnPick(ways);
+    const chip = (w) => '<button type="button" class="bchip' + (w.aid === pick.aid ? " on" : "") + '" data-act="burnPick" data-aid="' + w.aid + '" aria-pressed="' + (w.aid === pick.aid) + '"><span>' + esc(w.name) + "</span><b>" + w.minutes + " min</b></button>";
+    const detail = pick.extra || (pick.reps ? "about " + n0(pick.reps) + " " + esc(pick.unit) : "at a steady pace");
+    return '<section class="card over-card burn-card"><div class="meal-h"><h2>Burn it off</h2><span class="pill over">' + n0(bp.left) + " kcal to go</span></div>" +
+      "<p>You are " + n0(bp.need) + " kcal over today's target. To balance " + (bp.carry > 5 ? "part of " : "") + "it, burn about " + n0(bp.total) + " kcal in total today" + (bp.planned > 0 ? " (your planned workout is " + n0(bp.planned) + " of that)" : "") + (bp.burned > 0 ? "; you have burned " + n0(bp.burned) + " so far" : "") + ". Pick one way to do the rest:</p>" +
+      '<h3 class="bgrp">Outdoors</h3><div class="bchips">' + ways.filter((w) => w.where === "out").map(chip).join("") + '</div><h3 class="bgrp">At home</h3><div class="bchips">' + ways.filter((w) => w.where === "home").map(chip).join("") + "</div>" +
+      '<div class="burn-big" role="status"><b>' + pick.minutes + '</b><span>min of ' + esc(pick.name.toLowerCase()) + " left today</span><small>" + detail + "</small></div>" +
+      '<div class="pbar" aria-hidden="true"><i style="width:' + Math.round(bp.pct * 100) + '%;background:var(--accent)"></i></div>' +
+      '<button class="btn block" data-act="burnLog">Log ' + esc(pick.name) + "</button>" + carry +
+      '<p class="muted">Estimates for ' + wFmt(s.kg) + ". Anything you log counts toward this, including your planned workout.</p></section>";
+  }
+
+  // ---------- reminders ----------
+  const REM_MEAL = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
+  function remState() {
+    const t = today();
+    if (!S.reminderState || S.reminderState.date !== t) S.reminderState = { date: t, dismissed: [], snooze: {} };
+    return S.reminderState;
+  }
+  function dueNow() { const d = new Date(); return Calc.dueReminders(S, today(), d.getHours() * 60 + d.getMinutes(), Date.now(), remState()); }
+  const clock = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " am" : " pm"); };
+  function remindCard() {
+    if (ui.date !== today()) { return ""; }
+    const due = dueNow(); ui.dueKey = due.map((r) => r.id).join(",");
+    if (!due.length) return "";
+    return '<section class="card remind"><div class="meal-h"><h2>Reminders</h2><span class="pill warn">' + due.length + " due</span></div>" +
+      due.map((r) => '<div class="rem-row"><span class="rem-t"><b>' + esc(r.label) + "</b><small>" + clock(r.time) + '</small></span><button class="btn sm" data-act="remDo" data-id="' + r.id + '">' + (r.id === "weigh" ? "Weigh in" : "Log it") + '</button><button class="btn sm ghost" data-act="remSkip" data-id="' + r.id + '" aria-label="Skip ' + esc(r.label.toLowerCase()) + ' today">Skip</button></div>').join("") +
+      '<button type="button" class="link" data-act="remSnooze">Remind me again in an hour</button></section>';
+  }
+  function checkReminders() {
+    if (!S.profile || ui.setup || ui.tab !== "today" || ui.date !== today() || $("#sheet-root").childElementCount) return;
+    const key = dueNow().map((r) => r.id).join(",");
+    if (key !== ui.dueKey) render();
+  }
+  function remindersCard() {
+    const rem = Calc.remindersOf(S.profile);
+    return '<section class="card"><h2>Reminders</h2>' +
+      Object.keys(rem).map((id) => '<div class="rem-set"><label class="chk"><input type="checkbox" data-rem="' + id + '" data-k="on"' + (rem[id].on ? " checked" : "") + "> " + esc(Calc.REMINDER_LABEL[id]) + '</label><input type="time" class="time-in" data-rem="' + id + '" data-k="time" value="' + rem[id].time + '" aria-label="Time for ' + esc(Calc.REMINDER_LABEL[id].toLowerCase()) + '"></div>').join("") +
+      '<p class="muted">While the app is open, a reminder shows on Today at its time until you have logged it. An app on the Home Screen cannot send alerts when it is closed, so to get a banner on your lock screen, add these to your Calendar.</p>' +
+      '<div class="row-btns"><button class="btn sm" data-act="remCal">Add alerts to Calendar</button></div></section>';
+  }
+  function remCalSheet() {
+    const pr = S.profile, t = today(), until = Calc.addDays(pr.targetDate > t ? pr.targetDate : t, 30);
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const url = /^https?:/.test(location.protocol) ? location.origin + location.pathname : "";
+    const ics = Calc.remindersICS(pr, t, until, stamp, url), n = Object.values(Calc.remindersOf(pr)).filter((r) => r.on).length;
+    if (!n) { toast("Switch on at least one reminder first."); return; }
+    ui.ics = ics; if (ui.icsUrl) { try { URL.revokeObjectURL(ui.icsUrl); } catch (e) { /* ignore */ } }
+    ui.icsUrl = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    ui.sheet = {};
+    openSheet("Alerts in Calendar", '<p>This makes a calendar file with ' + n + " daily repeating " + (n === 1 ? "event" : "events") + ", each with an alert at the time you chose, until " + esc(shortDate(until)) + ". Your iPhone then sends the alerts itself, even when this app is closed.</p>" +
+      '<a class="btn block" data-ics-link href="' + ui.icsUrl + '" download="fitness-tracker-reminders.ics">Open in Calendar</a>' +
+      (navigator.canShare && navigator.share ? '<button class="btn ghost block" data-act="remShare">Share the file</button>' : "") +
+      '<p class="muted">If you change a time later, delete the old events in Calendar first so you do not get doubles. Calendar alerts also need Calendar notifications to be switched on in iPhone Settings.</p>');
+  }
+  async function remShare() {
+    try {
+      const file = new File([ui.ics], "fitness-tracker-reminders.ics", { type: "text/calendar" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: "Fitness Tracker reminders" });
+      else toast("Sharing is not available here. Use Open in Calendar.");
+    } catch (e) { /* the share sheet was closed */ }
   }
 
   function burnCard(s) {
@@ -418,7 +495,7 @@
   function viewMove() {
     const s = Calc.daySummary(S, ui.date), pr = S.profile;
     const acts = S.exercise.filter((x) => x.date === ui.date);
-    let h = ui.date === today() ? workoutCard(Calc.workoutToday(S, today(), Calc.journey(S, today()))) : "";
+    let h = ui.date === today() ? burnPlanCard(s) + workoutCard(Calc.workoutToday(S, today(), Calc.journey(S, today()))) : "";
     h += '<section class="card"><h2>Steps</h2><div class="steps-row"><p class="big">' + n0(s.steps) + '</p><span class="muted">of ' + n0(pr.stepsGoal) + ' goal</span></div>' +
       prog("", s.steps ? n0(Math.min(100, (s.steps / pr.stepsGoal) * 100)) + "%" : "0%", Math.min(100, (s.steps / pr.stepsGoal) * 100), "var(--accent)") +
       '<p class="muted">Steps above your usual ' + n0(Calc.stepsBaseline(pr.activity)) + " a day count as extra burn (" + n0(s.stepKcal) + ' kcal today).</p><button class="btn sm" data-act="editSteps">Set steps</button></section>';
@@ -567,6 +644,7 @@
     h += '<section class="card"><h2>Weekly check-in</h2><div class="kv"><span>Last check-in</span><b>' + (pr.lastCheckIn ? esc(dayLabel(pr.lastCheckIn)) : "Not yet") + '</b></div><div class="kv"><span>Next one</span><b>' + (cid.due ? "Due now" : esc(shortDate(Calc.addDays(pr.lastCheckIn || pr.startDate, 7)))) + "</b></div>" +
       last.map((c) => '<div class="kv"><span>' + esc(shortDate(c.date)) + " · " + (c.applied ? "updated" : "kept") + "</span><b>" + n0(c.kcalBefore) + (c.applied && c.kcalAfter !== c.kcalBefore ? " → " + n0(c.kcalAfter) : "") + " kcal</b></div>").join("") +
       '<p class="muted">Every week, check in to see how it went and re-work your calories and workout minimum from your latest weight. Your journey and history stay as they are.</p><div class="row-btns"><button class="btn sm" data-act="checkIn">Check in now</button></div></section>';
+    h += remindersCard();
     h += '<section class="card"><h2>Workout plan</h2><div class="kv"><span>Your workouts</span><b>' + esc(prefsLine({ prefs: pr.workoutPrefs })) + '</b></div><div class="kv"><span>Most time a day</span><b>' + n0(pr.workoutCapMin || 45) + ' min</b></div><p class="muted">Your daily minimum is re-worked every day from your weight, your goal date and what you have done so far.</p><div class="row-btns"><button class="btn sm" data-act="editWorkouts">Change workouts</button></div></section>';
     h += '<section class="card"><h2>Daily goals</h2><div class="kv"><span>Daily workout minimum</span><b>' + n0(pr.exerciseGoalMin) + ' min</b></div><div class="kv"><span>Steps</span><b>' + n0(pr.stepsGoal) + '</b></div><div class="kv"><span>Water</span><b>' + n0(Calc.waterGoalMl(S)) + " ml" + (pr.countOtherFluids ? " (incl. other drinks)" : "") + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="editGoals">Change goals</button></div></section>';
     h += '<section class="card"><h2>My foods and meals</h2><div class="kv"><span>Custom foods</span><b>' + S.myFoods.length + '</b></div><div class="kv"><span>Saved meals</span><b>' + S.savedMeals.length + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="myFoodsOpen">Manage my foods</button><button class="btn sm ghost" data-act="savedOpen">Saved meals</button></div></section>';
@@ -1313,6 +1391,16 @@
       const w = num("gw"); if (w === null || w < 500 || w > 8000) { toast("Enter a water goal between 500 and 8000 ml."); return; }
       S.profile.waterGoalMl = Math.round(w / 50) * 50; S.profile.countOtherFluids = $("#gcf").checked; S.profile.stepsGoal = Math.round(s); commit(); closeSheet(); render();
     },
+    burnPick(el) { if (!S.dayState || S.dayState.date !== today()) S.dayState = { date: today(), burnAid: null }; S.dayState.burnAid = el.dataset.aid; commit(); render(); },
+    burnLog() {
+      const bp = Calc.burnPlan(Calc.daySummary(S, today()), 500); if (!bp || bp.done) return;
+      const w = burnPick(Calc.burnWays(bp.left, Calc.daySummary(S, today()).kg)); ui.date = today();
+      activityDetail(Calc.ACT_BY_ID[w.aid], null, { mode: "min", amount: w.minutes });
+    },
+    remDo(el) { const id = el.dataset.id; if (id === "weigh") weighSheet(today()); else { ui.date = today(); foodSheet(REM_MEAL[id]); } },
+    remSkip(el) { const st = remState(); if (!st.dismissed.includes(el.dataset.id)) st.dismissed.push(el.dataset.id); commit(); render(); },
+    remSnooze() { const st = remState(), until = Date.now() + 3600000; dueNow().forEach((r) => { st.snooze[r.id] = until; }); commit(); render(); toast("I will remind you again in an hour."); },
+    remCal: remCalSheet, remShare,
     export: doExport,
     importPick() { $("#importFile").click(); },
     confirmImport() { S = Store.normalize(ui.pendingImport); ui.pendingImport = null; commit(); closeSheet(); ui.setup = null; ui.tab = S.profile ? "today" : "today"; ui.date = today(); render(); toast("Data imported"); },
@@ -1326,7 +1414,14 @@
   });
   document.addEventListener("input", (e) => { if (e.target.dataset && e.target.dataset.nf) onNF(e.target); });
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("nf-input") && ui.setup) { e.preventDefault(); e.target.blur(); ACT.next(); } });
-  document.addEventListener("change", (e) => { if (e.target.id === "su_t" && ui.setup) { ui.setup.form.target = e.target.value; refreshLive(); return; } if (e.target.id === "dayPick") { const v = e.target.value; if (v && v <= today()) { ui.date = v; render(); } return; } if (e.target.id === "importFile" && e.target.files[0]) { doImport(e.target.files[0]); e.target.value = ""; } });
+  document.addEventListener("change", (e) => {
+    const rd = e.target.dataset && e.target.dataset.rem;
+    if (rd && S.profile) {
+      const rem = Calc.remindersOf(S.profile), k = e.target.dataset.k;
+      if (k === "on") rem[rd].on = e.target.checked; else if (/^\d{2}:\d{2}$/.test(e.target.value)) rem[rd].time = e.target.value; else { e.target.value = rem[rd].time; return; }
+      S.profile.reminders = rem; commit(); toast(rem[rd].on ? Calc.REMINDER_LABEL[rd] + " at " + clock(rem[rd].time) : Calc.REMINDER_LABEL[rd] + " is off"); return;
+    }
+    if (e.target.id === "su_t" && ui.setup) { ui.setup.form.target = e.target.value; refreshLive(); return; } if (e.target.id === "dayPick") { const v = e.target.value; if (v && v <= today()) { ui.date = v; render(); } return; } if (e.target.id === "importFile" && e.target.files[0]) { doImport(e.target.files[0]); e.target.value = ""; } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.sheet) closeSheet(); });
   // When midnight passes while the app is open, move "today" forward instead of logging to yesterday.
   ui.lastToday = today();
@@ -1339,6 +1434,10 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
   window.addEventListener("focus", checkDay);
   setInterval(checkDay, 30000);
+  function tick() { checkReminders(); }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  window.addEventListener("focus", tick);
+  setInterval(tick, 60000);
   // Ask the browser to keep this data when the phone is low on space.
   if (navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().then((ok) => { ui.persisted = ok; }).catch(() => {});
