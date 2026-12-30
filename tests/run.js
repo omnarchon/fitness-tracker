@@ -346,9 +346,19 @@ test("reminders: the calendar file has a daily repeating event with an alert for
   const { d } = journeyData(80, 81, ["brisk"], 45); d.profile.reminders = { dinner: { on: false, time: "20:00" }, lunch: { on: true, time: "12:45" } };
   const ics = Calc.remindersICS(d.profile, "2026-12-31", "2027-04-20", "20261230T120000Z", "https://example.com/app/");
   assert(ics.startsWith("BEGIN:VCALENDAR\r\n") && ics.endsWith("END:VCALENDAR\r\n"));
-  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 3, "weigh-in, breakfast and lunch; dinner is off"); assert.equal((ics.match(/BEGIN:VALARM/g) || []).length, 3);
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 4, "weigh-in, breakfast, lunch and the weekly photo; dinner is off"); assert.equal((ics.match(/BEGIN:VALARM/g) || []).length, 4);
   assert(ics.includes("DTSTART:20261231T124500") && ics.includes("RRULE:FREQ=DAILY;UNTIL=20270420T235959") && ics.includes("SUMMARY:Log lunch") && !ics.includes("Log dinner"));
   assert(ics.split("\r\n").every((l) => l.length <= 75), "lines are folded");
+});
+test("reminders: the weekly photo repeats weekly on the weekday the journey started, never shows in the timed list, and can be switched off", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), stamp = "20261230T120000Z"; // the journey starts on a Wednesday (2026-12-30)
+  assert.equal(Calc.parseISO(d.profile.startDate).getDay(), 3);
+  let ics = Calc.remindersICS(d.profile, "2026-12-31", "2027-04-20", stamp, "");
+  assert(ics.includes("DTSTART:20270106T080000"), "first Wednesday on or after the start of the file"); assert(ics.includes("RRULE:FREQ=WEEKLY;UNTIL=20270420T235959") && ics.includes("SUMMARY:Weekly photo") && ics.includes("UID:ft-photo-20270106@fitness-tracker"));
+  assert.equal((ics.match(/RRULE:FREQ=DAILY/g) || []).length, 4, "the four daily ones are still daily");
+  assert(Calc.remindersICS(d.profile, "2027-01-06", "2027-04-20", stamp, "").includes("DTSTART:20270106T080000"), "a file made on that Wednesday starts that day");
+  assert.deepEqual(Calc.dueReminders(d, "2026-12-30", 9 * 60, 0, { dismissed: [], snooze: {} }).map((r) => r.id).filter((id) => id === "photo"), [], "not in the timed list");
+  d.profile.reminders = { photo: { on: false, time: "08:00" } }; ics = Calc.remindersICS(d.profile, "2026-12-31", "2027-04-20", stamp, ""); assert(!ics.includes("Weekly photo"));
 });
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");

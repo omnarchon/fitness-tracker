@@ -45,7 +45,7 @@ Set up inside the Home Screen app. iOS keeps Home Screen apps' storage separate 
 
 ## Weekly progress photos
 
-Progress > **Photos** keeps a weekly photo log. A card on Today asks for a starting photo, then one every seven days (Tomorrow snoozes it; Settings turns it off).
+Progress > **Photos** keeps a weekly photo log. A card on Today asks for a starting photo, then one every seven days (Tomorrow snoozes it). **Photo** in Settings > Reminders sets the time and adds a weekly alert to the Calendar file on the weekday your journey started; switching it off also hides the card.
 
 - **Add photo** takes or picks a picture, a pose (front, side or back), a date and an optional note. It saves your weight for that day with it.
 - **Compare** shows two photos of the same pose side by side, first and latest by default, with the weeks apart and the weight change. Pick any other pair from the two lists.

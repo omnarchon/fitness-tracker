@@ -315,11 +315,12 @@
     const key = dueNow().map((r) => r.id).join(",");
     if (key !== ui.dueKey) render();
   }
+  const remLabel = (id) => (id === "photo" ? "Photo · " + Calc.parseISO(S.profile.startDate).toLocaleDateString("en-US", { weekday: "long" }) + "s" : Calc.REMINDER_LABEL[id]);
   function remindersCard() {
     const rem = Calc.remindersOf(S.profile);
     return '<section class="card"><h2>Reminders</h2>' +
-      Object.keys(rem).map((id) => '<div class="rem-set"><label class="chk"><input type="checkbox" data-rem="' + id + '" data-k="on"' + (rem[id].on ? " checked" : "") + "> " + esc(Calc.REMINDER_LABEL[id]) + '</label><input type="time" class="time-in" data-rem="' + id + '" data-k="time" value="' + rem[id].time + '" aria-label="Time for ' + esc(Calc.REMINDER_LABEL[id].toLowerCase()) + '"></div>').join("") +
-      '<p class="muted">While the app is open, a reminder shows on Today at its time until you have logged it. An app on the Home Screen cannot send alerts when it is closed, so to get a banner on your lock screen, add these to your Calendar.</p>' +
+      Object.keys(rem).map((id) => '<div class="rem-set"><label class="chk"><input type="checkbox" data-rem="' + id + '" data-k="on"' + (rem[id].on ? " checked" : "") + "> " + esc(remLabel(id)) + '</label><input type="time" class="time-in" data-rem="' + id + '" data-k="time" value="' + rem[id].time + '" aria-label="Time for ' + esc(Calc.REMINDER_LABEL[id].toLowerCase()) + '"></div>').join("") +
+      '<p class="muted">While the app is open, a reminder shows on Today at its time until you have logged it. An app on the Home Screen cannot send alerts when it is closed, so to get a banner on your lock screen, add these to your Calendar. The weekly photo repeats once a week, and switching it off also hides the photo card on Today.</p>' +
       '<div class="row-btns"><button class="btn sm" data-act="remCal">Add alerts to Calendar</button></div></section>';
   }
   function remCalSheet() {
@@ -331,7 +332,7 @@
     ui.ics = ics; if (ui.icsUrl) { try { URL.revokeObjectURL(ui.icsUrl); } catch (e) { /* ignore */ } }
     ui.icsUrl = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
     ui.sheet = {};
-    openSheet("Alerts in Calendar", '<p>This makes a calendar file with ' + n + " daily repeating " + (n === 1 ? "event" : "events") + ", each with an alert at the time you chose, until " + esc(shortDate(until)) + ". Your iPhone then sends the alerts itself, even when this app is closed.</p>" +
+    openSheet("Alerts in Calendar", '<p>This makes a calendar file with ' + n + " repeating " + (n === 1 ? "event" : "events") + ", each with an alert at the time you chose (the weekly photo repeats once a week), until " + esc(shortDate(until)) + ". Your iPhone then sends the alerts itself, even when this app is closed.</p>" +
       '<a class="btn block" data-ics-link href="' + ui.icsUrl + '" download="fitness-tracker-reminders.ics">Open in Calendar</a>' +
       (navigator.canShare && navigator.share ? '<button class="btn ghost block" data-act="remShare">Share the file</button>' : "") +
       '<p class="muted">If you change a time later, delete the old events in Calendar first so you do not get doubles. Calendar alerts also need Calendar notifications to be switched on in iPhone Settings.</p>');
@@ -1730,7 +1731,7 @@
     photoDel(el) { openSheet("Delete this photo?", '<p>The photo is removed from this phone. This cannot be undone.</p><button class="btn danger block" data-act="photoDelGo" data-id="' + esc(el.dataset.id) + '">Delete photo</button><button class="btn ghost block" data-act="closeSheet">Keep it</button>'); },
     photoDelGo(el) { const id = el.dataset.id; S.photos = S.photos.filter((x) => x.id !== id); FT.Photos.remove(id).catch(() => {}); dropPhotoUrls(id); commit(); closeSheet(); render(); toast("Photo deleted"); },
     photoLater() { S.photoSkip = Calc.addDays(today(), 1); commit(); render(); toast("I will ask again tomorrow"); },
-    photoNudgeSet(el) { S.photoOff = el.dataset.v === "off"; commit(); render(); },
+    photoNudgeSet(el) { S.photoOff = el.dataset.v === "off"; const rem = Calc.remindersOf(S.profile); rem.photo.on = !S.photoOff; S.profile.reminders = rem; commit(); render(); },
     photosOpen() { ui.ps = "photos"; try { localStorage.setItem("ft.ps", ui.ps); } catch (e) { /* ignore */ } ui.enter = true; ui.dir = -1; ui.tab = "progress"; window.scrollTo(0, 0); render(); },
     confirmReset() { S = Store.emptyData(); FT.Photos.clear().catch(() => {}); Object.keys(PURL).forEach((k) => { URL.revokeObjectURL(PURL[k]); delete PURL[k]; }); commit(); closeSheet(); ui.setup = null; ui.tab = "today"; ui.date = today(); render(); },
   };
@@ -1746,7 +1747,7 @@
     const rd = e.target.dataset && e.target.dataset.rem;
     if (rd && S.profile) {
       const rem = Calc.remindersOf(S.profile), k = e.target.dataset.k;
-      if (k === "on") rem[rd].on = e.target.checked; else if (/^\d{2}:\d{2}$/.test(e.target.value)) rem[rd].time = e.target.value; else { e.target.value = rem[rd].time; return; }
+      if (k === "on") { rem[rd].on = e.target.checked; if (rd === "photo") S.photoOff = !e.target.checked; } else if (/^\d{2}:\d{2}$/.test(e.target.value)) rem[rd].time = e.target.value; else { e.target.value = rem[rd].time; return; }
       S.profile.reminders = rem; commit(); toast(rem[rd].on ? Calc.REMINDER_LABEL[rd] + " at " + clock(rem[rd].time) : Calc.REMINDER_LABEL[rd] + " is off"); return;
     }
     if (e.target.dataset && e.target.dataset.cmp) { if (e.target.dataset.cmp === "A") ui.phA = e.target.value; else ui.phB = e.target.value; render(); return; }

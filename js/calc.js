@@ -383,8 +383,8 @@
   }
 
   // ---------- reminders ----------
-  const REMINDER_DEFAULTS = { weigh: { on: true, time: "07:30" }, breakfast: { on: true, time: "08:30" }, lunch: { on: true, time: "13:00" }, dinner: { on: true, time: "20:00" } };
-  const REMINDER_LABEL = { weigh: "Weigh in", breakfast: "Log breakfast", lunch: "Log lunch", dinner: "Log dinner" };
+  const REMINDER_DEFAULTS = { weigh: { on: true, time: "07:30" }, breakfast: { on: true, time: "08:30" }, lunch: { on: true, time: "13:00" }, dinner: { on: true, time: "20:00" }, photo: { on: true, time: "08:00" } };
+  const REMINDER_LABEL = { weigh: "Weigh in", breakfast: "Log breakfast", lunch: "Log lunch", dinner: "Log dinner", photo: "Weekly photo" };
   const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
   function remindersOf(profile) {
     const r = (profile && profile.reminders) || {}, out = {};
@@ -396,7 +396,7 @@
   function dueReminders(data, date, nowMin, nowTs, state) {
     const rem = remindersOf(data.profile), out = [];
     for (const id of Object.keys(rem)) {
-      const r = rem[id]; if (!r.on) continue;
+      const r = rem[id]; if (!r.on || id === "photo") continue; // the weekly photo has its own card on Today and a weekly Calendar alert
       const at = toMin(r.time), win = id === "weigh" ? 720 : 300; if (nowMin < at || nowMin - at > win) continue;
       if (state && state.dismissed && state.dismissed.includes(id)) continue;
       if (state && state.snooze && state.snooze[id] && state.snooze[id] > nowTs) continue;
@@ -415,9 +415,11 @@
     for (const id of Object.keys(rem)) {
       if (!rem[id].on) continue;
       const at = toMin(rem[id].time), end = at + 15, hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + String(m % 60).padStart(2, "0") + "00";
-      const text = id === "weigh" ? "Step on the scale and log your weight in Fitness Tracker." : "Log your " + id + " in Fitness Tracker.";
-      lines.push("BEGIN:VEVENT", "UID:ft-" + id + "-" + ymd(fromDate) + "@fitness-tracker", "DTSTAMP:" + stamp, "DTSTART:" + ymd(fromDate) + "T" + hhmm(at), "DTEND:" + ymd(fromDate) + "T" + hhmm(end),
-        "RRULE:FREQ=DAILY;UNTIL=" + ymd(untilDate) + "T235959", "SUMMARY:" + icsEscape(REMINDER_LABEL[id]), "DESCRIPTION:" + icsEscape(text));
+      const text = id === "weigh" ? "Step on the scale and log your weight in Fitness Tracker." : id === "photo" ? "Take this week's progress photo in Fitness Tracker." : "Log your " + id + " in Fitness Tracker.";
+      let first = fromDate; // the weekly photo falls on the weekday the journey started
+      if (id === "photo" && profile && profile.startDate) { const dow = parseISO(profile.startDate).getDay(); while (parseISO(first).getDay() !== dow) first = addDays(first, 1); }
+      lines.push("BEGIN:VEVENT", "UID:ft-" + id + "-" + ymd(first) + "@fitness-tracker", "DTSTAMP:" + stamp, "DTSTART:" + ymd(first) + "T" + hhmm(at), "DTEND:" + ymd(first) + "T" + hhmm(end),
+        "RRULE:FREQ=" + (id === "photo" ? "WEEKLY" : "DAILY") + ";UNTIL=" + ymd(untilDate) + "T235959", "SUMMARY:" + icsEscape(REMINDER_LABEL[id]), "DESCRIPTION:" + icsEscape(text));
       if (url) lines.push("URL:" + url);
       lines.push("BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape(REMINDER_LABEL[id]), "END:VALARM", "END:VEVENT");
     }
