@@ -315,6 +315,18 @@ test("weekly digest: numbers, comparison with the week before, streak, new badge
   assert.equal(w.best.key, "log", "meal logging is the strongest area"); assert.equal(w.focus.key, "protein", "protein and water are both at zero; the first of them is the focus"); assert.equal(w.cur.workoutDays, 3); 
   const first = Calc.weeklyDigest(d, Calc.addDays(T0, 3)); assert.equal(first.days, 4, "a week that starts before the journey is shorter"); assert.equal(first.prev, null);
 });
+test("weekly collage: this week's photo of each pose beside the latest earlier photo of the same pose", () => {
+  const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n), from = day(14), to = day(20);
+  d.photos = [{ id: "a", date: day(0), pose: "front", kg: 88 }, { id: "b", date: day(7), pose: "front", kg: 87.6 }, { id: "c", date: day(8), pose: "side", kg: 87.5 }, { id: "d", date: day(14), pose: "front", kg: 87 }, { id: "e", date: day(16), pose: "front", kg: 86.9 }, { id: "f", date: day(16), pose: "back", kg: 86.9 }, { id: "g", date: day(21), pose: "front", kg: 86 }];
+  const p = Calc.weekCollagePlan(d, from, to);
+  assert.deepEqual(p.rows.map((r) => r.pose), ["front", "back"], "only poses photographed this week, in front/side/back order");
+  assert.deepEqual(p.rows[0].cells.map((c) => c.id), ["b", "e"], "latest earlier front photo, and this week's latest front photo"); assert.equal(p.compare, true);
+  assert.deepEqual(p.rows[1].cells, [null, d.photos[5]], "the back pose has nothing earlier, so the first cell is empty");
+  assert.equal(p.count, 3); assert.equal(p.kgFirst, 87.6, "earliest photo used"); assert.equal(p.kgLast, 86.9); assert(p.ok);
+  const solo = Calc.weekCollagePlan(d, day(0), day(6)); assert.equal(solo.compare, false, "nothing earlier at all: just this week's photo"); assert.deepEqual(solo.rows[0].cells.map((c) => c.id), ["a"]); assert(solo.ok);
+  assert.equal(Calc.weekCollagePlan(d, day(24), day(30)).ok, false, "a week with no photos makes no collage");
+  assert.equal(Calc.weekCollagePlan(d, day(21), day(27)).rows[0].cells[0].id, "e", "the earlier photo is the latest before the week, not the first ever");
+});
 test("monthly collage: months newest first, one column per week, one row per pose seen in two or more weeks, empty cells are null", () => {
   const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n); // Dec 1 is day 0
   d.photos = [{ id: "a", date: day(0), pose: "front", kg: 88 }, { id: "b", date: day(0), pose: "side", kg: 88 }, { id: "c", date: day(8), pose: "front", kg: 87.4 }, { id: "d", date: day(9), pose: "front", kg: 87.3 }, { id: "e", date: day(30), pose: "back", kg: 86.5 }, { id: "f", date: day(40), pose: "front", kg: 86 }];

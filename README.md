@@ -51,7 +51,7 @@ Progress > **Photos** keeps a weekly photo log. A card on Today asks for a start
 - **Compare** shows two photos of the same pose side by side, first and latest by default, with the weeks apart and the weight change. Pick any other pair from the two lists.
 - **Monthly collage** makes one picture of a month's weekly photos to save or share (see below).
 - **Weeks** lists every photo under its week, newest first. Tap one to see it large, add a note, save or share it, or delete it.
-- **Weekly summary:** under Progress > Habits the summary has a Progress photo row for every week, and on the current week a reminder with an Add photo button when one is due. The shared summary text includes the photo count. Switching photos off in Settings hides both.
+- **Weekly summary:** under Progress > Habits the summary has a Progress photo row for every week, and on the current week a reminder with an Add photo button when one is due. Below the rows sits a **Photo collage** for that week: each pose you photographed, with the latest earlier photo of the same pose above it so you see before and this week. A pose with nothing earlier gets an empty box, and a week with no earlier photos at all shows just that week's. Tap a photo to see it large, or **Save or share collage** to make it one picture (see below). The shared summary text includes the photo count. Switching photos off in Settings hides all of this.
 - **Photo streak badges:** a week counts when it has at least one photo. Photos in 2, 4 and 8 weeks in a row unlock the **2-, 4- and 8-week photo streak** milestones. The Photos tab shows your current run, and if this week has no photo yet the run from last week stays alive until the week ends.
 - **Goal photo badge:** once your weight reaches your goal, Today asks for a goal photo. Any photo logged on or after the day you reached it unlocks the **Goal photo** milestone under Progress > Habits.
 - **Privacy:** pictures are shrunk on the phone and kept in the browser's own database (IndexedDB). They are never uploaded. Erase all data removes them.
@@ -64,6 +64,14 @@ Progress > Photos > **Monthly collage** turns a month of weekly photos into one 
 | Dark | Light |
 |---|---|
 | <img src="docs/screenshots/photo-collage-dark.jpg" alt="Monthly photo collage made by the app, dark theme" width="420"> | <img src="docs/screenshots/photo-collage-light.jpg" alt="Monthly photo collage made by the app, light theme" width="420"> |
+
+### Weekly photo collage
+
+The same idea for one week, from the weekly summary under Progress > Habits. The pictures are the app's own screenshots of the card with sample photos.
+
+| Dark | Light |
+|---|---|
+| <img src="docs/screenshots/weekly-collage-card-dark.png" alt="Weekly summary with the photo collage, dark theme (sample images)" width="280"> | <img src="docs/screenshots/weekly-collage-card-light.png" alt="Weekly summary with the photo collage, light theme (sample images)" width="280"> |
 
 ## Reminders and overeating
 

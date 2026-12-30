@@ -788,3 +788,13 @@ button.wday:active i { transform: scale(.88); } .wday i { transition: transform 
 /* v27: monthly collage */
 .coll-box { min-height: 120px; display: grid; place-items: center; margin-bottom: 10px; }
 .coll-img { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line); }
+
+/* v28: photo collage in the weekly summary */
+.wcol { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wcol .meal-h h3 { margin: 0; font-size: 15px; }
+.wcol-g { display: grid; grid-template-columns: 54px repeat(var(--n), 1fr); gap: 6px 8px; align-items: center; margin-top: 8px; }
+.wcol-g em { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.wcol-g b { font-size: 11px; color: var(--muted); font-weight: 700; line-height: 1.2; }
+.wcol-g .ph-th.empty { display: grid; place-items: center; padding: 6px; text-align: center; font-size: 11px; color: var(--muted); border-style: dashed; }
+.wcol .ph-tag { left: 4px; right: 4px; bottom: 4px; font-size: 10.5px; padding: 2px 5px; }
+.wcol .muted { margin: 8px 0 0; }
