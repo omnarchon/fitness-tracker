@@ -714,7 +714,7 @@
       (S.photoOff ? "" : row("Progress photo", w.photo.count ? w.photo.count + (w.photo.count === 1 ? " photo" : " photos") + " · " + w.photo.poses.map((x) => poseName(x).toLowerCase()).join(", ") : "None this week", ""));
     // a reminder on the current week only, when a photo is due (or the goal photo is still to take)
     const ph = w.photo, remind = off === 0 && !S.photoOff && (ph.goal.pending || ph.needed);
-    const photoRemind = remind ? '<div class="wphoto"><span><b>' + (ph.goal.pending ? "Take your goal photo" : ph.first ? "Take a starting photo" : "Time for this week's photo") + "</b><small>" + (ph.goal.pending ? "You reached your goal weight. A photo unlocks the Goal photo badge." : ph.first ? "A photo now lets you compare later." : "It has been " + ph.days + " days since your last one.") + '</small></span><button type="button" class="btn sm" data-act="photoAdd">Add photo</button></div>' : "";
+    const photoRemind = remind ? '<div class="wphoto"><span><b>' + (ph.goal.pending ? "Take your goal photo" : ph.first ? "Take a starting photo" : "Time for this week's photo") + "</b><small>" + (ph.goal.pending ? "You reached your goal weight. A photo unlocks the Goal photo badge." : ph.first ? "A photo now lets you compare later." : "It has been " + ph.days + " days since your last one.") + '</small></span><button type="button" class="btn sm" data-act="photoAdd">Add photo</button></div>' + lastPhotosStrip("in-wk") : "";
     const sk = w.streak;
     const streak = sk.current ? '<div class="wstreak"><span class="flame">' + ico("flame") + "</span><span><b>" + sk.current + "-day meal streak" + (sk.name ? " · " + esc(sk.name) : "") + "</b><small>Best so far: " + sk.best + (sk.best === 1 ? " day" : " days") + "</small></span></div>" : '<div class="wstreak off"><span class="flame">' + ico("flame") + '</span><span><b>No meal streak right now</b><small>' + (sk.best ? "Best so far: " + sk.best + (sk.best === 1 ? " day" : " days") + ". " : "") + "Log a meal today to start one.</small></span></div>";
     return '<section class="card wsum"><div class="meal-h"><h2>Weekly summary</h2><span class="pill">' + label + '</span></div>' +
@@ -781,13 +781,19 @@
   function dropPhotoUrls(id) { [id, "t:" + id].forEach((k) => { if (PURL[k]) { URL.revokeObjectURL(PURL[k]); delete PURL[k]; } }); }
   const photoLine = (p) => "Week " + Calc.photoWeekNo(S.profile.startDate, p.date) + " · " + shortDate(p.date) + (typeof p.kg === "number" ? " · " + wFmt(p.kg) : "");
 
+  // the latest photo of each pose, as a small collage in the photo reminders: a reference for the same pose and light
+  function lastPhotosStrip(cls) {
+    const ps = Calc.lastPhotos(S, today()); if (!ps.length) return "";
+    return '<div class="lastp ' + (cls || "") + '"><p class="lastp-h">Your last photos</p><div class="lastp-g" style="--n:' + ps.length + '">' +
+      ps.map((p) => '<button type="button" class="ph-th" data-act="photoView" data-id="' + p.id + '">' + photoImg("t:" + p.id, "", poseName(p.pose) + " photo, " + shortDate(p.date)) + '<span class="ph-tag">' + esc(poseName(p.pose)) + " · " + esc(shortDate(p.date)) + "</span></button>").join("") + "</div></div>";
+  }
   function photoNudge() {
     const st = Calc.photoStatus(S, today()), gp = Calc.goalPhotoStatus(S, today()), goal = gp.pending && !S.photoOff && !(S.photoSkip && S.photoSkip > today());
     if ((!st.due && !goal) || ui.date !== today()) return "";
-    if (goal) return '<section class="card checkin photo-nudge goal-photo"><div class="meal-h"><h2>Goal photo</h2><span class="pill ok">Goal reached</span></div><p class="muted">You reached your goal weight on ' + esc(shortDate(gp.date)) + '. Take a photo to unlock the Goal photo badge and see how far you have come.</p><div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button><button class="btn sm ghost" data-act="photoLater">Tomorrow</button></div></section>';
+    if (goal) return '<section class="card checkin photo-nudge goal-photo"><div class="meal-h"><h2>Goal photo</h2><span class="pill ok">Goal reached</span></div><p class="muted">You reached your goal weight on ' + esc(shortDate(gp.date)) + '. Take a photo to unlock the Goal photo badge and see how far you have come.</p>' + lastPhotosStrip() + '<div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button><button class="btn sm ghost" data-act="photoLater">Tomorrow</button></div></section>';
     return '<section class="card checkin photo-nudge"><div class="meal-h"><h2>' + (st.first ? "Starting photo" : "Weekly photo") + '</h2><span class="pill ok">Week ' + st.week + "</span></div><p class=\"muted\">" +
       (st.first ? "Take a starting photo so you can see the change later. Same spot, same light and same pose each week works best." : "It has been " + st.days + " days since your last photo. Take this week's one so the progress shows." + (Calc.photoStreak(S, today()).current ? " Keep your " + Calc.photoStreak(S, today()).current + "-week photo streak going." : "")) +
-      '</p><div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button><button class="btn sm ghost" data-act="photoLater">Tomorrow</button></div></section>';
+      '</p>' + lastPhotosStrip() + '<div class="row-btns"><button class="btn sm" data-act="photoAdd">Add photo</button><button class="btn sm ghost" data-act="photoLater">Tomorrow</button></div></section>';
   }
 
   function photosView() {

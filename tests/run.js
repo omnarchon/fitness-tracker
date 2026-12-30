@@ -315,6 +315,16 @@ test("weekly digest: numbers, comparison with the week before, streak, new badge
   assert.equal(w.best.key, "log", "meal logging is the strongest area"); assert.equal(w.focus.key, "protein", "protein and water are both at zero; the first of them is the focus"); assert.equal(w.cur.workoutDays, 3); 
   const first = Calc.weeklyDigest(d, Calc.addDays(T0, 3)); assert.equal(first.days, 4, "a week that starts before the journey is shorter"); assert.equal(first.prev, null);
 });
+test("last photos: the latest photo of each pose up to the day, in front/side/back order, without stale poses", () => {
+  const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n);
+  assert.deepEqual(Calc.lastPhotos(d, day(30)), [], "no photos, no strip");
+  d.photos = [{ id: "a", date: day(0), pose: "back" }, { id: "b", date: day(7), pose: "side" }, { id: "c", date: day(14), pose: "front" }, { id: "d", date: day(15), pose: "front" }, { id: "e", date: day(40), pose: "front" }];
+  assert.deepEqual(Calc.lastPhotos(d, day(16)).map((p) => p.id), ["d", "b", "a"], "latest front (d, not c), side, back, in that order; later photos are ignored");
+  assert.deepEqual(Calc.lastPhotos(d, day(7)).map((p) => p.id), ["b", "a"]);
+  d.photos.push({ id: "z", date: day(-10), pose: "side" }); d.photos = d.photos.filter((p) => p.id !== "b");
+  assert.deepEqual(Calc.lastPhotos(d, day(16)).map((p) => p.id), ["d", "a"], "a side photo 25 days older than the newest is stale and left out; back at 15 days stays");
+  d.photos = d.photos.filter((p) => p.id !== "a"); assert.deepEqual(Calc.lastPhotos(d, day(16)).map((p) => p.id), ["d"]);
+});
 test("weekly collage: this week's photo of each pose beside the latest earlier photo of the same pose", () => {
   const d = photoData(), day = (n) => Calc.addDays("2026-12-01", n), from = day(14), to = day(20);
   d.photos = [{ id: "a", date: day(0), pose: "front", kg: 88 }, { id: "b", date: day(7), pose: "front", kg: 87.6 }, { id: "c", date: day(8), pose: "side", kg: 87.5 }, { id: "d", date: day(14), pose: "front", kg: 87 }, { id: "e", date: day(16), pose: "front", kg: 86.9 }, { id: "f", date: day(16), pose: "back", kg: 86.9 }, { id: "g", date: day(21), pose: "front", kg: 86 }];

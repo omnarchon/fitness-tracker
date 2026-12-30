@@ -493,6 +493,13 @@
     const kgs = list.filter((p) => used.has(p.id)).map((p) => p.kg).filter((k) => typeof k === "number");
     return { month, weeks, rows, count: used.size, kgFirst: kgs.length ? kgs[0] : null, kgLast: kgs.length ? kgs[kgs.length - 1] : null, ok: weeks.length >= 2 };
   }
+  /* Last photos: the latest photo of each pose on or before `to`, in front/side/back order, leaving out a pose whose
+     latest photo is more than 21 days older than the newest one overall (it would be a stale reference). */
+  function lastPhotos(data, to) {
+    const list = (data.photos || []).filter((p) => p.date <= to).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); if (!list.length) return [];
+    const newest = list[list.length - 1].date, per = PHOTO_POSES.map((x) => x[0]).map((pose) => list.filter((p) => p.pose === pose).pop()).filter(Boolean);
+    return per.filter((p) => daysBetween(p.date, newest) <= 21);
+  }
   /* Weekly collage: for the seven days ending on `to`, each pose photographed in them (that week's latest photo of
      the pose) next to the latest earlier photo of the same pose. Two columns when any pose has an earlier photo,
      otherwise just this week's. A pose with no earlier photo gets null in the first column. */
@@ -693,7 +700,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, photoStreak, PHOTO_STREAK_TIERS, photoMonths, collagePlan, weekCollagePlan, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, photoStreak, PHOTO_STREAK_TIERS, photoMonths, collagePlan, weekCollagePlan, lastPhotos, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);

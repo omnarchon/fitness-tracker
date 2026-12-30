@@ -45,7 +45,7 @@ Set up inside the Home Screen app. iOS keeps Home Screen apps' storage separate 
 
 ## Weekly progress photos
 
-Progress > **Photos** keeps a weekly photo log. A card on Today asks for a starting photo, then one every seven days (Tomorrow snoozes it). **Photo** in Settings > Reminders sets the time and adds a weekly alert to the Calendar file on the weekday your journey started; switching it off also hides the card.
+Progress > **Photos** keeps a weekly photo log. A card on Today asks for a starting photo, then one every seven days (Tomorrow snoozes it). Once you have photos, the card and the reminder in the weekly summary also show **Your last photos**: your latest front, side and back photo, so you can match the pose and light. Tap one to see it large. The Calendar alert cannot carry pictures, so it stays a plain reminder. **Photo** in Settings > Reminders sets the time and adds a weekly alert to the Calendar file on the weekday your journey started; switching it off also hides the card.
 
 - **Add photo** takes or picks a picture, a pose (front, side or back), a date and an optional note. It saves your weight for that day with it.
 - **Compare** shows two photos of the same pose side by side, first and latest by default, with the weeks apart and the weight change. Pick any other pair from the two lists.
@@ -64,6 +64,12 @@ Progress > Photos > **Monthly collage** turns a month of weekly photos into one 
 | Dark | Light |
 |---|---|
 | <img src="docs/screenshots/photo-collage-dark.jpg" alt="Monthly photo collage made by the app, dark theme" width="420"> | <img src="docs/screenshots/photo-collage-light.jpg" alt="Monthly photo collage made by the app, light theme" width="420"> |
+
+The reminder card on Today, with the last photos (sample images):
+
+| Dark | Light |
+|---|---|
+| <img src="docs/screenshots/photo-reminder-dark.png" alt="Weekly photo reminder with your last photos, dark theme (sample images)" width="320"> | <img src="docs/screenshots/photo-reminder-light.png" alt="Weekly photo reminder with your last photos, light theme (sample images)" width="320"> |
 
 ### Weekly photo collage
 
