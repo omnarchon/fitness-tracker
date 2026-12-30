@@ -62,6 +62,7 @@
     today: '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/>',
     food: '<path d="M6 3v8a2 2 0 0 0 2 2v8M10 3v8M8 3v8"/><path d="M16 3c-2 1.5-3 4-3 7 0 1.5 1 2.5 3 3v8"/>',
     move: '<path d="M13 3 6 14h5l-1 7 8-12h-5z"/>',
+    drinks: '<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>',
     progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
@@ -73,19 +74,20 @@
     const app = $("#app");
     if (!S.profile || ui.setup) { app.className = "setup-mode"; $("#top").innerHTML = ""; $("#main").innerHTML = renderSetup(); $("#tabs").hidden = true; afterSetup(); return; }
     app.className = "";
-    const title = { today: "Today", food: "Food log", move: "Activity", progress: "Progress", settings: "Settings" }[ui.tab];
-    const dated = ui.tab === "today" || ui.tab === "food" || ui.tab === "move";
+    const title = { today: "Today", food: "Food log", drinks: "Drinks", move: "Activity", progress: "Progress", settings: "Settings" }[ui.tab];
+    const dated = ui.tab === "today" || ui.tab === "food" || ui.tab === "move" || ui.tab === "drinks";
     let head = '<div class="top-row"><h1>' + title + "</h1>" +
       (ui.tab === "settings" ? '<button class="icon-btn" data-act="tab" data-tab="today" aria-label="Close settings">Done</button>' : '<div class="top-btns"><button class="icon-btn" data-act="theme" aria-label="Switch to ' + (FT.Theme.isDark() ? "light" : "dark") + ' theme">' + ico(FT.Theme.isDark() ? "sun" : "moon") + '</button><button class="icon-btn" data-act="tab" data-tab="settings" aria-label="Settings">' + ico("gear") + "</button></div>") + "</div>";
     if (dated) head += '<div class="datebar"><button data-act="day" data-d="-1" aria-label="Previous day">‹</button><label class="dl"><span>' + esc(dayLabel(ui.date, true)) + '</span><input id="dayPick" type="date" max="' + today() + '" value="' + ui.date + '" aria-label="Pick a date"></label><button data-act="day" data-d="1" aria-label="Next day"' + (ui.date >= today() ? " disabled" : "") + ">›</button></div>";
     $("#top").innerHTML = head;
-    const views = { today: viewToday, food: viewFood, move: viewMove, progress: viewProgress, settings: viewSettings };
+    const views = { today: viewToday, food: viewFood, drinks: viewDrinks, move: viewMove, progress: viewProgress, settings: viewSettings };
     $("#main").className = ui.enter ? "enter" : ""; ui.enter = false;
     $("#main").innerHTML = views[ui.tab]();
-    $("#tabs").innerHTML = ["today", "food", "move", "progress"].map((t) => '<button class="tab' + (ui.tab === t ? " on" : "") + '" data-act="tab" data-tab="' + t + '">' + ico(t) + "<span>" + { today: "Today", food: "Food", move: "Activity", progress: "Progress" }[t] + "</span></button>").join("");
+    $("#tabs").innerHTML = ["today", "food", "drinks", "move", "progress"].map((t) => '<button class="tab' + (ui.tab === t ? " on" : "") + '" data-act="tab" data-tab="' + t + '">' + ico(t) + "<span>" + { today: "Today", food: "Food", drinks: "Drinks", move: "Activity", progress: "Progress" }[t] + "</span></button>").join("");
     $("#tabs").hidden = ui.tab === "settings";
     if (ui.tab === "progress") drawProgress();
     if (ui.tab === "move") drawMoveChart();
+    if (ui.tab === "drinks") drawDrinksChart();
     animateIn();
   }
 
@@ -93,6 +95,7 @@
   const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   function animateIn() {
     document.querySelectorAll(".ring-fg").forEach((el) => { const d = el.dataset.dash; if (calm()) el.style.strokeDasharray = d; else requestAnimationFrame(() => requestAnimationFrame(() => { el.style.strokeDasharray = d; })); });
+    document.querySelectorAll(".gwater").forEach((el) => { const ty = "translateY(" + el.dataset.ty + "px)"; if (calm()) el.style.transform = ty; else requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = ty; })); });
     document.querySelectorAll(".cu").forEach((el) => {
       const to = +el.dataset.to, pre = el.dataset.pre || "";
       if (calm() || !to) return;
@@ -128,6 +131,7 @@
     h += '<section class="card"><h2>Macros</h2>' + macroBar("Protein", s.p, pl.protein, "var(--protein)") + macroBar("Carbs", s.c, pl.carbs, "var(--carbs)") + macroBar("Fat", s.f, pl.fat, "var(--fat)") + "</section>";
     if (s.eaten > s.budget) h += burnCard(s);
     else if (s.eaten > pl.kcal) h += '<section class="card good"><h2>Covered by your activity</h2><p>You ate ' + n0(s.eaten - pl.kcal) + " kcal over your target, and today's activity (" + n0(s.burned) + " kcal) balances it.</p></section>";
+    h += hydrationCard(s);
     const exPct = pr.exerciseGoalMin ? Math.min(100, (s.actMin / pr.exerciseGoalMin) * 100) : 0;
     const stPct = pr.stepsGoal ? Math.min(100, (s.steps / pr.stepsGoal) * 100) : 0;
     h += '<section class="card"><h2>Movement</h2>' + prog("Exercise", n0(s.actMin) + " / " + n0(pr.exerciseGoalMin) + " min", exPct, "var(--accent)") +
@@ -175,9 +179,80 @@
       h += items.map((x) => '<button class="item" data-act="editFood" data-id="' + x.id + '"><span class="nm">' + esc(x.name) + "<small>" + esc(qtyText(x)) + " · P " + n0(x.p) + " C " + n0(x.c) + " F " + n0(x.f) + "</small></span><b>" + n0(x.kcal) + "</b></button>").join("");
       h += '<button class="add-row" data-act="addFood" data-meal="' + meal + '">+ Add to ' + meal.toLowerCase() + "</button></section>";
     }
+    const dr = s.drinks.filter((d) => d.kind !== "water");
+    h += '<section class="card meal"><div class="meal-h"><h2>Drinks</h2><span>' + (dr.length ? n0(dr.reduce((a, d) => a + d.kcal, 0)) + " kcal" : "") + "</span></div>" +
+      dr.map((d) => '<button class="item" data-act="editDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + esc(drinkText(d)) + "</small></span><b>" + n0(d.kcal) + "</b></button>").join("") +
+      '<button class="add-row" data-act="drinkAdd" data-kind="tea">+ Add a drink</button></section>';
     return h;
   }
   const qtyText = (x) => (x.mode === "g" ? n1(x.qty) + " g" : n1(x.qty) + " × " + x.unit);
+
+  // ---------- Drinks ----------
+  const KIND_LABEL = { water: "Water", tea: "Tea", coffee: "Coffee", juice: "Juice", other: "Other" };
+  const drinkText = (d) => (d.kind === "water" ? "Water" : n1(d.qty) + " × " + d.unit + " · " + n0(d.kcal) + " kcal" + (d.caf ? " · " + n0(d.caf) + " mg caffeine" : ""));
+  const WAVE = "M-120 0q15-8 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0V200H-120z";
+  function waterGlass(pct) {
+    const ty = 150 - (140 * Math.min(100, pct)) / 100, path = "M18 8h84l-9 132a12 12 0 0 1-12 12H39a12 12 0 0 1-12-12z";
+    return '<svg class="glass" viewBox="0 0 120 160" role="img" aria-label="Water at ' + Math.round(pct) + ' percent of your goal"><defs><clipPath id="gclip"><path d="' + path + '"/></clipPath></defs>' +
+      '<g clip-path="url(#gclip)"><rect class="gbg" width="120" height="160"/><g class="gwater" data-ty="' + ty.toFixed(1) + '" style="transform:translateY(160px)"><path class="gwave" d="' + WAVE + '"/></g></g><path class="gline" d="' + path + '" fill="none"/></svg>';
+  }
+  function hydrationCard(s) {
+    const pct = s.waterGoal ? Math.min(100, (s.fluidMl / s.waterGoal) * 100) : 0;
+    return '<section class="card"><div class="meal-h"><h2>Water</h2><span>' + n0(s.fluidMl) + " / " + n0(s.waterGoal) + " ml</span></div>" + prog("", Math.round(pct) + "%", pct, "var(--water)") +
+      '<div class="row-btns"><button class="btn sm" data-act="addWater" data-ml="250">+ Glass, 250 ml</button><button class="btn sm ghost" data-act="tab" data-tab="drinks">Tea, coffee, juice</button></div></section>';
+  }
+  function viewDrinks() {
+    const s = Calc.daySummary(S, ui.date), pr = S.profile, goal = s.waterGoal, fluid = s.fluidMl;
+    const pct = goal ? Math.min(100, (fluid / goal) * 100) : 0, left = Math.max(0, goal - fluid);
+    let h = '<section class="card water"><div class="glass-wrap">' + waterGlass(pct) + '</div><div class="water-info"><p class="big"><span class="cu" data-to="' + fluid + '">' + n0(fluid) + "</span><small> ml</small></p><p class=\"muted\">" + (left ? n0(left) + " ml to go of " + n0(goal) + " ml" : "Goal reached: " + n0(goal) + " ml") + "</p>" +
+      (pr.countOtherFluids ? '<p class="muted">Includes tea, coffee and juice.</p>' : "") +
+      '<div class="row-btns tight"><button class="btn sm" data-act="addWater" data-ml="250">+250</button><button class="btn sm" data-act="addWater" data-ml="500">+500</button><button class="btn sm" data-act="addWater" data-ml="1000">+1 L</button></div><button class="link" data-act="drinkAdd" data-kind="water">Enter another amount</button></div></section>';
+    h += '<section class="card"><h2>Tea, coffee, juice and more</h2>' + ["tea", "coffee", "juice", "other"].map((k) => {
+      const list = s.drinks.filter((d) => d.kind === k), ml = list.reduce((a, d) => a + d.ml, 0), kc = list.reduce((a, d) => a + d.kcal, 0), n = list.reduce((a, d) => a + d.qty, 0);
+      return '<div class="drow"><i class="dot k-' + k + '"></i><span class="nm">' + KIND_LABEL[k] + "<small>" + (list.length ? n1(n) + (n === 1 ? " serving" : " servings") + " · " + n0(ml) + " ml · " + n0(kc) + " kcal" : "Nothing yet") + '</small></span><button class="btn sm ghost" data-act="drinkAdd" data-kind="' + k + '">+ Add</button></div>';
+    }).join("") + prog("Caffeine", n0(s.caffeine) + " / 400 mg", Math.min(100, (s.caffeine / 400) * 100), s.caffeine > 400 ? "var(--over)" : "var(--accent)") +
+      '<p class="muted">About 400 mg of caffeine a day is the usual upper limit for adults. Calories from these drinks count toward your daily total.</p></section>';
+    h += '<section class="card"><div class="meal-h"><h2>Logged</h2><span>' + n0(s.drinkKcal) + " kcal</span></div>" +
+      (s.drinks.length ? s.drinks.map((d) => '<button class="item" data-act="editDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + esc(drinkText(d)) + "</small></span><b>" + n0(d.ml) + " ml</b></button>").join("") : '<p class="muted pad">No drinks logged for this day.</p>') + "</section>";
+    return h + '<section class="card"><h2>Water, last 7 days</h2><div id="chWater"></div></section>';
+  }
+  function drawDrinksChart() {
+    const days = Calc.rangeDays(Calc.addDays(ui.date, -6), ui.date), goal = Calc.waterGoalMl(S);
+    Charts.bars($("#chWater"), {
+      label: "Water per day", target: goal, fmt: (v) => n0(v), tickEvery: 1,
+      bars: days.map((d) => { const s = Calc.daySummary(S, d); return { label: Calc.parseISO(d).toLocaleDateString("en-US", { weekday: "short" }), v: s.fluidMl, color: s.fluidMl >= s.waterGoal ? "var(--water)" : "var(--water-soft)", tip: esc(shortDate(d)) + " · " + n0(s.fluidMl) + " ml" }; }),
+    });
+  }
+  function drinkPicker(kind) {
+    if (kind === "water") { ui.sheet = { date: ui.date }; drinkDetail(FT.WATER, null); return; }
+    ui.sheet = { kind, date: ui.date };
+    const chips = ["water", "tea", "coffee", "juice", "other"].map((k) => '<button type="button" class="cat' + (k === kind ? " on" : "") + '" data-act="dKind" data-k="' + k + '">' + KIND_LABEL[k] + "</button>").join("");
+    openSheet("Add a drink", '<div class="cats" id="dcats">' + chips + '</div><div id="dres"></div>', listDrinks);
+  }
+  function listDrinks() {
+    const k = ui.sheet.kind;
+    $("#dres").innerHTML = FT.DRINKS.filter((d) => d.kind === k).map((d) => '<button class="item" data-act="pickDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + esc(d.unit) + " · " + d.ml + " ml" + (d.caf ? " · " + d.caf + " mg caffeine" : "") + "</small></span><b>" + n0(d.kcal) + "</b></button>").join("");
+  }
+  function drinkDetail(base, entry) {
+    const isWater = base.kind === "water", qty0 = entry ? entry.qty : isWater ? 250 : 1;
+    ui.sheet = { date: (ui.sheet && ui.sheet.date) || ui.date, base, editing: entry || null, isWater };
+    const quick = (isWater ? [150, 250, 330, 500, 750, 1000] : [1, 1.5, 2, 3]).map((v) => '<button type="button" data-act="dquick" data-v="' + v + '">' + v + "</button>").join("");
+    const body = '<p class="muted">' + (isWater ? "Plain water, no calories." : esc(base.unit) + " = " + base.ml + " ml · " + n0(base.kcal) + " kcal" + (base.caf ? " · " + base.caf + " mg caffeine" : "")) + "</p>" +
+      '<div class="stepper"><button type="button" data-act="dstep" data-s="-1" aria-label="Less">−</button><input id="dq" type="text" inputmode="decimal" value="' + qty0 + '" aria-label="Amount"><button type="button" data-act="dstep" data-s="1" aria-label="More">+</button></div>' +
+      '<p class="muted center">' + (isWater ? "millilitres" : "× " + esc(base.unit)) + '</p><div class="qk" id="dquick">' + quick + "</div>" +
+      '<div class="preview" id="dprev"></div><div class="row-btns"><button class="btn block" data-act="saveDrink">' + (entry ? "Save changes" : "Add drink") + "</button>" + (entry ? '<button class="btn danger block" data-act="delDrink">Delete</button>' : "") + "</div>";
+    openSheet(entry ? "Edit drink" : isWater ? "Add water" : base.name, body, () => { $("#dq").addEventListener("input", updateDrink); updateDrink(); });
+  }
+  function updateDrink() {
+    const st = ui.sheet, b = st.base, q = num("dq") || 0;
+    $("#dprev").innerHTML = "<div><b>" + n0(b.ml * q) + "</b><span>ml</span></div><div><b>" + n0(b.kcal * q) + "</b><span>kcal</span></div><div><b>" + n0(b.c * q) + "</b><span>carbs g</span></div><div><b>" + n0((b.caf || 0) * q) + "</b><span>caffeine mg</span></div>";
+    document.querySelectorAll("#dquick button").forEach((x) => x.classList.toggle("on", +x.dataset.v === q));
+  }
+  function goalCheck(before, after) {
+    const goal = Calc.waterGoalMl(S);
+    if (before < goal && after >= goal) { burst(); return true; }
+    return false;
+  }
 
   // ---------- Activity ----------
   function actText(x) {
@@ -225,6 +300,7 @@
     h += '<section class="card"><div class="meal-h"><h2>Weight</h2>' + pill + '</div><div class="tiles">' +
       tile("Start", wFmt(pr.startWeightKg)) + tile("Now", wFmt(cur)) + tile("Goal", wFmt(pr.goalWeightKg)) + '</div><div id="chW"></div><p class="legend-line"><i class="k solid"></i> Your weight <i class="k dash"></i> Plan to ' + esc(shortDate(pr.targetDate)) + "</p></section>";
     h += '<section class="card"><h2>Calories per day</h2><div id="chCal"></div><p class="legend-line"><i class="k g"></i> On target <i class="k a"></i> Up to 10% over <i class="k r"></i> Over</p></section>';
+    h += '<section class="card"><h2>Water per day</h2><div id="chWaterP"></div><p class="legend-line"><i class="k w"></i> Goal reached <i class="k ws"></i> Below goal</p></section>';
     h += '<section class="card"><h2>Where your calories come from</h2><div id="chMacro"></div></section>';
     h += '<section class="card"><h2>Calories by meal</h2><div id="chMeal"></div></section>';
     h += '<section class="card"><h2>Consistency</h2><div class="tiles" id="streaks"></div></section>';
@@ -256,14 +332,18 @@
     Charts.bars($("#chCal"), {
       label: "Calories per day", target: S.plan.kcal, fmt: (v) => n0(v),
       bars: shown.map((d) => {
-        const s = Calc.daySummary(S, d), has = s.foods.length > 0;
+        const s = Calc.daySummary(S, d), has = s.logged;
         const col = !has ? "var(--grid)" : s.eaten <= s.budget ? "var(--good)" : s.eaten <= s.budget * 1.1 ? "var(--warn)" : "var(--over)";
         return { label: shortDate(d), v: s.eaten, color: col, tip: esc(shortDate(d)) + " · " + (has ? n0(s.eaten) + " kcal (budget " + n0(s.budget) + ")" : "nothing logged") };
       }),
     });
+    Charts.bars($("#chWaterP"), {
+      label: "Water per day", target: Calc.waterGoalMl(S), fmt: (v) => n0(v),
+      bars: shown.map((d) => { const s = Calc.daySummary(S, d); return { label: shortDate(d), v: s.fluidMl, color: s.fluidMl >= s.waterGoal ? "var(--water)" : "var(--water-soft)", tip: esc(shortDate(d)) + " · " + n0(s.fluidMl) + " ml" }; }),
+    });
     // donuts over logged days in range
-    let p = 0, c = 0, f = 0, logged = 0; const meal = { Breakfast: 0, Lunch: 0, Dinner: 0, Snack: 0 }; let kc = 0;
-    for (const d of days) { const s = Calc.daySummary(S, d); if (!s.foods.length) continue; logged++; p += s.p; c += s.c; f += s.f; for (const x of s.foods) meal[x.meal] = (meal[x.meal] || 0) + x.kcal; kc += s.eaten; }
+    let p = 0, c = 0, f = 0, logged = 0; const meal = { Breakfast: 0, Lunch: 0, Dinner: 0, Snack: 0, Drinks: 0 }; let kc = 0;
+    for (const d of days) { const s = Calc.daySummary(S, d); if (!s.logged) continue; logged++; p += s.p; c += s.c; f += s.f; for (const x of s.foods) meal[x.meal] = (meal[x.meal] || 0) + x.kcal; meal.Drinks += s.drinkKcal; kc += s.eaten; }
     const mk = p * 4 + c * 4 + f * 9, per = (g) => (logged ? n0(g / logged) : "0");
     Charts.donut($("#chMacro"), {
       label: "Calories from protein, carbs and fat", empty: "Log some food to see your protein, carbs and fat split.",
@@ -274,16 +354,16 @@
         { label: "Fat", v: f * 9, color: "var(--fat)", text: Math.round((f * 9 / (mk || 1)) * 100) + "% · " + per(f) + " g/day" },
       ],
     });
-    const mcol = { Breakfast: "var(--m1)", Lunch: "var(--m2)", Dinner: "var(--m3)", Snack: "var(--m4)" };
+    const mcol = { Breakfast: "var(--m1)", Lunch: "var(--m2)", Dinner: "var(--m3)", Snack: "var(--m4)", Drinks: "var(--water)" };
     Charts.donut($("#chMeal"), {
       label: "Calories by meal", empty: "Log some food to see calories by meal.", center: { title: n0(kc), sub: "kcal total" },
-      slices: MEALS.map((m) => ({ label: m, v: meal[m], color: mcol[m], text: n0(meal[m]) + " kcal" })),
+      slices: MEALS.concat("Drinks").map((m) => ({ label: m, v: meal[m], color: mcol[m], text: n0(meal[m]) + " kcal" })),
     });
     // streaks
     let foodStreak = 0, exStreak = 0, onTarget = 0, tracked = 0;
     for (let d = today(); ; d = Calc.addDays(d, -1)) { const s = Calc.daySummary(S, d); if (s.foods.length) foodStreak++; else if (d !== today()) break; if (d < pr.startDate) break; }
     for (let d = today(); ; d = Calc.addDays(d, -1)) { const m = S.exercise.filter((x) => x.date === d).reduce((a, x) => a + x.min, 0); if (m >= pr.exerciseGoalMin) exStreak++; else if (d !== today()) break; if (d < pr.startDate) break; }
-    for (const d of Calc.rangeDays(pr.startDate, today())) { const s = Calc.daySummary(S, d); if (s.foods.length) { tracked++; if (s.eaten <= s.budget) onTarget++; } }
+    for (const d of Calc.rangeDays(pr.startDate, today())) { const s = Calc.daySummary(S, d); if (s.logged) { tracked++; if (s.eaten <= s.budget) onTarget++; } }
     $("#streaks").innerHTML = tile("Food logging streak", foodStreak + (foodStreak === 1 ? " day" : " days")) + tile("Exercise goal streak", exStreak + (exStreak === 1 ? " day" : " days")) + tile("Days within budget", onTarget + " / " + tracked);
   }
 
@@ -295,7 +375,7 @@
       (pl.workoutKcal ? '<div class="kv"><span>Daily exercise in plan</span><b>' + n0(pr.exerciseGoalMin) + " min (about " + n0(pl.workoutKcal) + " kcal)</b></div>" : "") +
       '<p class="muted">Goal: ' + wFmt(pr.startWeightKg) + " to " + wFmt(pr.goalWeightKg) + " by " + esc(shortDate(pr.targetDate)) + (pl.manual ? ". Targets set by hand." : ".") + "</p>" +
       '<div class="row-btns"><button class="btn sm" data-act="recalc">Recalculate from latest weight</button><button class="btn sm ghost" data-act="editProfile">Change goal or profile</button><button class="btn sm ghost" data-act="editTargets">Set targets by hand</button></div></section>';
-    h += '<section class="card"><h2>Daily goals</h2><div class="kv"><span>Exercise</span><b>' + n0(pr.exerciseGoalMin) + ' min</b></div><div class="kv"><span>Steps</span><b>' + n0(pr.stepsGoal) + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="editGoals">Change goals</button></div></section>';
+    h += '<section class="card"><h2>Daily goals</h2><div class="kv"><span>Exercise</span><b>' + n0(pr.exerciseGoalMin) + ' min</b></div><div class="kv"><span>Steps</span><b>' + n0(pr.stepsGoal) + '</b></div><div class="kv"><span>Water</span><b>' + n0(Calc.waterGoalMl(S)) + " ml" + (pr.countOtherFluids ? " (incl. other drinks)" : "") + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="editGoals">Change goals</button></div></section>';
     h += '<section class="card"><h2>Excel backup</h2><p class="muted">Your data lives on this phone. Export saves everything to an Excel workbook (daily summary, food log, exercise, weight, steps, goals). Import brings it back, for example on a new phone.</p><div class="kv"><span>Last export</span><b>' + (S.lastExport ? esc(dayLabel(S.lastExport, false)) : "Never") + '</b></div><div class="row-btns"><button class="btn" data-act="export">Export to Excel</button><button class="btn ghost" data-act="importPick">Import from Excel</button></div><input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>';
     const th = FT.Theme.get();
     h += '<section class="card"><h2>Appearance</h2><div class="seg">' + [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map((t) => '<button class="' + (th === t[0] ? "on" : "") + '" data-act="setTheme" data-t="' + t[0] + '">' + t[1] + "</button>").join("") + '</div><p class="muted">Auto follows your iPhone setting.</p></section>';
@@ -575,6 +655,29 @@
       if ($("#csave").checked) { S.myFoods = S.myFoods.filter((x) => x.name !== name); S.myFoods.unshift(food); commit(); }
       detailSheet(food, {});
     },
+    addWater(el) {
+      const ml = +el.dataset.ml, before = Calc.daySummary(S, ui.date).fluidMl;
+      const e = Store.makeDrink({ date: ui.date, base: FT.WATER, qty: ml }); S.drinks.push(e); commit(); render();
+      if (goalCheck(before, Calc.daySummary(S, ui.date).fluidMl)) toast("Water goal reached for the day");
+      else toast("Added " + n0(ml) + " ml of water", () => { S.drinks = S.drinks.filter((x) => x.id !== e.id); commit(); render(); });
+    },
+    drinkAdd(el) { drinkPicker(el.dataset.kind || "tea"); },
+    dKind(el) { const k = el.dataset.k; if (k === "water") { drinkDetail(FT.WATER, null); return; } ui.sheet.kind = k; document.querySelectorAll("#dcats .cat").forEach((b) => b.classList.toggle("on", b === el)); listDrinks(); },
+    pickDrink(el) { const d = FT.DRINKS.find((x) => x.id === el.dataset.id); if (d) drinkDetail(d, null); },
+    editDrink(el) { const e = S.drinks.find((x) => x.id === el.dataset.id); if (!e) return; ui.sheet = { date: e.date }; drinkDetail({ kind: e.kind, name: e.name, unit: e.unit, ml: e.per.ml, kcal: e.per.kcal, p: e.per.p, c: e.per.c, f: e.per.f, caf: e.per.caf }, e); },
+    dstep(el) { const st = ui.sheet, step = st.isWater ? 50 : 0.5, v = Math.max(step, Calc.round((num("dq") || 0) + (+el.dataset.s) * step, 2)); $("#dq").value = v; updateDrink(); },
+    dquick(el) { $("#dq").value = el.dataset.v; updateDrink(); },
+    saveDrink() {
+      const st = ui.sheet, q = num("dq");
+      if (!q || q <= 0) { toast("Enter an amount above zero."); return; }
+      const before = Calc.daySummary(S, st.date).fluidMl;
+      if (st.editing) { const e = S.drinks.find((x) => x.id === st.editing.id); e.qty = q; Store.scaleDrink(e); }
+      else S.drinks.push(Store.makeDrink({ date: st.date, base: st.base, qty: q }));
+      commit(); closeSheet(); render();
+      if (goalCheck(before, Calc.daySummary(S, st.date).fluidMl)) toast("Water goal reached for the day");
+      else toast(st.editing ? "Updated" : "Added " + (st.isWater ? n0(q) + " ml of water" : st.base.name));
+    },
+    delDrink() { const id = ui.sheet.editing.id; S.drinks = S.drinks.filter((x) => x.id !== id); commit(); closeSheet(); render(); },
     addActivity() { activityPicker(null); },
     actCat(el) { ui.sheet.cat = el.dataset.c; document.querySelectorAll("#acats .cat").forEach((b) => b.classList.toggle("on", b === el)); listActs(); },
     pickAct(el) { const a = Calc.ACT_BY_ID[el.dataset.id]; if (a) activityDetail(a, null); },
@@ -642,11 +745,13 @@
     },
     editGoals() {
       const pr = S.profile;
-      openSheet("Daily goals", '<div class="two"><div><label class="lbl" for="ge">Exercise min</label><input id="ge" type="text" inputmode="numeric" value="' + pr.exerciseGoalMin + '"></div><div><label class="lbl" for="gs">Steps</label><input id="gs" type="text" inputmode="numeric" value="' + pr.stepsGoal + '"></div></div><button class="btn block" data-act="saveGoals">Save</button>');
+      openSheet("Daily goals", '<div class="two"><div><label class="lbl" for="ge">Exercise min</label><input id="ge" type="text" inputmode="numeric" value="' + pr.exerciseGoalMin + '"></div><div><label class="lbl" for="gs">Steps</label><input id="gs" type="text" inputmode="numeric" value="' + pr.stepsGoal + '"></div></div><label class="lbl" for="gw">Water goal (ml a day)</label><input id="gw" type="text" inputmode="numeric" value="' + Calc.waterGoalMl(S) + '"><label class="chk"><input id="gcf" type="checkbox"' + (pr.countOtherFluids ? " checked" : "") + '> Count tea, coffee and juice toward my water goal</label><button class="btn block" data-act="saveGoals">Save</button>');
     },
     saveGoals() {
       const e = num("ge"), s = num("gs"); if (!e || !s) { toast("Enter both goals."); return; }
       const changed = Math.round(e) !== S.profile.exerciseGoalMin;
+      const w = num("gw"); if (w === null || w < 500 || w > 8000) { toast("Enter a water goal between 500 and 8000 ml."); return; }
+      S.profile.waterGoalMl = Math.round(w / 50) * 50; S.profile.countOtherFluids = $("#gcf").checked;
       S.profile.exerciseGoalMin = Math.round(e); S.profile.stepsGoal = Math.round(s); commit(); closeSheet();
       if (changed && !S.plan.manual) { ACT.recalc(); toast("Exercise changed, so your plan is recalculated. Review and save it."); } else render();
     },

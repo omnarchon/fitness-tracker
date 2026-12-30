@@ -6,14 +6,14 @@
   const KEY = "ft.data.v1";
 
   const emptyData = () => ({
-    v: 1, profile: null, plan: null, foods: [], exercise: [], steps: {}, weights: {}, myFoods: [], lastExport: null,
+    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], steps: {}, weights: {}, myFoods: [], lastExport: null,
   });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   function normalize(d) {
     const e = emptyData();
     const o = Object.assign(e, d || {});
-    for (const k of ["foods", "exercise", "myFoods"]) if (!Array.isArray(o[k])) o[k] = [];
+    for (const k of ["foods", "exercise", "drinks", "myFoods"]) if (!Array.isArray(o[k])) o[k] = [];
     for (const k of ["steps", "weights"]) if (!o[k] || typeof o[k] !== "object") o[k] = {};
     return o;
   }
@@ -50,6 +50,18 @@
     });
   }
 
+  // ---- drinks ----
+  function scaleDrink(e) {
+    e.ml = Math.round(e.per.ml * e.qty); e.kcal = Math.round(e.per.kcal * e.qty);
+    e.p = Calc.round(e.per.p * e.qty, 1); e.c = Calc.round(e.per.c * e.qty, 1); e.f = Calc.round(e.per.f * e.qty, 1);
+    e.caf = Math.round((e.per.caf || 0) * e.qty);
+    return e;
+  }
+  // base: a drink preset; qty: servings (for water: millilitres)
+  function makeDrink({ date, base, qty }) {
+    return scaleDrink({ id: uid(), date, kind: base.kind, name: base.name, unit: base.unit, qty, per: { ml: base.ml, kcal: base.kcal, p: base.p, c: base.c, f: base.f, caf: base.caf || 0 }, ml: 0, kcal: 0, p: 0, c: 0, f: 0, caf: 0 });
+  }
+
   // ---- Excel export ----
   function buildWorkbook(data, today) {
     const pr = data.profile || {};
@@ -59,20 +71,22 @@
     let first = pr.startDate || today;
     let last = today;
     dates.forEach((d) => { if (d < first) first = d; if (d > last) last = d; });
-    const summary = [["Date", "Calories eaten", "Calorie target", "Exercise burn (kcal)", "Calories left", "Protein (g)", "Carbs (g)", "Fat (g)", "Exercise (min)", "Steps", "Weight (kg)"]];
+    const summary = [["Date", "Calories eaten", "Calorie target", "Exercise burn (kcal)", "Calories left", "Protein (g)", "Carbs (g)", "Fat (g)", "Exercise (min)", "Steps", "Weight (kg)", "Water (ml)", "Other drinks (ml)", "Caffeine (mg)"]];
     Calc.rangeDays(first, last).forEach((d, i) => {
       const s = Calc.daySummary(data, d);
       const r = i + 2;
       summary.push([d, s.eaten || null, s.target || null, Math.round(s.burned) || null,
         { f: "C" + r + "+D" + r + "-B" + r, v: s.budget - s.eaten },
         Calc.round(s.p, 1) || null, Calc.round(s.c, 1) || null, Calc.round(s.f, 1) || null,
-        s.actMin || null, s.steps || null, s.weight]);
+        s.actMin || null, s.steps || null, s.weight, s.waterMl || null, s.otherMl || null, Math.round(s.caffeine) || null]);
     });
     const sorted = (a) => a.slice().sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
     const foods = [["Date", "Meal", "Food", "Quantity", "Unit", "Calories", "Protein (g)", "Carbs (g)", "Fat (g)", "Mode", "Serving size (g)", "Per serving kcal", "Per serving protein", "Per serving carbs", "Per serving fat"]];
     sorted(data.foods).forEach((x) => foods.push([x.date, x.meal, x.name, x.qty, x.unit, x.kcal, x.p, x.c, x.f, x.mode === "g" ? "grams" : "servings", x.sg, x.per.kcal, x.per.p, x.per.c, x.per.f]));
     const ex = [["Date", "Activity", "Minutes", "Calories burned", "Reps / count", "Count unit", "Intensity", "Mode"]];
     sorted(data.exercise).forEach((x) => ex.push([x.date, x.type, x.min, x.kcal, x.count || null, x.unit || null, x.intensity || null, x.mode === "count" ? "count" : "minutes"]));
+    const dr = [["Date", "Drink", "Type", "Servings", "Unit", "Volume (ml)", "Calories", "Protein (g)", "Carbs (g)", "Fat (g)", "Caffeine (mg)", "Per serving ml", "Per serving kcal", "Per serving protein", "Per serving carbs", "Per serving fat", "Per serving caffeine"]];
+    sorted(data.drinks).forEach((x) => dr.push([x.date, x.name, x.kind, x.qty, x.unit, x.ml, x.kcal, x.p, x.c, x.f, x.caf, x.per.ml, x.per.kcal, x.per.p, x.per.c, x.per.f, x.per.caf]));
     const wt = [["Date", "Weight (kg)"]];
     Object.keys(data.weights).sort().forEach((d) => wt.push([d, data.weights[d]]));
     const st = [["Date", "Steps"]];
@@ -83,14 +97,15 @@
     const prof = [["Setting", "Value"],
       ["units", pr.units], ["sex", pr.sex], ["age", pr.age], ["heightCm", pr.heightCm], ["activity", pr.activity],
       ["startWeightKg", pr.startWeightKg], ["goalWeightKg", pr.goalWeightKg], ["startDate", pr.startDate], ["targetDate", pr.targetDate],
-      ["exerciseGoalMin", pr.exerciseGoalMin], ["stepsGoal", pr.stepsGoal],
+      ["exerciseGoalMin", pr.exerciseGoalMin], ["stepsGoal", pr.stepsGoal], ["waterGoalMl", pr.waterGoalMl], ["countOtherFluids", pr.countOtherFluids ? 1 : 0],
       ["planKcal", pl.kcal], ["planProtein", pl.protein], ["planCarbs", pl.carbs], ["planFat", pl.fat],
       ["planManual", pl.manual ? 1 : 0], ["planVer", pl.ver], ["planWorkoutKcal", pl.workoutKcal], ["planFinishDate", pl.finishDate], ["planFinishDays", pl.finishDays], ["bmr", pl.bmr], ["tdee", pl.tdee], ["deficit", pl.deficit], ["weeklyKg", pl.weeklyKg], ["planCreated", pl.createdAt],
       ["exportedOn", today]];
     return [
-      { name: "Daily Summary", widths: [12, 12, 12, 14, 12, 11, 11, 9, 12, 9, 12], numFmt: [0, 3, 3, 3, 3, 2, 2, 2, 3, 3, 2], rows: summary },
+      { name: "Daily Summary", widths: [12, 12, 12, 14, 12, 11, 11, 9, 12, 9, 12, 11, 14, 12], numFmt: [0, 3, 3, 3, 3, 2, 2, 2, 3, 3, 2, 3, 3, 3], rows: summary },
       { name: "Food Log", widths: [12, 11, 34, 10, 12, 10, 11, 10, 9, 10, 14, 14, 16, 16, 14], numFmt: [0, 0, 0, 2, 0, 3, 2, 2, 2, 0, 2, 2, 2, 2, 2], rows: foods },
       { name: "Exercise", widths: [12, 28, 10, 14, 13, 11, 11, 10], numFmt: [0, 0, 3, 3, 3, 0, 0, 0], rows: ex },
+      { name: "Drinks", widths: [12, 30, 9, 10, 12, 12, 10, 11, 10, 9, 13, 14, 14, 16, 15, 14, 16], numFmt: [0, 0, 0, 2, 0, 3, 3, 2, 2, 2, 3, 3, 2, 2, 2, 2, 3], rows: dr },
       { name: "Weight", widths: [12, 12], numFmt: [0, 2], rows: wt },
       { name: "Steps", widths: [12, 10], numFmt: [0, 3], rows: st },
       { name: "My Foods", widths: [30, 14, 14, 10, 11, 10, 9], numFmt: [0, 0, 2, 3, 2, 2, 2], rows: mf },
@@ -137,7 +152,7 @@
         heightCm: num(prof.heightCm, 170), activity: Calc.ACTIVITY[prof.activity] ? prof.activity : "light",
         startWeightKg: num(prof.startWeightKg), goalWeightKg: num(prof.goalWeightKg),
         startDate: normDate(prof.startDate) || Calc.todayISO(), targetDate: normDate(prof.targetDate) || Calc.todayISO(),
-        exerciseGoalMin: num(prof.exerciseGoalMin, 30), stepsGoal: num(prof.stepsGoal, 8000),
+        exerciseGoalMin: num(prof.exerciseGoalMin, 30), stepsGoal: num(prof.stepsGoal, 8000), waterGoalMl: num(prof.waterGoalMl) || undefined, countOtherFluids: num(prof.countOtherFluids) === 1,
       };
       d.plan = {
         kcal: num(prof.planKcal), protein: num(prof.planProtein), carbs: num(prof.planCarbs), fat: num(prof.planFat),
@@ -165,6 +180,15 @@
         d.exercise.push({ id: uid(), date, type: name, aid: act ? act.id : undefined, mode: isCount ? "count" : "min", min: num(r["Minutes"]), count: isCount ? num(r["Reps / count"]) : 0, unit: isCount ? String(r["Count unit"] || "reps") : null, intensity: r["Intensity"] ? String(r["Intensity"]) : null, kcal: num(r["Calories burned"]) });
       }
     }
+    for (const r of rowsToObjects(sheets["Drinks"])) {
+      const date = normDate(r["Date"]);
+      if (!date || !r["Drink"]) continue;
+      const qty = num(r["Servings"], 1) || 1, ml = num(r["Volume (ml)"]);
+      const per = r["Per serving ml"] != null
+        ? { ml: num(r["Per serving ml"]), kcal: num(r["Per serving kcal"]), p: num(r["Per serving protein"]), c: num(r["Per serving carbs"]), f: num(r["Per serving fat"]), caf: num(r["Per serving caffeine"]) }
+        : { ml: ml / qty, kcal: num(r["Calories"]) / qty, p: num(r["Protein (g)"]) / qty, c: num(r["Carbs (g)"]) / qty, f: num(r["Fat (g)"]) / qty, caf: num(r["Caffeine (mg)"]) / qty };
+      d.drinks.push(scaleDrink({ id: uid(), date, kind: String(r["Type"] || "other"), name: String(r["Drink"]), unit: String(r["Unit"] || "serving"), qty, per, ml: 0, kcal: 0, p: 0, c: 0, f: 0, caf: 0 }));
+    }
     for (const r of rowsToObjects(sheets["Weight"])) { const date = normDate(r["Date"]); if (date && r["Weight (kg)"] != null) d.weights[date] = num(r["Weight (kg)"]); }
     for (const r of rowsToObjects(sheets["Steps"])) { const date = normDate(r["Date"]); if (date && r["Steps"] != null) d.steps[date] = num(r["Steps"]); }
     for (const r of rowsToObjects(sheets["My Foods"])) {
@@ -175,7 +199,7 @@
   }
   async function importBytes(bytes) { return dataFromSheets(await X.readXlsx(bytes)); }
 
-  const api = { KEY, emptyData, normalize, load, save, uid, factor, scaleEntry, makeEntry, buildWorkbook, exportBytes, dataFromSheets, importBytes, normDate };
+  const api = { KEY, emptyData, normalize, load, save, uid, factor, scaleEntry, makeEntry, scaleDrink, makeDrink, buildWorkbook, exportBytes, dataFromSheets, importBytes, normDate };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else Object.assign(FT, { Store: api });
 })(typeof self !== "undefined" ? self : this);

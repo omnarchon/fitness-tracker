@@ -29,6 +29,7 @@ Change the files, then bump `CACHE` in `sw.js` (for example `fitness-tracker-v2`
 
 ## Files
 
+- `js/drinks.js` built-in drinks with calories and caffeine.
 - `js/foods.js` built-in food list (about 160 items, mostly Indian). Edit values here.
 - `js/calc.js` calorie and macro plan, burn-off maths.
 - `js/store.js`, `js/xlsx.js` storage and Excel export/import.

@@ -1,8 +1,8 @@
 /* Offline cache. Bump CACHE when any file changes so phones pick up the new version. */
-const CACHE = "fitness-tracker-v3";
+const CACHE = "fitness-tracker-v4";
 const FILES = [
   "./", "index.html", "styles.css", "manifest.webmanifest",
-  "js/theme.js", "js/foods.js", "js/calc.js", "js/xlsx.js", "js/store.js", "js/charts.js", "js/app.js",
+  "js/theme.js", "js/foods.js", "js/drinks.js", "js/calc.js", "js/xlsx.js", "js/store.js", "js/charts.js", "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
 ];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });

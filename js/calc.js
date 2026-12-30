@@ -169,6 +169,14 @@
   function daySummary(data, date) {
     const foods = data.foods.filter((x) => x.date === date);
     const t = sumFoods(foods);
+    // drinks: water is volume only, tea / coffee / juice add calories, macros and caffeine
+    const drinks = (data.drinks || []).filter((x) => x.date === date);
+    let water = 0, other = 0, caffeine = 0, drinkKcal = 0;
+    for (const d of drinks) {
+      t.kcal += d.kcal; t.p += d.p; t.c += d.c; t.f += d.f; drinkKcal += d.kcal; caffeine += d.caf || 0;
+      if (d.kind === "water") water += d.ml; else other += d.ml;
+    }
+    const countOther = !!(data.profile && data.profile.countOtherFluids);
     const kg = latestWeightKg(data, date);
     const acts = data.exercise.filter((x) => x.date === date);
     const actKcal = acts.reduce((s, x) => s + x.kcal, 0);
@@ -182,12 +190,17 @@
     const extra = Math.max(0, burned - planned);
     const budget = target + extra;
     return {
-      date, foods, eaten: t.kcal, p: t.p, c: t.c, f: t.f, actMin, actKcal, steps, stepKcal, burned,
+      date, foods, drinks, drinkKcal, waterMl: water, otherMl: other, fluidMl: water + (countOther ? other : 0), caffeine, waterGoal: waterGoalMl(data), logged: foods.length > 0 || drinks.some((d) => d.kcal > 0), eaten: t.kcal, p: t.p, c: t.c, f: t.f, actMin, actKcal, steps, stepKcal, burned,
       target, planned, extra, budget, left: budget - t.kcal, over: Math.max(0, t.kcal - budget), kg,
       weight: data.weights[date] != null ? data.weights[date] : null,
     };
   }
 
+  // Daily water goal: about 35 ml per kg of body weight, rounded to 250 ml, unless the user set one.
+  function waterGoalMl(data) {
+    if (data.profile && data.profile.waterGoalMl) return data.profile.waterGoalMl;
+    return clamp(Math.round((35 * latestWeightKg(data)) / 250) * 250, 1500, 4500);
+  }
   function latestWeightKg(data, upTo) {
     let best = null;
     for (const d of Object.keys(data.weights)) if ((!upTo || d <= upTo) && (best === null || d > best)) best = d;
@@ -199,7 +212,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);
