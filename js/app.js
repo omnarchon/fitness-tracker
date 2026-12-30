@@ -9,7 +9,7 @@
   const COMMON = ["Roti / chapati, plain", "White rice, cooked", "Dal tadka", "Paneer butter masala", "Chicken curry", "Egg, boiled", "Idli", "Plain dosa", "Poha", "Curd / dahi, full fat", "Masala chai with sugar", "Banana"];
 
   let S = Store.load();
-  const ui = { tab: "today", date: Calc.todayISO(), range: "30", setup: null, sheet: null, toastTimer: null };
+  const ui = { tab: "today", date: Calc.todayISO(), range: "30", wr: (function () { try { return localStorage.getItem("ft.wr") || "30"; } catch (e) { return "30"; } })(), setup: null, sheet: null, toastTimer: null };
   const today = () => Calc.todayISO();
 
   // ---------- helpers ----------
@@ -89,6 +89,7 @@
     if (ui.tab === "progress") drawProgress();
     if (ui.tab === "move") drawMoveChart();
     if (ui.tab === "drinks") drawDrinksChart();
+    if (ui.tab === "today") drawWeightChart($("#chWeightT"), ui.wr);
     animateIn();
   }
 
@@ -121,7 +122,7 @@
     const color = over ? "var(--over)" : frac > 0.9 ? "var(--warn)" : "var(--accent)";
     const big = over ? "+" + n0(s.eaten - s.budget) : n0(Math.max(0, s.left));
     const small = over ? "kcal over" : "kcal left";
-    let h = "";
+    let h = weightCard();
     if (S.plan.ver !== 2 && !S.plan.manual) h += '<button class="banner" data-act="recalc">Your plan now counts your exercise minutes. Tap to recalculate your daily targets.</button>';
     if (needsBackup()) h += '<button class="banner" data-act="export">Back up your data to Excel. Last backup: ' + (S.lastExport ? esc(shortDate(S.lastExport)) : "never") + "</button>";
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small) + '</div><div class="hero-stats">' +
@@ -137,7 +138,6 @@
     const stPct = pr.stepsGoal ? Math.min(100, (s.steps / pr.stepsGoal) * 100) : 0;
     h += '<section class="card"><h2>Steps</h2>' + prog("Steps", n0(s.steps) + " / " + n0(pr.stepsGoal), stPct, "var(--accent)") +
       '<div class="row-btns"><button class="btn sm" data-act="addActivity">Log activity</button><button class="btn sm ghost" data-act="editSteps">Set steps</button></div></section>';
-    h += '<section class="card weigh"><div><h2>Weight</h2><p class="big">' + (s.weight != null ? wFmt(s.weight) : "Not logged") + '</p><p class="muted">' + goalLine() + '</p></div><button class="btn" data-act="weigh">' + (s.weight != null ? "Edit" : "Weigh in") + "</button></section>";
     h += '<button class="fab" data-act="addFood" data-meal="' + guessMeal() + '">+ Add food</button>';
     return h;
   }
@@ -205,6 +205,66 @@
     return '<svg class="glass" viewBox="0 0 120 160" role="img" aria-label="Water at ' + Math.round(pct) + ' percent of your goal"><defs><clipPath id="gclip"><path d="' + path + '"/></clipPath></defs>' +
       '<g clip-path="url(#gclip)"><rect class="gbg" width="120" height="160"/><g class="gwater" data-ty="' + ty.toFixed(1) + '" style="transform:translateY(160px)"><path class="gwave" d="' + WAVE + '"/></g></g><path class="gline" d="' + path + '" fill="none"/></svg>';
   }
+  // ---------- weight: daily log, graph on Today ----------
+  const W_RANGES = [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 months"], ["365", "Year"]];
+  function drawWeightChart(box, key, opts) {
+    const pr = S.profile, t = today(), win = Calc.weightWindow(key, t, pr.startDate, pr.targetDate);
+    const idx = (d) => Calc.daysBetween(win.from, d), span = Calc.daysBetween(win.from, win.to);
+    const dates = Object.keys(S.weights).filter((d) => d >= pr.startDate && d >= win.from && d <= t).sort();
+    if (!dates.length) { box.innerHTML = '<p class="empty">No weigh-ins in this range yet.</p>'; return; }
+    const step = Math.max(1, Math.round(span / 4)), ticks = [];
+    for (let i = 0; i <= span; i += step) ticks.push({ x: i, label: shortDate(Calc.addDays(win.from, i)) });
+    const planPts = [], a = win.from < pr.startDate ? pr.startDate : win.from, b = win.to < pr.targetDate ? win.to : pr.targetDate;
+    if (a <= b) planPts.push({ x: idx(a), y: wDisp(Calc.plannedWeight(pr, a)) }, { x: idx(b), y: wDisp(Calc.plannedWeight(pr, b)) });
+    const series = [{ name: "Plan", color: "var(--muted)", dash: true, pts: planPts }];
+    const trend = dates.length >= 6 && span >= 28;
+    if (opts && opts.projection) {
+      const jr = Calc.journey(S, t);
+      if (jr && !jr.maintain && !jr.reached && jr.projectedFinish) series.unshift({ name: "At your pace", color: "var(--accent-2)", dash: true, pts: [{ x: idx(t), y: wDisp(jr.currentKg) }, { x: idx(jr.projectedFinish), y: wDisp(jr.goalKg) }] });
+    }
+    if (trend) series.push({ name: "Trend", color: "var(--accent-2)", pts: Calc.trendAverage(S.weights, dates).map((p) => ({ x: idx(p.date), y: wDisp(p.kg) })) });
+    series.push({ name: "Weight", color: "var(--accent)", dots: dates.length <= 45, end: true, tip: true, faint: trend, pts: dates.map((d) => ({ x: idx(d), y: wDisp(S.weights[d]), tip: esc(shortDate(d)) + " · " + wFmt(S.weights[d]) })) });
+    const xmax = Math.max(span, ...series.flatMap((s) => s.pts.map((p) => p.x)));
+    Charts.line(box, { label: "Weight over time", xmin: 0, xmax, ticks, fmt: (v) => n1(v), series });
+  }
+  function weightCard() {
+    const pr = S.profile, t = today(), win = Calc.weightWindow(ui.wr, t, pr.startDate, pr.targetDate);
+    const dates = Object.keys(S.weights).filter((d) => d >= pr.startDate && d <= t).sort(), inWin = dates.filter((d) => d >= win.from);
+    const latest = Calc.latestWeightKg(S, t), change = inWin.length > 1 ? S.weights[inWin[inWin.length - 1]] - S.weights[inWin[0]] : null;
+    const losing = pr.goalWeightKg < pr.startWeightKg - 0.05, toGoal = latest - pr.goalWeightKg;
+    const good = change !== null && (losing ? change < 0 : change > 0);
+    const missing = Calc.missingWeighDates(S, t, false).length, doneToday = S.weights[t] != null;
+    const sgn = (kg) => (kg > 0 ? "+" : kg < 0 ? "−" : "") + n1(Math.abs(wDisp(kg))) + " " + wUnit();
+    return '<section class="card wcard"><div class="meal-h"><h2>Weight</h2><button class="btn sm" data-act="weigh">' + (doneToday && ui.date === t ? "Edit today" : "+ Log weight") + "</button></div>" +
+      '<div class="seg scroll" role="tablist" aria-label="Graph range">' + W_RANGES.map((r) => '<button type="button" class="' + (ui.wr === r[0] ? "on" : "") + '" data-act="wRange" data-r="' + r[0] + '">' + r[1] + "</button>").join("") + '</div><div id="chWeightT"></div>' +
+      '<p class="legend-line"><i class="k solid"></i> Weight' + (dates.length >= 6 && Calc.daysBetween(win.from, win.to) >= 28 ? ' <i class="k trend"></i> 7-day trend' : "") + ' <i class="k dash"></i> Plan</p>' +
+      '<div class="tiles"><div class="tile"><span>Latest</span><b>' + wFmt(latest) + '</b></div><div class="tile"><span>Change</span><b class="' + (change === null ? "" : good ? "up" : "down") + '">' + (change === null ? "—" : sgn(change)) + '</b></div><div class="tile"><span>' + (Math.abs(toGoal) < 0.05 ? "Goal" : toGoal > 0 ? "To lose" : "To gain") + "</span><b>" + (Math.abs(toGoal) < 0.05 ? "Reached" : n1(Math.abs(wDisp(toGoal))) + " " + wUnit()) + "</b></div></div>" +
+      (!doneToday ? '<p class="muted wnote">Today\'s weight is not logged yet.</p>' : "") +
+      (missing ? '<button type="button" class="link" data-act="backfill">' + missing + (missing === 1 ? " day" : " days") + " since you started " + (missing === 1 ? "has" : "have") + " no weigh-in. Add them</button>" : "") + "</section>";
+  }
+  function weighSheet(date) {
+    const pr = S.profile, t = today(), d = date < pr.startDate ? pr.startDate : date > t ? t : date, cur = S.weights[d];
+    const prev = Calc.lastWeighInBefore(S.weights, d), seed = cur != null ? cur : prev ? S.weights[prev] : Calc.latestWeightKg(S, d);
+    ui.sheet = { wdate: d };
+    openSheet("Log weight", '<label class="lbl" for="wd">Date</label><input id="wd" class="date-in" type="date" min="' + pr.startDate + '" max="' + t + '" value="' + d + '">' +
+      '<label class="lbl" for="wv">Weight (' + wUnit() + ')</label><div class="stepper"><button type="button" data-act="wstep" data-s="-1" aria-label="Lower">−</button><input id="wv" type="text" inputmode="decimal" value="' + n1(wDisp(seed)) + '" aria-label="Weight"><button type="button" data-act="wstep" data-s="1" aria-label="Higher">+</button></div><p id="wnote" class="muted center"></p>' +
+      '<div class="row-btns"><button class="btn block" data-act="saveWeight">Save weigh-in</button>' + (cur != null ? '<button class="btn danger block" data-act="clearWeight">Remove this weigh-in</button>' : "") + "</div>",
+      () => { $("#wv").addEventListener("input", wNote); $("#wd").addEventListener("change", () => { if ($("#wd").value) weighSheet($("#wd").value); }); wNote(); const i = $("#wv"); i.focus(); i.select(); });
+  }
+  function wNote() {
+    const d = ui.sheet.wdate, prev = Calc.lastWeighInBefore(S.weights, d), v = num("wv"), el = $("#wnote"); if (!el) return;
+    if (!prev || v === null) { el.textContent = "First weigh-in of your journey is a good one to start with."; if (prev === null && Object.keys(S.weights).length) el.textContent = ""; return; }
+    const diff = wIn(v) - S.weights[prev];
+    el.textContent = "Before: " + wFmt(S.weights[prev]) + " on " + shortDate(prev) + " · " + (Math.abs(diff) < 0.05 ? "no change" : (diff > 0 ? "+" : "−") + n1(Math.abs(wDisp(diff))) + " " + wUnit());
+  }
+  function backfillSheet() {
+    const t = today(), miss = Calc.missingWeighDates(S, t, true, 120);
+    if (!miss.length) { toast("Every day since you started has a weigh-in."); return; }
+    ui.sheet = {};
+    openSheet("Add past weigh-ins", '<p class="muted">Fill in the days you remember and skip the rest. Your journey began on ' + esc(shortDate(S.profile.startDate)) + ".</p>" +
+      miss.map((d) => '<div class="bf"><label for="bf_' + d + '">' + esc(dayLabel(d)) + '</label><input id="bf_' + d + '" class="bf-in" data-date="' + d + '" type="text" inputmode="decimal" placeholder="' + wUnit() + '" aria-label="Weight on ' + esc(dayLabel(d)) + '"></div>').join("") + '<button class="btn block" data-act="saveBackfill">Save</button>');
+  }
+
   // ---------- goal journey and daily workout goal ----------
   function journeyCard(j) {
     if (!j || j.maintain) return "";
@@ -336,11 +396,8 @@
 
   // ---------- Progress ----------
   function rangeInfo() {
-    const end = today(), pr = S.profile;
-    let from;
-    if (ui.range === "7") from = Calc.addDays(end, -6);
-    else if (ui.range === "30") from = Calc.addDays(end, -29);
-    else from = pr.startDate < end ? pr.startDate : Calc.addDays(end, -29);
+    const end = today(), pr = S.profile, n = Calc.RANGE_DAYS[ui.range];
+    const from = n ? Calc.addDays(end, -(n - 1)) : pr.startDate < end ? pr.startDate : Calc.addDays(end, -29);
     return { from, end };
   }
   function viewProgress() {
@@ -350,7 +407,7 @@
     const ahead = losing ? diff <= 0.25 : diff >= -0.25;
     const pill = Object.keys(S.weights).length < 2 ? '<span class="pill">Log a few weigh-ins</span>' :
       '<span class="pill ' + (ahead ? "ok" : "warn") + '">' + (Math.abs(diff) < 0.25 ? "On plan" : n1(Math.abs(wDisp(diff))) + " " + wUnit() + (ahead ? " ahead of plan" : " behind plan")) + "</span>";
-    let h = '<div class="seg" role="tablist">' + [["7", "7 days"], ["30", "30 days"], ["all", "Whole plan"]].map((r) => '<button class="' + (ui.range === r[0] ? "on" : "") + '" data-act="range" data-r="' + r[0] + '">' + r[1] + "</button>").join("") + "</div>";
+    let h = '<div class="seg scroll" role="tablist">' + [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 months"], ["365", "Year"], ["all", "Plan"]].map((r) => '<button type="button" class="' + (ui.range === r[0] ? "on" : "") + '" data-act="range" data-r="' + r[0] + '">' + r[1] + "</button>").join("") + "</div>";
     h += timelineCard(Calc.journey(S, today()));
     h += '<section class="card"><div class="meal-h"><h2>Weight</h2>' + pill + '</div><div class="tiles">' +
       tile("Start", wFmt(pr.startWeightKg)) + tile("Now", wFmt(cur)) + tile("Goal", wFmt(pr.goalWeightKg)) + '</div><div id="chW"></div><p class="legend-line"><i class="k solid"></i> Your weight <i class="k dash"></i> Plan to ' + esc(shortDate(pr.targetDate)) + ' <i class="k dash2"></i> At your pace' + "</p></section>";
@@ -366,26 +423,7 @@
   function drawProgress() {
     const pr = S.profile, { from, end } = rangeInfo(), days = Calc.rangeDays(from, end);
     // weight
-    const x0 = 0, dayIdx = (d) => Calc.daysBetween(from, d);
-    const wd = Object.keys(S.weights).filter((d) => d >= from && d <= end).sort();
-    const xmax = ui.range === "all" ? Math.max(dayIdx(pr.targetDate), days.length - 1) : days.length - 1;
-    const ticks = []; const stepT = Math.max(1, Math.ceil(xmax / 5));
-    for (let i = 0; i <= xmax; i += stepT) ticks.push({ x: i, label: shortDate(Calc.addDays(from, i)) });
-    const planPts = [];
-    for (let i = 0; i <= xmax; i += Math.max(1, Math.floor(xmax / 24))) { const d = Calc.addDays(from, i); if (d >= pr.startDate && d <= pr.targetDate) planPts.push({ x: i, y: wDisp(Calc.plannedWeight(pr, d)) }); }
-    const lastPlan = pr.targetDate >= from && Calc.addDays(from, xmax) >= pr.targetDate;
-    if (lastPlan) planPts.push({ x: dayIdx(pr.targetDate), y: wDisp(pr.goalWeightKg) });
-    const jr = Calc.journey(S, today()), projPts = [];
-    let xmaxP = xmax;
-    if (jr && !jr.maintain && !jr.reached && jr.projectedFinish && ui.range === "all") { projPts.push({ x: dayIdx(today()), y: wDisp(jr.currentKg) }, { x: dayIdx(jr.projectedFinish), y: wDisp(jr.goalKg) }); xmaxP = Math.max(xmax, dayIdx(jr.projectedFinish)); }
-    Charts.line($("#chW"), {
-      label: "Weight over time", xmin: x0, xmax: xmaxP, ticks, fmt: (v) => n1(v),
-      series: [
-        { name: "At your pace", color: "var(--accent-2)", dash: true, pts: projPts },
-        { name: "Plan", color: "var(--muted)", dash: true, pts: planPts.filter((p, i, a) => i === 0 || p.x !== a[i - 1].x) },
-        { name: "Weight", color: "var(--accent)", dots: true, end: true, tip: true, pts: wd.map((d) => ({ x: dayIdx(d), y: wDisp(S.weights[d]), tip: esc(shortDate(d)) + " · " + wFmt(S.weights[d]) })) },
-      ],
-    });
+    drawWeightChart($("#chW"), ui.range, { projection: ui.range === "all" });
     // calories
     const shown = days.length > 84 ? days.slice(-84) : days;
     Charts.bars($("#chCal"), {
@@ -1053,10 +1091,30 @@
     setTheme(el) { FT.Theme.set(el.dataset.t); render(); },
     editSteps() { simpleNumberSheet("Steps for " + dayLabel(ui.date).toLowerCase(), "Total steps", S.steps[ui.date] || "", "saveSteps"); },
     saveSteps() { const v = num("nv"); if (v === null || v < 0) { toast("Enter a number."); return; } if (v === 0) delete S.steps[ui.date]; else S.steps[ui.date] = Math.round(v); commit(); closeSheet(); render(); },
-    weigh() { const cur = S.weights[ui.date]; simpleNumberSheet("Weight for " + dayLabel(ui.date).toLowerCase(), "Weight (" + wUnit() + ")", cur != null ? n1(wDisp(cur)) : n1(wDisp(Calc.latestWeightKg(S, ui.date))), "saveWeight", cur != null ? '<button class="btn ghost block" data-act="clearWeight">Remove this weigh-in</button>' : ""); },
-    saveWeight() { const v = num("nv"); const kg = v === null ? null : wIn(v); if (kg === null || kg < 30 || kg > 300) { toast("Enter a realistic weight."); return; } const wasReached = (Calc.journey(S, today()) || {}).reached; S.weights[ui.date] = Calc.round(kg, 2); const jn = Calc.journey(S, today()); commit(); closeSheet();
-      if (jn && jn.reached && !wasReached) { burst(); toast("Goal reached in " + jn.achievedDays + " days" + (jn.achievedEarly > 0 ? ", " + jn.achievedEarly + " days early" : "")); } else toast("Weight saved"); render(); },
-    clearWeight() { delete S.weights[ui.date]; commit(); closeSheet(); render(); },
+    weigh() { weighSheet(ui.date); },
+    wstep(el) { const v = num("wv"), cur = v === null ? wDisp(Calc.latestWeightKg(S, ui.sheet.wdate)) : v; $("#wv").value = n1(Math.max(1, cur + (+el.dataset.s) * 0.1)); wNote(); },
+    saveWeight() {
+      const date = val("wd") || ui.sheet.wdate, v = num("wv"), kg = v === null ? null : wIn(v), pr = S.profile;
+      if (kg === null || kg < 30 || kg > 300) { toast("Enter a realistic weight."); return; }
+      if (date > today()) { toast("Pick today or an earlier day."); return; }
+      if (date < pr.startDate) { toast("Weigh-ins start from your first day, " + shortDate(pr.startDate) + "."); return; }
+      const wasReached = (Calc.journey(S, today()) || {}).reached; S.weights[date] = Calc.round(kg, 2); const jn = Calc.journey(S, today()); commit(); closeSheet(); render();
+      if (jn && jn.reached && !wasReached) { burst(); toast("Goal reached in " + jn.achievedDays + " days" + (jn.achievedEarly > 0 ? ", " + jn.achievedEarly + " days early" : "")); } else toast(date === today() ? "Weight saved" : "Weight saved for " + shortDate(date));
+    },
+    clearWeight() { const date = val("wd") || ui.sheet.wdate; delete S.weights[date]; commit(); closeSheet(); render(); toast("Removed"); },
+    wRange(el) { ui.wr = el.dataset.r; try { localStorage.setItem("ft.wr", ui.wr); } catch (e) { /* ignore */ } render(); },
+    backfill: backfillSheet,
+    saveBackfill() {
+      const inputs = [...document.querySelectorAll(".bf-in")].filter((i) => i.value.trim() !== ""), parsed = [];
+      document.querySelectorAll(".bf-in.bad").forEach((i) => i.classList.remove("bad"));
+      for (const i of inputs) { const v = parseFloat(i.value.replace(",", ".")), kg = isNaN(v) ? null : wIn(v); if (kg === null || kg < 30 || kg > 300) i.classList.add("bad"); else parsed.push([i.dataset.date, kg]); }
+      const bad = document.querySelectorAll(".bf-in.bad"); if (bad.length) { bad[0].focus(); toast("Fix the " + bad.length + " weight" + (bad.length === 1 ? "" : "s") + " in red. Nothing was saved yet."); return; }
+      if (!parsed.length) { toast("Type at least one weight."); return; }
+      const wasReached = (Calc.journey(S, today()) || {}).reached;
+      parsed.forEach(([d, kg]) => { S.weights[d] = Calc.round(kg, 2); });
+      commit(); closeSheet(); render(); const jn = Calc.journey(S, today());
+      if (jn && jn.reached && !wasReached) { burst(); toast("Goal reached in " + jn.achievedDays + " days"); } else toast("Added " + parsed.length + " weigh-in" + (parsed.length === 1 ? "" : "s"));
+    },
     closeSheet() { closeSheet(); },
     range(el) { ui.range = el.dataset.r; render(); },
     units(el) { S.profile.units = el.dataset.u; commit(); render(); },

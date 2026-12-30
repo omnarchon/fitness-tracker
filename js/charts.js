@@ -39,7 +39,7 @@
       if (!se.pts.length) return;
       const d = se.pts.map((p, i) => (i ? "L" : "M") + r1(X(p.x)) + " " + r1(Y(p.y))).join("");
       if (se.area && se.pts.length > 1) s += '<path d="' + d + "L" + r1(X(se.pts[se.pts.length - 1].x)) + " " + (H - B) + "L" + r1(X(se.pts[0].x)) + " " + (H - B) + 'Z" fill="' + se.color + '" opacity=".12"/>';
-      s += '<path d="' + d + '" fill="none" stroke="' + se.color + '" stroke-width="' + (se.dash ? 1.6 : 2.4) + '" stroke-linecap="round" stroke-linejoin="round"' + (se.dash ? ' stroke-dasharray="5 4"' : "") + "/>";
+      s += '<path d="' + d + '" fill="none" stroke="' + se.color + '" stroke-width="' + (se.dash ? 1.6 : se.faint ? 1.4 : 2.4) + '"' + (se.faint ? ' opacity=".55"' : "") + ' stroke-linecap="round" stroke-linejoin="round"' + (se.dash ? ' stroke-dasharray="5 4"' : "") + "/>";
       if (se.dots) se.pts.forEach((p) => { s += '<circle cx="' + r1(X(p.x)) + '" cy="' + r1(Y(p.y)) + '" r="3" fill="' + se.color + '"/>'; });
       if (se.end) { const p = se.pts[se.pts.length - 1]; s += '<circle cx="' + r1(X(p.x)) + '" cy="' + r1(Y(p.y)) + '" r="4.5" fill="var(--card)" stroke="' + se.color + '" stroke-width="2.4"/>'; }
     });

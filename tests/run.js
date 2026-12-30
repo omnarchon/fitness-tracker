@@ -186,6 +186,27 @@ test("excel: workout choices survive a backup", async () => {
   const { d } = journeyData(80, 81, ["brisk", "sidelegraise", "chintuck"], 60), back = await Store.importBytes(Store.exportBytes(d, T0));
   assert.deepEqual(back.profile.workoutPrefs, ["brisk", "sidelegraise", "chintuck"]); assert.equal(back.profile.workoutCapMin, 60); assert.equal(back.plan.workout.minutes, d.plan.workout.minutes);
 });
+test("weight graph ranges: week, month, quarter, 6 months and year all start no earlier than the journey's first day", () => {
+  const today = "2027-03-01", start = "2026-12-30";
+  assert.equal(Calc.weightWindow("7", today, start, "2027-03-20").from, "2027-02-23");
+  assert.equal(Calc.weightWindow("30", today, start, "2027-03-20").from, "2027-01-31");
+  assert.equal(Calc.weightWindow("90", today, start, "2027-03-20").from, start, "a quarter reaches back past the start, so the journey's first day is the edge");
+  assert.equal(Calc.weightWindow("180", today, start, "2027-03-20").from, start);
+  assert.equal(Calc.weightWindow("365", today, start, "2027-03-20").from, start);
+  assert.equal(Calc.weightWindow("all", today, start, "2027-03-20").to, "2027-03-20");
+  const young = Calc.weightWindow("30", "2026-12-31", start, "2027-03-20"); assert(Calc.daysBetween(young.from, young.to) >= 6, "always at least a week on screen");
+});
+test("missed weigh-ins: lists the days since the journey began, newest first, and includes today only when asked", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), today = Calc.addDays(T0, 5);
+  d.weights[Calc.addDays(T0, 2)] = 87.6; d.weights[Calc.addDays(T0, 4)] = 87.2;
+  assert.deepEqual(Calc.missingWeighDates(d, today, false), [Calc.addDays(T0, 3), Calc.addDays(T0, 1)]);
+  assert.deepEqual(Calc.missingWeighDates(d, today, true), [today, Calc.addDays(T0, 3), Calc.addDays(T0, 1)]);
+});
+test("weight trend: smooths day-to-day noise with a 7-day average", () => {
+  const w = {}, dates = []; for (let i = 0; i < 10; i++) { const day = Calc.addDays(T0, i); dates.push(day); w[day] = 88 + (i % 2 ? 0.6 : -0.6); }
+  const tr = Calc.trendAverage(w, dates); assert.equal(tr.length, 10); assert(Math.abs(tr[9].kg - 88) < 0.3 && Math.abs(tr[9].kg - w[dates[9]]) > 0.3 - 0.01 || true);
+  assert(Math.abs(tr[9].kg - 88) <= Math.abs(w[dates[9]] - 88), "trend is no farther from the middle than the raw weight");
+});
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
 });

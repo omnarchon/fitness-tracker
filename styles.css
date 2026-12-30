@@ -491,3 +491,18 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 .grp .opt-chips { padding: 0 12px 12px; }
 .opt-chip.pref { min-height: 40px; padding: 0 12px; font-size: 14px; }
 .legend-line .k.dash2 { border-top: 2px dashed var(--accent-2); }
+
+/* ---- v11: weight graph and daily log ---- */
+.seg.scroll { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.seg.scroll::-webkit-scrollbar { display: none; }
+.seg.scroll button { flex: 1 0 auto; padding: 0 5px; font-size: 12.5px; white-space: nowrap; min-width: 0; }
+.wcard .meal-h { align-items: center; margin-bottom: 8px; }
+.wcard .meal-h h2 { margin: 0; }
+.wcard .tiles { margin-top: 10px; }
+.wcard .tile b.up { color: var(--good-ink); } .wcard .tile b.down { color: var(--over-ink); }
+.wnote { margin: 4px 0 0; }
+.legend-line .k.trend { border-top: 3px solid var(--accent-2); }
+.bf { display: grid; grid-template-columns: 1fr 120px; gap: 12px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; }
+.bf label { font-weight: 600; }
+.bf-in { text-align: right; }
+.bf-in.bad { border-color: var(--over); color: var(--over-ink); }

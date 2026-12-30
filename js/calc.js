@@ -304,6 +304,30 @@
     return { minutes, goalKcal, rate, short: raw > cap, rawMinutes: raw, doneKcal, doneMin, leftKcal, leftMin: Math.ceil(leftKcal / Math.max(0.1, rate)), pct: goalKcal ? Math.min(1, doneKcal / goalKcal) : 0, done: leftKcal <= 0.5, items, cap };
   }
 
+  // ---------- weight history ----------
+  const RANGE_DAYS = { "7": 7, "30": 30, "90": 90, "180": 180, "365": 365 };
+  /* The span a weight graph covers. The journey's first day is the left edge when the range reaches back further,
+     and a graph always shows at least a week. "all" runs to the target date. */
+  function weightWindow(key, today, startDate, targetDate) {
+    let from = key === "all" ? startDate : addDays(today, -((RANGE_DAYS[key] || 30) - 1));
+    if (from < startDate) from = startDate;
+    if (daysBetween(from, today) < 6) from = addDays(today, -6);
+    const to = key === "all" && targetDate > today ? targetDate : today;
+    return { from, to };
+  }
+  /* Days since the journey began with no weigh-in, newest first. includeToday adds today if it is still empty. */
+  function missingWeighDates(data, today, includeToday, limit) {
+    const out = [], start = data.profile ? data.profile.startDate : today;
+    for (let d = includeToday ? today : addDays(today, -1); d >= start && out.length < (limit || 400); d = addDays(d, -1)) if (data.weights[d] == null) out.push(d);
+    return out;
+  }
+  /* Smoothed weight: for each weigh-in date, the average of weigh-ins in the 7 days up to and including it. */
+  function trendAverage(weights, dates, windowDays) {
+    const w = windowDays || 7;
+    return dates.map((d) => { const vals = dates.filter((x) => x <= d && daysBetween(x, d) < w).map((x) => weights[x]); return { date: d, kg: vals.reduce((a, v) => a + v, 0) / vals.length }; });
+  }
+  function lastWeighInBefore(weights, date) { let best = null; for (const d of Object.keys(weights)) if (d < date && (best === null || d > best)) best = d; return best; }
+
   // ---- safety checks ----
   const bmi = (kg, cm) => kg / Math.pow(cm / 100, 2);
   const minGoalKg = (cm) => Math.ceil(18.5 * Math.pow(cm / 100, 2) * 10) / 10; // lowest weight with a healthy BMI
@@ -372,7 +396,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);
