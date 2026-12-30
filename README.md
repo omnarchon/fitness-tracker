@@ -53,7 +53,7 @@ Progress > **Photos** keeps a weekly photo log. A card on Today asks for a start
 - **Weeks** lists every photo under its week, newest first. Tap one to see it large, add a note, save or share it, or delete it.
 - **Weekly summary:** under Progress > Habits the summary has a Progress photo row for every week, and on the current week a reminder with an Add photo button when one is due. Below the rows sits a **Photo collage** for that week: each pose you photographed, with the latest earlier photo of the same pose above it so you see before and this week. A pose with nothing earlier gets an empty box, and a week with no earlier photos at all shows just that week's. Tap a photo to see it large, or **Save or share collage** to make it one picture (see below). **Share summary** sends the text and, on an iPhone, that week's collage as a picture with it. The picture is made while the summary is open, so the share sheet opens straight away. If the phone cannot share a picture, or the week has no photos, only the text is sent, with the photo count. Switching photos off in Settings hides all of this.
 - **Photo streak badges:** a week counts when it has at least one photo. Photos in 2, 4 and 8 weeks in a row unlock the **2-, 4- and 8-week photo streak** milestones. The Photos tab shows your current run, and if this week has no photo yet the run from last week stays alive until the week ends. Once the run is two weeks or more, the strip also shows one small photo for each week of it (the latest eight), and **Save or share** makes them one picture titled with the full length of the run. When a photo unlocks a photo streak badge, the confirmation at the bottom shows the badge's latest four photos beside a **See photos** button that opens the badge collage; it stays on screen for seven seconds instead of the usual few. Tap an unlocked photo streak badge (Progress > Habits) to see the photos that earned it: one for each week of the run, in rows of four, lined up on the pose you used most. **Save or share** makes it one picture.
-- **Goal photo badge:** once your weight reaches your goal, Today asks for a goal photo. Any photo logged on or after the day you reached it unlocks the **Goal photo** milestone under Progress > Habits.
+- **Goal photo badge:** once your weight reaches your goal, Today asks for a goal photo. Any photo logged on or after the day you reached it unlocks the **Goal photo** milestone under Progress > Habits. The unlock message then shows the goal photo beside your earliest earlier photo of the same pose (or of any pose, or the goal photo alone if it is your first), with a **See photos** button. Tap the unlocked badge any time to open the same picture, titled Goal reached, with your weight under each photo and **Save or share**. If the same photo also unlocks a photo streak badge, the message shows the goal photos.
 - **Privacy:** pictures are shrunk on the phone and kept in the browser's own database (IndexedDB). They are never uploaded. Erase all data removes them.
 - **Backup:** the Excel workbook has a Photo Log sheet that lists date, pose, weight and note, but it cannot hold the pictures, so import does not bring them back. Use Save or share on a photo to keep a copy.
 
@@ -86,6 +86,12 @@ The streak strip on the Photos tab (sample images):
 The unlock message after the photo that earned the 4-week badge (sample images):
 
 <img src="docs/screenshots/photo-streak-unlock-dark.png" alt="Progress, photos tab, with the 4-week photo streak unlocked message showing four photos and a See photos button (sample images)" width="320">
+
+The goal photo collage, made by the app from sample photos:
+
+| Dark | Light |
+|---|---|
+| <img src="docs/screenshots/goal-photo-collage-dark.jpg" alt="Goal reached collage with an earlier photo beside the goal photo, dark theme (sample images)" width="420"> | <img src="docs/screenshots/goal-photo-collage-light.jpg" alt="Goal reached collage with an earlier photo beside the goal photo, light theme (sample images)" width="420"> |
 
 ### Weekly photo collage
 

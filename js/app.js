@@ -681,6 +681,12 @@
       '<p class="muted">' + (plan.compare ? "Each pose, before and this week." : "This week's photos. Next week's will sit beside them.") + '</p><div class="row-btns"><button type="button" class="btn sm ghost" data-act="wkCollage" data-from="' + w.from + '" data-to="' + w.to + '">Save or share collage</button></div></div>';
   }
   // a photo streak badge opens the photos that earned it: one per week, a row of up to four
+  // the goal photo badge: the first photo of that pose beside the one taken at the goal weight
+  function goalCollage() {
+    const gp = Calc.goalPhotos(S, today()); if (!gp) return false;
+    const cells = gp.cells, kgs = cells.map((p) => p.kg).filter((k) => typeof k === "number");
+    collageOpen({ rows: [{ pose: gp.after.pose, cells }], blank: true, count: cells.length, kgFirst: kgs.length ? kgs[0] : null, kgLast: kgs.length ? kgs[kgs.length - 1] : null, title: "Goal reached", sub: gp.before ? "Where you started, and your goal photo" : "Your goal photo" }, "goal-photo.jpg", "Your goal photo" + (gp.before ? " beside your earliest photo" : ""), "Goal photo"); return true;
+  }
   function streakCollage(n) {
     const sp = Calc.streakPhotos(S, n, today()); if (!sp) return false;
     streakOpen(sp, n + "-week photo streak", "Weeks " + sp.weeks[0] + " to " + sp.weeks[sp.weeks.length - 1] + ", a photo every week", "photo-streak-" + n + "-weeks.jpg"); return true;
@@ -880,8 +886,9 @@
     if (ui.tab !== "progress") { ui.enter = true; ui.dir = ui.tab === "settings" ? -1 : 1; ui.tab = "progress"; }
     window.scrollTo(0, 0); closeSheet(); render();
     if (unlocked.length) {
-      burst(); const top = unlocked.filter((m) => /^pstreak\d+$/.test(m.id)).pop(), sp = top && Calc.streakPhotos(S, +top.id.slice(7), today());
-      toast(unlocked.map((m) => m.title).join(" and ") + (unlocked.length === 1 ? " badge" : " badges") + " unlocked!", null, sp ? { pics: sp.cells.slice(-4), label: "See photos", act: "badge", id: top.id } : null);
+      burst(); const goal = unlocked.find((m) => m.id === "goalphoto"), top = goal || unlocked.filter((m) => /^pstreak\d+$/.test(m.id)).pop();
+      const pics = goal ? (Calc.goalPhotos(S, today()) || { cells: [] }).cells : top ? (Calc.streakPhotos(S, +top.id.slice(7), today()) || { cells: [] }).cells.slice(-4) : [];
+      toast(unlocked.map((m) => m.title).join(" and ") + (unlocked.length === 1 ? " badge" : " badges") + " unlocked!", null, pics.length ? { pics, label: "See photos", act: "badge", id: top.id } : null);
     } else toast("Photo saved · Week " + Calc.photoWeekNo(S.profile.startDate, date));
   }
   function photoViewSheet(p) {
@@ -989,7 +996,7 @@
     const stile = (l, v) => '<div class="tile"><span>' + l + "</span><b>" + v.current + ' <small class="u">' + (v.current === 1 ? "day" : "days") + "</small></b><small>best " + v.best + "</small></div>";
     C.streaks = '<section class="card"><h2>Streaks</h2><div class="tiles">' + stile("Food log", sk.food) + stile("Workouts", sk.workout) + stile("Water goal", sk.water) + "</div>" +
       '<div class="meal-h sub"><h2>Milestones</h2><span>' + unlocked + " of " + ms.length + " unlocked</span></div><div class=\"badges\">" +
-      ms.map((m) => '<button type="button" class="badge' + (m.done ? " done" : "") + '" data-act="badge" data-id="' + m.id + '"><i class="bico" aria-hidden="true"></i><b>' + esc(m.title) + "</b><small>" + (m.done ? (m.id.indexOf("pstreak") === 0 ? "Unlocked · see photos" : "Unlocked") : n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "")) + '</small><span class="mini"><i style="width:' + Math.round(m.pct * 100) + '%"></i></span></button>').join("") + "</div></section>";
+      ms.map((m) => '<button type="button" class="badge' + (m.done ? " done" : "") + '" data-act="badge" data-id="' + m.id + '"><i class="bico" aria-hidden="true"></i><b>' + esc(m.title) + "</b><small>" + (m.done ? (m.id.indexOf("pstreak") === 0 || m.id === "goalphoto" ? "Unlocked · see photos" : "Unlocked") : n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "")) + '</small><span class="mini"><i style="width:' + Math.round(m.pct * 100) + '%"></i></span></button>').join("") + "</div></section>";
     C.macro = '<section class="card"><h2>Where your calories come from</h2><div id="chMacro"></div></section>';
     C.meal = '<section class="card"><h2>Calories by meal</h2><div id="chMeal"></div></section>';
     const subs = [["overview", "Overview"], ["trends", "Trends"], ["habits", "Habits"], ["photos", "Photos"]], ps = ui.ps || "overview";
@@ -1755,7 +1762,7 @@
     pdStep(el) { const d = Calc.addDays(pdate(), +el.dataset.s); if (d <= today()) selectDay(d, false); },
     openDay(el) { ui.date = el.dataset.d; ui.tab = "today"; ui.enter = true; window.scrollTo(0, 0); render(); },
     openFood(el) { ui.date = el.dataset.d; ui.tab = "food"; ui.enter = true; window.scrollTo(0, 0); render(); },
-    badge(el) { if (el.closest("#toast")) $("#toast").classList.remove("show"); const m = Calc.milestones(S, today()).find((x) => x.id === el.dataset.id); if (m && m.done && /^pstreak\d+$/.test(m.id) && streakCollage(+m.id.slice(7))) return; if (m) toast(m.desc + (m.done ? ". Unlocked." : ". " + n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "") + " so far.")); },
+    badge(el) { if (el.closest("#toast")) $("#toast").classList.remove("show"); const m = Calc.milestones(S, today()).find((x) => x.id === el.dataset.id); if (m && m.done && ((/^pstreak\d+$/.test(m.id) && streakCollage(+m.id.slice(7))) || (m.id === "goalphoto" && goalCollage()))) return; if (m) toast(m.desc + (m.done ? ". Unlocked." : ". " + n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "") + " so far.")); },
     checkIn: checkInOpen,
     copyAll() { performCopy(Calc.addDays(today(), -1), today(), null); },
     ciFeel(el) { ui.sheet.feeling = el.dataset.f; renderCheckIn(); },

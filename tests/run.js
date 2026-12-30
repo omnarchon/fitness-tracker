@@ -455,6 +455,18 @@ test("goal photo badge: needs a photo on or after the day the goal weight was re
   const m = journeyData(88, 81, ["brisk"], 45).d; assert(!Calc.milestones(m, day(5)).some((x) => x.id === "goalphoto"), "no goal-photo badge when maintaining weight");
   assert.equal(Calc.milestones(d, day(40)).filter((x) => x.done).length, Calc.milestones(d, day(40)).filter((x) => x.pct === 1).length);
 });
+test("goal photos: the goal photo beside the earliest earlier photo of the same pose", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), day = (n) => Calc.addDays(T0, n);
+  assert.equal(Calc.goalPhotos(d, day(31)), null, "nothing before the goal");
+  d.weights[day(30)] = 80; assert.equal(Calc.goalPhotos(d, day(31)), null, "goal reached but no photo yet");
+  d.photos = [{ id: "g", date: day(30), pose: "front", kg: 80 }];
+  let r = Calc.goalPhotos(d, day(31)); assert.equal(r.before, null); assert.deepEqual(r.cells.map((p) => p.id), ["g"], "the goal photo alone when it is the only photo");
+  d.photos = [{ id: "s0", date: day(1), pose: "side", kg: 88 }, { id: "f1", date: day(8), pose: "front", kg: 87 }, { id: "f0", date: day(2), pose: "front", kg: 88 }, { id: "g", date: day(30), pose: "front", kg: 80 }, { id: "g2", date: day(30), pose: "side", kg: 80 }];
+  r = Calc.goalPhotos(d, day(31)); assert.equal(r.after.id, "g"); assert.deepEqual(r.cells.map((p) => p.id), ["f0", "g"], "the earliest front photo, not a later one or the side");
+  d.photos = [{ id: "s0", date: day(1), pose: "side", kg: 88 }, { id: "g", date: day(30), pose: "front", kg: 80 }, { id: "g2", date: day(30), pose: "back", kg: 80 }];
+  assert.deepEqual(Calc.goalPhotos(d, day(31)).cells.map((p) => p.id), ["s0", "g"], "no earlier front: the earliest photo of any pose");
+  d.photos = [{ id: "g", date: day(30), pose: "front", kg: 80 }, { id: "g2", date: day(30), pose: "side", kg: 80 }]; assert.equal(Calc.goalPhotos(d, day(31)).before, null, "a photo from the same day is not where you started");
+});
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
 });
