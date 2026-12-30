@@ -1,5 +1,5 @@
 /* Offline cache. Bump CACHE when any file changes so phones pick up the new version. */
-const CACHE = "fitness-tracker-v1";
+const CACHE = "fitness-tracker-v2";
 const FILES = [
   "./", "index.html", "styles.css", "manifest.webmanifest",
   "js/foods.js", "js/calc.js", "js/xlsx.js", "js/store.js", "js/charts.js", "js/app.js",

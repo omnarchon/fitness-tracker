@@ -92,9 +92,11 @@
     const big = over ? "+" + n0(s.eaten - s.budget) : n0(Math.max(0, s.left));
     const small = over ? "kcal over" : "kcal left";
     let h = "";
+    if (S.plan.ver !== 2 && !S.plan.manual) h += '<button class="banner" data-act="recalc">Your plan now counts your exercise minutes. Tap to recalculate your daily targets.</button>';
     if (needsBackup()) h += '<button class="banner" data-act="export">Back up your data to Excel. Last backup: ' + (S.lastExport ? esc(shortDate(S.lastExport)) : "never") + "</button>";
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small) + '</div><div class="hero-stats">' +
-      stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div></section>";
+      stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
+      (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + "</section>";
     h += '<section class="card"><h2>Macros</h2>' + macroBar("Protein", s.p, pl.protein, "var(--protein)") + macroBar("Carbs", s.c, pl.carbs, "var(--carbs)") + macroBar("Fat", s.f, pl.fat, "var(--fat)") + "</section>";
     if (s.eaten > s.budget) h += burnCard(s);
     else if (s.eaten > pl.kcal) h += '<section class="card good"><h2>Covered by your activity</h2><p>You ate ' + n0(s.eaten - pl.kcal) + " kcal over your target, and today's activity (" + n0(s.burned) + " kcal) balances it.</p></section>";
@@ -117,7 +119,8 @@
   function goalLine() {
     const pr = S.profile, cur = Calc.latestWeightKg(S, today()), left = cur - pr.goalWeightKg;
     if (Math.abs(left) < 0.05) return "At your goal weight of " + wFmt(pr.goalWeightKg);
-    return n1(Math.abs(wDisp(left))) + " " + wUnit() + (left > 0 ? " to lose" : " to gain") + " to reach " + wFmt(pr.goalWeightKg);
+    const fin = S.plan && S.plan.finishDate ? " Projected goal date: " + shortDate(S.plan.finishDate) + " (" + Math.max(0, Calc.daysBetween(today(), S.plan.finishDate)) + " days)." : "";
+    return n1(Math.abs(wDisp(left))) + " " + wUnit() + (left > 0 ? " to lose" : " to gain") + " to reach " + wFmt(pr.goalWeightKg) + "." + fin;
   }
   function needsBackup() {
     if (!S.foods.length && !S.weights[today()]) return false;
@@ -256,6 +259,8 @@
   function viewSettings() {
     const pr = S.profile, pl = S.plan;
     let h = '<section class="card"><h2>Your daily plan</h2><div class="tiles four">' + tile("Calories", n0(pl.kcal)) + tile("Protein", n0(pl.protein) + " g") + tile("Carbs", n0(pl.carbs) + " g") + tile("Fat", n0(pl.fat) + " g") + "</div>" +
+      (pl.finishDate ? '<div class="kv"><span>Projected goal date</span><b>' + esc(shortDate(pl.finishDate)) + " (" + Math.max(0, Calc.daysBetween(today(), pl.finishDate)) + " days)</b></div>" : "") +
+      (pl.workoutKcal ? '<div class="kv"><span>Daily exercise in plan</span><b>' + n0(pr.exerciseGoalMin) + " min (about " + n0(pl.workoutKcal) + " kcal)</b></div>" : "") +
       '<p class="muted">Goal: ' + wFmt(pr.startWeightKg) + " to " + wFmt(pr.goalWeightKg) + " by " + esc(shortDate(pr.targetDate)) + (pl.manual ? ". Targets set by hand." : ".") + "</p>" +
       '<div class="row-btns"><button class="btn sm" data-act="recalc">Recalculate from latest weight</button><button class="btn sm ghost" data-act="editProfile">Change goal or profile</button><button class="btn sm ghost" data-act="editTargets">Set targets by hand</button></div></section>';
     h += '<section class="card"><h2>Daily goals</h2><div class="kv"><span>Exercise</span><b>' + n0(pr.exerciseGoalMin) + ' min</b></div><div class="kv"><span>Steps</span><b>' + n0(pr.stepsGoal) + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="editGoals">Change goals</button></div></section>';
@@ -395,19 +400,21 @@
     return errs;
   }
   function planFromForm(f) {
-    return Calc.makePlan({ sex: f.sex, age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, goalKg: f.goalKg, activity: f.activity, days: Calc.daysBetween(today(), f.target) });
+    return Calc.makePlan({ sex: f.sex, age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, goalKg: f.goalKg, activity: f.activity, exerciseMin: f.exMin, days: Calc.daysBetween(today(), f.target) });
   }
   function renderPlan(st) {
     const f = st.form, p = st.plan, im = f.units === "imperial";
     const W = (kg) => n1(im ? Calc.kgToLb(kg) : kg) + (im ? " lb" : " kg");
     const warns = [];
-    if (p.goal === "lose" && p.capped) warns.push("Reaching " + W(f.goalKg) + " by " + shortDate(f.target) + " would need a bigger daily deficit than is safe. At the pace below you would get there around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b>.");
+    if (p.goal === "lose" && p.capped) warns.push("Reaching " + W(f.goalKg) + " by " + shortDate(f.target) + " would need a bigger daily deficit than is safe, so your calories are held at the safe limit and moving this date earlier will not change them. At this pace you would get there around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b>.");
     if (p.floored) warns.push("Your calories are held at a minimum of " + n0(p.kcal) + " a day. Going lower is not recommended without a doctor.");
     if (p.goal === "gain" && p.capped) warns.push("Gaining that fast would mostly add fat. The plan uses a steady surplus instead, finishing around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b>.");
     let h = '<div class="setup"><h1>Your daily plan</h1><section class="card plan"><div class="plan-kcal"><b>' + n0(p.kcal) + "</b><span>calories a day</span></div><div class=\"tiles\">" +
-      '<div class="tile p"><span>Protein</span><b>' + n0(p.protein) + " g</b></div><div class=\"tile c\"><span>Carbs</span><b>" + n0(p.carbs) + " g</b></div><div class=\"tile f\"><span>Fat</span><b>" + n0(p.fat) + " g</b></div></div></section>";
+      '<div class="tile p"><span>Protein</span><b>' + n0(p.protein) + " g</b></div><div class=\"tile c\"><span>Carbs</span><b>" + n0(p.carbs) + " g</b></div><div class=\"tile f\"><span>Fat</span><b>" + n0(p.fat) + " g</b></div></div>" +
+      (p.finishDays ? '<p class="finish">Projected to reach ' + W(f.goalKg) + " around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b> (" + p.finishDays + " days)</p>" : "") + "</section>";
     h += '<section class="card"><h2>How this is worked out</h2><ul class="how"><li>Your body burns about <b>' + n0(p.bmr) + "</b> kcal at rest and about <b>" + n0(p.tdee) + "</b> kcal a day with your activity.</li>" +
       (p.goal === "maintain" ? "<li>You are at your goal weight, so the plan matches what you burn.</li>" : "<li>Going from " + W(f.weightKg) + " to " + W(f.goalKg) + " by " + esc(shortDate(f.target)) + " means " + (p.goal === "lose" ? "eating about <b>" + n0(Math.abs(p.deficit)) + "</b> kcal less than you burn" : "eating about <b>" + n0(Math.abs(p.deficit)) + "</b> kcal more than you burn") + ", roughly " + n1(Math.abs(im ? Calc.kgToLb(p.weeklyKg) : p.weeklyKg)) + (im ? " lb" : " kg") + " a week.</li>") +
+      (p.workoutKcal ? "<li>Your <b>" + n0(f.exMin) + " min</b> of daily exercise adds about <b>" + n0(p.workoutKcal) + "</b> kcal to what you burn, so it raises your calories and shortens the time to your goal.</li>" : "<li>No daily exercise is counted. Add exercise minutes to eat a little more and reach your goal sooner.</li>") +
       "<li>Protein is set near 1.8 g per kg of body weight, fat at about 27% of calories, and carbs fill the rest.</li></ul>" +
       warns.map((w) => '<p class="note">' + w + "</p>").join("") + '<p class="muted">General guidance, not medical advice. Talk to a doctor before big changes, especially with a health condition.</p></section>';
     h += '<button class="btn block" data-act="startTracking">' + (S.profile ? "Save this plan" : "Start tracking") + '</button><button class="btn ghost block" data-act="backToForm">Change my answers</button>';
@@ -420,7 +427,7 @@
     const f = st.form, p = st.plan, t = today();
     const was = S.profile;
     S.profile = { units: f.units, sex: f.sex, age: f.age, heightCm: f.heightCm, activity: f.activity, startWeightKg: f.weightKg, goalWeightKg: f.goalKg, startDate: t, targetDate: f.target, exerciseGoalMin: f.exMin, stepsGoal: f.steps };
-    S.plan = { kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, bmr: p.bmr, tdee: p.tdee, deficit: p.deficit, weeklyKg: p.weeklyKg, manual: false, createdAt: t };
+    S.plan = { ver: 2, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, bmr: p.bmr, tdee: p.tdee, workoutKcal: p.workoutKcal, deficit: p.deficit, weeklyKg: p.weeklyKg, finishDays: p.finishDays, finishDate: p.finishDays ? Calc.addDays(t, p.finishDays) : null, manual: false, createdAt: t };
     if (!st.recalc || S.weights[t] == null) S.weights[t] = Calc.round(f.weightKg, 1);
     commit(); ui.setup = null; ui.tab = "today"; ui.date = t; render();
     toast(was ? "Plan updated" : "You are set. Add your first meal.");
@@ -522,7 +529,12 @@
       const pr = S.profile;
       openSheet("Daily goals", '<div class="two"><div><label class="lbl" for="ge">Exercise min</label><input id="ge" type="text" inputmode="numeric" value="' + pr.exerciseGoalMin + '"></div><div><label class="lbl" for="gs">Steps</label><input id="gs" type="text" inputmode="numeric" value="' + pr.stepsGoal + '"></div></div><button class="btn block" data-act="saveGoals">Save</button>');
     },
-    saveGoals() { const e = num("ge"), s = num("gs"); if (!e || !s) { toast("Enter both goals."); return; } S.profile.exerciseGoalMin = Math.round(e); S.profile.stepsGoal = Math.round(s); commit(); closeSheet(); render(); },
+    saveGoals() {
+      const e = num("ge"), s = num("gs"); if (!e || !s) { toast("Enter both goals."); return; }
+      const changed = Math.round(e) !== S.profile.exerciseGoalMin;
+      S.profile.exerciseGoalMin = Math.round(e); S.profile.stepsGoal = Math.round(s); commit(); closeSheet();
+      if (changed && !S.plan.manual) { ACT.recalc(); toast("Exercise changed, so your plan is recalculated. Review and save it."); } else render();
+    },
     export: doExport,
     importPick() { $("#importFile").click(); },
     confirmImport() { S = Store.normalize(ui.pendingImport); ui.pendingImport = null; commit(); closeSheet(); ui.setup = null; ui.tab = S.profile ? "today" : "today"; ui.date = today(); render(); toast("Data imported"); },

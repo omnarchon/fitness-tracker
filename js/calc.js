@@ -1,13 +1,15 @@
 /* Pure calculation helpers: dates, units, calorie/macro plan, burn-off suggestions. */
 (function (root) {
   const KCAL_PER_KG = 7700;
+  // Daily life outside planned workouts. Workouts are added separately from the exercise minutes.
   const ACTIVITY = {
     sedentary: { f: 1.2, steps: 3000, label: "Mostly sitting", hint: "Desk job, little walking" },
-    light: { f: 1.375, steps: 5000, label: "Lightly active", hint: "Some walking, exercise 1-3 days a week" },
-    moderate: { f: 1.55, steps: 7500, label: "Moderately active", hint: "On your feet a lot, exercise 3-5 days a week" },
-    active: { f: 1.725, steps: 10000, label: "Very active", hint: "Hard exercise 6-7 days a week" },
-    very: { f: 1.9, steps: 12500, label: "Extremely active", hint: "Physical job plus daily training" },
+    light: { f: 1.3, steps: 5000, label: "Lightly active", hint: "Some walking, on your feet part of the day" },
+    moderate: { f: 1.4, steps: 7500, label: "Moderately active", hint: "On your feet most of the day" },
+    active: { f: 1.5, steps: 10000, label: "Very active", hint: "Physical job" },
+    very: { f: 1.6, steps: 12500, label: "Extremely active", hint: "Heavy physical job" },
   };
+  const PLAN_WORKOUT_MET = 5; // a typical mix of walking, gym and sport
 
   // MET values (compendium-style estimates). Burn is net of resting: (MET - 1).
   const ACTIVITIES = [
@@ -53,10 +55,12 @@
   function bmr(p) { return 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === "male" ? 5 : -161); }
 
   /* Build a daily calorie and macro plan.
-     p: { sex, age, heightCm, weightKg, goalKg, days, activity } */
+     p: { sex, age, heightCm, weightKg, goalKg, days, activity, exerciseMin }
+     Daily burn = resting burn x activity outside workouts + the planned workout minutes. */
   function makePlan(p) {
     const b = bmr(p);
-    const tdee = b * (ACTIVITY[p.activity] || ACTIVITY.light).f;
+    const workoutKcal = Math.round(activityKcal(PLAN_WORKOUT_MET, p.weightKg, p.exerciseMin || 0));
+    const tdee = b * (ACTIVITY[p.activity] || ACTIVITY.light).f + workoutKcal;
     const days = Math.max(1, p.days);
     const diffKg = p.weightKg - p.goalKg; // positive = lose
     const wanted = (diffKg * KCAL_PER_KG) / days; // positive = daily deficit wanted
@@ -83,7 +87,7 @@
     const onTime = !(losing || gaining) || (finishDays !== null && finishDays <= days + 1);
 
     return {
-      bmr: Math.round(b), tdee: Math.round(tdee), kcal, protein, carbs, fat,
+      bmr: Math.round(b), tdee: Math.round(tdee), workoutKcal, kcal, protein, carbs, fat,
       deficit: Math.round(deficit), weeklyKg: round((deficit * 7) / KCAL_PER_KG, 2),
       days, finishDays, onTime, capped: wanted > maxDeficit + 1 || wanted < -maxSurplus - 1, floored,
       goal: losing ? "lose" : gaining ? "gain" : "maintain",
@@ -137,10 +141,12 @@
     const stepKcal = Math.max(0, steps - base) * kcalPerStep(kg);
     const burned = actKcal + stepKcal;
     const target = data.plan ? data.plan.kcal : 0;
-    const budget = target + burned;
+    const planned = data.plan && data.plan.workoutKcal ? data.plan.workoutKcal : 0; // already counted in the target
+    const extra = Math.max(0, burned - planned);
+    const budget = target + extra;
     return {
       date, foods, eaten: t.kcal, p: t.p, c: t.c, f: t.f, actMin, actKcal, steps, stepKcal, burned,
-      target, budget, left: budget - t.kcal, over: Math.max(0, t.kcal - budget), kg,
+      target, planned, extra, budget, left: budget - t.kcal, over: Math.max(0, t.kcal - budget), kg,
       weight: data.weights[date] != null ? data.weights[date] : null,
     };
   }

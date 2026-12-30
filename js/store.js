@@ -85,7 +85,7 @@
       ["startWeightKg", pr.startWeightKg], ["goalWeightKg", pr.goalWeightKg], ["startDate", pr.startDate], ["targetDate", pr.targetDate],
       ["exerciseGoalMin", pr.exerciseGoalMin], ["stepsGoal", pr.stepsGoal],
       ["planKcal", pl.kcal], ["planProtein", pl.protein], ["planCarbs", pl.carbs], ["planFat", pl.fat],
-      ["planManual", pl.manual ? 1 : 0], ["bmr", pl.bmr], ["tdee", pl.tdee], ["deficit", pl.deficit], ["weeklyKg", pl.weeklyKg], ["planCreated", pl.createdAt],
+      ["planManual", pl.manual ? 1 : 0], ["planVer", pl.ver], ["planWorkoutKcal", pl.workoutKcal], ["planFinishDate", pl.finishDate], ["planFinishDays", pl.finishDays], ["bmr", pl.bmr], ["tdee", pl.tdee], ["deficit", pl.deficit], ["weeklyKg", pl.weeklyKg], ["planCreated", pl.createdAt],
       ["exportedOn", today]];
     return [
       { name: "Daily Summary", widths: [12, 12, 12, 14, 12, 11, 11, 9, 12, 9, 12], numFmt: [0, 3, 3, 3, 3, 2, 2, 2, 3, 3, 2], rows: summary },
@@ -141,7 +141,7 @@
       };
       d.plan = {
         kcal: num(prof.planKcal), protein: num(prof.planProtein), carbs: num(prof.planCarbs), fat: num(prof.planFat),
-        manual: num(prof.planManual) === 1, bmr: num(prof.bmr), tdee: num(prof.tdee), deficit: num(prof.deficit), weeklyKg: num(prof.weeklyKg),
+        manual: num(prof.planManual) === 1, ver: num(prof.planVer) || undefined, workoutKcal: num(prof.planWorkoutKcal), finishDate: normDate(prof.planFinishDate), finishDays: num(prof.planFinishDays) || null, bmr: num(prof.bmr), tdee: num(prof.tdee), deficit: num(prof.deficit), weeklyKg: num(prof.weeklyKg),
         createdAt: normDate(prof.planCreated) || d.profile.startDate,
       };
     }

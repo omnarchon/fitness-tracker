@@ -186,3 +186,7 @@ select { padding-right: 8px; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-width: 360px) { .hero, .donut { grid-template-columns: 1fr; justify-items: center; } .burn { grid-template-columns: repeat(2, 1fr); } }
+
+.hero-note { grid-column: 1 / -1; margin: 4px 0 0; font-size: 13px; }
+.finish { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.finish b { color: var(--ink); }
