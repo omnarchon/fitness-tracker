@@ -116,10 +116,19 @@
   }
 
   /* Progress ring as a string. */
-  function ring(frac, color, size, big, small) {
-    const r = 62, c = 2 * Math.PI * r, f = Math.min(1, Math.max(0, frac));
-    return '<svg class="ring" viewBox="0 0 160 160" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(big + " " + small) + '"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--accent-2)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs><circle cx="80" cy="80" r="' + r + '" fill="none" class="ring-bg" stroke-width="14"/><circle cx="80" cy="80" r="' + r + '" fill="none" class="ring-fg" stroke="' + (color === "var(--accent)" ? "url(#rg)" : color) + '" stroke-width="14" stroke-linecap="round" data-dash="' + (c * f).toFixed(1) + " " + c.toFixed(1) + '" style="stroke-dasharray:0 ' + c.toFixed(1) + '" transform="rotate(-90 80 80)"/><text class="ring-big" x="80" y="82" text-anchor="middle">' + esc(big) + '</text><text class="ring-small" x="80" y="104" text-anchor="middle">' + esc(small) + "</text></svg>";
+  function ring(frac, color, size, big, small, from) {
+    const r = 62, c = 2 * Math.PI * r, f = Math.min(1, Math.max(0, frac)), f0 = Math.min(1, Math.max(0, from || 0));
+    return '<svg class="ring" viewBox="0 0 160 160" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(big + " " + small) + '"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--accent-2)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs><circle cx="80" cy="80" r="' + r + '" fill="none" class="ring-bg" stroke-width="14"/><circle cx="80" cy="80" r="' + r + '" fill="none" class="ring-fg" stroke="' + (color === "var(--accent)" ? "url(#rg)" : color) + '" stroke-width="14" stroke-linecap="round" data-dash="' + (c * f).toFixed(1) + " " + c.toFixed(1) + '" style="stroke-dasharray:' + (c * f0).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 80 80)"/><text class="ring-big" x="80" y="82" text-anchor="middle">' + esc(big) + '</text><text class="ring-small" x="80" y="104" text-anchor="middle">' + esc(small) + "</text></svg>";
   }
 
-  FT.Charts = { line, bars, donut, ring };
+  /* Concentric progress rings (outer first). Each item: { frac, color, label }. They fill in when the page animates in. */
+  function rings(items, size) {
+    const w = 12, gap = 4, out = items.map((it, i) => {
+      const r = 70 - i * (w + gap), c = 2 * Math.PI * r, f = Math.min(1, Math.max(0, it.frac));
+      return '<circle cx="80" cy="80" r="' + r + '" fill="none" class="ring-bg" stroke-width="' + w + '"/><circle cx="80" cy="80" r="' + r + '" fill="none" class="ring-fg' + (f >= 1 ? " full" : "") + '" stroke="' + it.color + '" stroke-width="' + w + '" stroke-linecap="round" data-dash="' + (c * f).toFixed(1) + " " + c.toFixed(1) + '" style="stroke-dasharray:0 ' + c.toFixed(1) + '" transform="rotate(-90 80 80)"/>';
+    }).join("");
+    return '<svg class="ring rings" viewBox="0 0 160 160" width="' + size + '" height="' + size + '" role="img" aria-label="' + esc(items.map((it) => it.label).join(", ")) + '">' + out + "</svg>";
+  }
+
+  FT.Charts = { line, bars, donut, ring, rings };
 })(typeof self !== "undefined" ? self : this);

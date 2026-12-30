@@ -9,7 +9,7 @@
   const COMMON = ["Roti / chapati, plain", "White rice, cooked", "Dal tadka", "Paneer butter masala", "Chicken curry", "Egg, boiled", "Idli", "Plain dosa", "Poha", "Curd / dahi, full fat", "Masala chai with sugar", "Banana"];
 
   let S = Store.load();
-  const ui = { tab: "today", date: Calc.todayISO(), range: "30", pm: (function () { try { return localStorage.getItem("ft.pm") || "weight"; } catch (e) { return "weight"; } })(), pd: null, wr: (function () { try { return localStorage.getItem("ft.wr") || "30"; } catch (e) { return "30"; } })(), setup: null, sheet: null, toastTimer: null };
+  const ui = { ps: (function () { try { return localStorage.getItem("ft.ps") || "overview"; } catch (e) { return "overview"; } })(), tab: "today", date: Calc.todayISO(), range: "30", pm: (function () { try { return localStorage.getItem("ft.pm") || "weight"; } catch (e) { return "weight"; } })(), pd: null, wr: (function () { try { return localStorage.getItem("ft.wr") || "30"; } catch (e) { return "30"; } })(), setup: null, sheet: null, toastTimer: null };
   const today = () => Calc.todayISO();
 
   // ---------- helpers ----------
@@ -67,6 +67,7 @@
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
     flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2.2 1.2.8 2 1.6 2.4C10.2 8.6 10.6 5.6 12 3z"/>',
+    scale: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 10a5 5 0 0 1 7 0M12 10.2l1.7 2"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>',
   };
   const ico = (k) => '<svg viewBox="0 0 24 24" class="ico" aria-hidden="true">' + ICON[k] + "</svg>";
@@ -83,10 +84,9 @@
     if (dated) head += '<div class="datebar"><button data-act="day" data-d="-1" aria-label="Previous day">‹</button><label class="dl"><span>' + esc(dayLabel(ui.date, true)) + '</span><input id="dayPick" type="date" max="' + today() + '" value="' + ui.date + '" aria-label="Pick a date"></label><button data-act="day" data-d="1" aria-label="Next day"' + (ui.date >= today() ? " disabled" : "") + ">›</button></div>";
     $("#top").innerHTML = head;
     const views = { today: viewToday, food: viewFood, drinks: viewDrinks, move: viewMove, progress: viewProgress, settings: viewSettings };
-    $("#main").className = ui.enter ? "enter" : ""; ui.enter = false;
+    $("#main").className = ui.enter ? "enter " + (ui.dir < 0 ? "back" : "fwd") : ui.sub ? "subswap" : ""; ui.enter = false; ui.sub = false;
     $("#main").innerHTML = views[ui.tab]();
-    $("#tabs").innerHTML = ["today", "food", "drinks", "move", "progress"].map((t) => '<button class="tab' + (ui.tab === t ? " on" : "") + '" data-act="tab" data-tab="' + t + '">' + ico(t) + "<span>" + { today: "Today", food: "Food", drinks: "Drinks", move: "Activity", progress: "Progress" }[t] + "</span></button>").join("");
-    $("#tabs").hidden = ui.tab === "settings";
+    renderTabs(); decorate();
     if (ui.tab === "progress") drawProgress();
     if (ui.tab === "move") drawMoveChart();
     if (ui.tab === "drinks") drawDrinksChart();
@@ -94,6 +94,67 @@
     animateIn();
     celebrateStreak();
   }
+
+  // ---------- tab bar, entrance, swipe, flash ----------
+  const TABS = ["today", "food", "drinks", "move", "progress"], TAB_LABEL = { today: "Today", food: "Food", drinks: "Drinks", move: "Activity", progress: "Progress" };
+  function renderTabs() {
+    const bar = $("#tabs");
+    if (!bar.querySelector(".tab")) bar.innerHTML = '<i class="tab-ind" aria-hidden="true"></i>' + TABS.map((t) => '<button class="tab" data-act="tab" data-tab="' + t + '">' + ico(t) + "<span>" + TAB_LABEL[t] + "</span></button>").join("");
+    bar.hidden = ui.tab === "settings";
+    bar.querySelectorAll(".tab").forEach((b) => {
+      const on = b.dataset.tab === ui.tab;
+      if (on && !b.classList.contains("on")) { b.classList.add("pop"); setTimeout(() => b.classList.remove("pop"), 450); }
+      b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    placeInd();
+  }
+  function placeInd() {
+    const bar = $("#tabs"), b = bar.querySelector(".tab.on"), i = bar.querySelector(".tab-ind"); if (!b || !i || bar.hidden) return;
+    i.style.transform = "translateX(" + (b.offsetLeft + b.offsetWidth / 2 - 15) + "px)";
+    if (!i.classList.contains("ready")) requestAnimationFrame(() => i.classList.add("ready"));
+  }
+  window.addEventListener("resize", placeInd);
+  // Called after every render: stagger the cards in, flash rows that were just added, show the add button once the quick actions scroll away.
+  function decorate() {
+    const main = $("#main"); [...main.children].forEach((el, i) => el.style.setProperty("--i", Math.min(i, 10)));
+    const rows = [...main.querySelectorAll(".swrow[data-id]")], key = ui.tab + ui.date;
+    if (ui.seenKey !== key || !ui.seen) { ui.seenKey = key; ui.seen = new Set(rows.map((r) => r.dataset.id)); }
+    else rows.forEach((r) => { if (!ui.seen.has(r.dataset.id)) { r.classList.add("flash"); ui.seen.add(r.dataset.id); } });
+    if (ui.focusMeal) { const el = $("#meal-" + ui.focusMeal); ui.focusMeal = null; if (el) { el.classList.add("pulse"); setTimeout(() => el.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" }), 60); setTimeout(() => el.classList.remove("pulse"), 1400); } }
+    if (ui.io) { ui.io.disconnect(); ui.io = null; }
+    const q = $(".qacts");
+    if (!q || !("IntersectionObserver" in window)) { document.body.classList.toggle("fab-on", !!$(".fab") && !q); return; }
+    ui.io = new IntersectionObserver((es) => { document.body.classList.toggle("fab-on", !es[0].isIntersecting && es[0].boundingClientRect.top < 0); }, { threshold: 0 });
+    ui.io.observe(q); document.body.classList.remove("fab-on");
+  }
+  // A row you can swipe left to delete. Deleting can be undone.
+  const swRow = (kind, id, inner) => '<div class="swrow" data-kind="' + kind + '" data-id="' + id + '"><span class="sw-del" aria-hidden="true">Delete</span>' + inner + "</div>";
+  const SW_LIST = { food: ["foods", (e) => e.name], drink: ["drinks", (e) => e.name], act: ["exercise", (e) => e.type] };
+  function swipeDelete(row) {
+    const [key, label] = SW_LIST[row.dataset.kind], i = S[key].findIndex((x) => x.id === row.dataset.id); if (i < 0) return;
+    const e = S[key][i], h = row.offsetHeight; row.style.height = h + "px"; void row.offsetHeight; row.classList.add("gone"); row.style.height = "0px";
+    setTimeout(() => { const j = S[key].findIndex((x) => x.id === e.id); if (j >= 0) S[key].splice(j, 1); commit(); render(); toast("Deleted " + label(e), () => { S[key].splice(Math.min(i, S[key].length), 0, e); commit(); render(); }); }, calm() ? 0 : 230);
+  }
+  (function swipeSetup() {
+    let st = null;
+    document.addEventListener("pointerdown", (e) => {
+      const it = e.target.closest(".swrow > .item"); if (!it || (e.pointerType === "mouse" && e.button !== 0)) return;
+      st = { it, row: it.parentNode, x: e.clientX, y: e.clientY, dx: 0, on: false, id: e.pointerId };
+    });
+    document.addEventListener("pointermove", (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.on) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.4 && dx < 0) { st.on = true; st.row.classList.add("drag"); try { st.it.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } } else if (Math.abs(dy) > 12) { st = null; return; } else return; }
+      st.dx = Math.min(0, dx); st.it.style.transition = "none"; st.it.style.transform = "translateX(" + st.dx + "px)";
+      st.row.classList.toggle("armed", st.dx < -96);
+    });
+    const end = () => {
+      if (!st) return; const s2 = st; st = null; if (!s2.on) return;
+      ui.noClick = Date.now() + 350; s2.row.classList.remove("drag"); s2.it.style.transition = "";
+      if (s2.dx < -96) swipeDelete(s2.row); else { s2.it.style.transform = ""; s2.row.classList.remove("armed"); }
+    };
+    document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+  })();
 
   // ---------- motion ----------
   const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -118,34 +179,60 @@
 
   // ---------- Today ----------
   function viewToday() {
-    const s = Calc.daySummary(S, ui.date), pl = S.plan, pr = S.profile;
+    const s = Calc.daySummary(S, ui.date), pl = S.plan, isToday = ui.date === today();
     const over = s.eaten > s.budget;
     const frac = s.budget > 0 ? s.eaten / s.budget : 0;
     const color = over ? "var(--over)" : frac > 0.9 ? "var(--warn)" : "var(--accent)";
     const big = over ? "+" + n0(s.eaten - s.budget) : n0(Math.max(0, s.left));
     const small = over ? "kcal over" : "kcal left";
     let h = "";
+    // 1. things that need you: banners, reminders, the weekly check-in
     if (S.plan.ver !== 2 && !S.plan.manual) h += '<button class="banner" data-act="recalc">Your plan now counts your exercise minutes. Tap to recalculate your daily targets.</button>';
     if (needsBackup()) h += '<button class="banner" data-act="export">Back up your data to Excel. Last backup: ' + (S.lastExport ? esc(shortDate(S.lastExport)) : "never") + "</button>";
-    h += remindCard();
-    h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small) + '</div><div class="hero-stats">' +
+    h += remindCard() + checkInCard();
+    // 2. the day at a glance
+    h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small, ui.lastFrac) + '</div><div class="hero-stats">' +
       stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
       (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + "</section>";
-    h += streakCard();
-    if (ui.date === today()) h += burnPlanCard(s);
+    ui.lastFrac = frac;
+    // 3. one tap to the four things you do most
+    h += quickActions();
+    // 4. alerts that depend on the day: overeating, streak, same-as-yesterday
+    if (isToday) h += burnPlanCard(s);
     else if (s.eaten > s.budget) h += burnCard(s);
-    else if (s.eaten > pl.kcal) h += '<section class="card good"><h2>Covered by your activity</h2><p>You ate ' + n0(s.eaten - pl.kcal) + " kcal over your target, and today's activity (" + n0(s.burned) + " kcal) balances it.</p></section>";
+    h += streakCard() + copyYesterdayCard();
+    // 5. food: macros, meals, usual foods
     h += '<section class="card"><h2>Macros</h2>' + macroBar("Protein", s.p, pl.protein, "var(--protein)") + macroBar("Carbs", s.c, pl.carbs, "var(--carbs)") + macroBar("Fat", s.f, pl.fat, "var(--fat)") + "</section>";
-    h += hydrationCard(s);
-    const stPct = pr.stepsGoal ? Math.min(100, (s.steps / pr.stepsGoal) * 100) : 0;
-    h += '<section class="card"><h2>Steps</h2>' + prog("Steps", n0(s.steps) + " / " + n0(pr.stepsGoal), stPct, "var(--accent)") +
-      '<div class="row-btns"><button class="btn sm" data-act="addActivity">Log activity</button><button class="btn sm ghost" data-act="editSteps">Set steps</button></div></section>';
-    h += weightCard() + checkInCard() + copyYesterdayCard();
-    if (ui.date === today()) { const j = Calc.journey(S, today()); h += workoutCard(Calc.workoutToday(S, today(), j)) + journeyCard(j); }
+    h += mealsCard(s);
     const qa = recentFoods().slice(0, 6);
     if (qa.length) h += '<section class="card"><h2>Quick add</h2><div class="qadd">' + qa.map((f) => '<button class="qa" data-act="quickAdd" data-name="' + esc(f.name) + '"><span>+ ' + esc(f.name) + "</span><small>" + n0(f.kcal) + " kcal</small></button>").join("") + "</div></section>";
+    // 6. water and steps side by side, then the workout goal, weight and journey
+    h += pairCard(s);
+    if (isToday) { const j = Calc.journey(S, today()); h += workoutCard(Calc.workoutToday(S, today(), j)) + weightCard() + journeyCard(j); }
+    else h += weightCard();
     h += '<button class="fab" data-act="addFood" data-meal="' + guessMeal() + '">+ Add food</button>';
     return h;
+  }
+  const MEAL_SPLIT = { Breakfast: 0.25, Lunch: 0.35, Dinner: 0.3, Snack: 0.1 };
+  function quickActions() {
+    const weighed = S.weights[ui.date] != null;
+    const b = (act, attrs, icon, label, cls) => '<button type="button" class="qact' + (cls || "") + '" data-act="' + act + '"' + attrs + '><span class="qi">' + ico(icon) + "</span><span>" + label + "</span></button>";
+    return '<div class="qacts" role="group" aria-label="Quick actions">' + b("addFood", ' data-meal="' + guessMeal() + '"', "food", "Add food") + b("addWater", ' data-ml="250"', "drinks", "+250 ml") + b("weigh", "", "scale", weighed ? "Weighed ✓" : "Weigh in", weighed ? " done" : "") + b("addActivity", "", "move", "Workout") + "</div>";
+  }
+  function mealsCard(s) {
+    const next = guessMeal(), now = ui.date === today();
+    const rows = MEALS.map((m) => {
+      const items = s.foods.filter((x) => x.meal === m), kc = Calc.sumFoods(items).kcal, sug = Math.round((S.plan.kcal * MEAL_SPLIT[m]) / 10) * 10, pct = Math.min(100, sug ? (kc / sug) * 100 : 0), isNext = now && !items.length && m === next;
+      const note = items.length ? n0(kc) + " kcal · " + items.length + (items.length === 1 ? " item" : " items") : (isNext ? "Up next · " : "") + "about " + n0(sug) + " kcal";
+      return '<div class="mrow' + (isNext ? " next" : "") + '"><button type="button" class="mrow-main" data-act="mealOpen" data-meal="' + m + '"><span class="nm">' + m + "<small>" + note + '</small></span><span class="pbar thin"><i style="width:' + pct + "%;background:" + (kc > sug * 1.25 ? "var(--warn)" : "var(--accent)") + '"></i></span></button><button type="button" class="mrow-add" data-act="addFood" data-meal="' + m + '" aria-label="Add to ' + m.toLowerCase() + '">+</button></div>';
+    }).join("");
+    return '<section class="card meals"><div class="meal-h"><h2>Meals</h2><button type="button" class="link tiny" data-act="tab" data-tab="food">Food log ›</button></div>' + rows + "</section>";
+  }
+  function pairCard(s) {
+    const pr = S.profile, wp = s.waterGoal ? Math.min(100, (s.fluidMl / s.waterGoal) * 100) : 0, sp = pr.stepsGoal ? Math.min(100, (s.steps / pr.stepsGoal) * 100) : 0;
+    const vol = (ml) => (ml >= 1000 ? n1(ml / 1000) + " L" : n0(ml) + " ml");
+    return '<div class="pair2"><section class="card mcard"><button type="button" class="mc-h" data-act="tab" data-tab="drinks"><h2>Water</h2><em>›</em></button><p class="mc-big"><b>' + vol(s.fluidMl) + "</b><small>of " + vol(s.waterGoal) + '</small></p><div class="pbar"><i style="width:' + wp + '%;background:var(--water)"></i></div><button type="button" class="btn sm" data-act="addWater" data-ml="250">+ Glass</button></section>' +
+      '<section class="card mcard"><button type="button" class="mc-h" data-act="tab" data-tab="move"><h2>Steps</h2><em>›</em></button><p class="mc-big"><b>' + n0(s.steps) + "</b><small>of " + n0(pr.stepsGoal) + '</small></p><div class="pbar"><i style="width:' + sp + '%;background:' + fillOf("var(--accent)") + '"></i></div><button type="button" class="btn sm ghost" data-act="editSteps">Set steps</button></section></div>';
   }
   const fillOf = (c) => (c === "var(--accent)" ? "linear-gradient(90deg, var(--accent-2), var(--accent))" : c);
   const stat = (l, v) => { const m = /^(\+?)([\d,]+)$/.exec(v); return '<div class="stat"><b' + (m ? ' class="cu" data-to="' + m[2].replace(/,/g, "") + '" data-pre="' + m[1] + '"' : "") + ">" + v + "</b><span>" + l + "</span></div>"; };
@@ -196,12 +283,13 @@
     const ways = Calc.burnWays(bp.left, s.kg), pick = burnPick(ways);
     const chip = (w) => '<button type="button" class="bchip' + (w.aid === pick.aid ? " on" : "") + '" data-act="burnPick" data-aid="' + w.aid + '" aria-pressed="' + (w.aid === pick.aid) + '"><span>' + esc(w.name) + "</span><b>" + w.minutes + " min</b></button>";
     const detail = pick.extra || (pick.reps ? "about " + n0(pick.reps) + " " + esc(pick.unit) : "at a steady pace");
-    return '<section class="card over-card burn-card"><div class="meal-h"><h2>Burn it off</h2><span class="pill over">' + n0(bp.left) + " kcal to go</span></div>" +
-      "<p>You are " + n0(bp.need) + " kcal over today's target. To balance " + (bp.carry > 5 ? "part of " : "") + "it, burn about " + n0(bp.total) + " kcal in total today" + (bp.planned > 0 ? " (your planned workout is " + n0(bp.planned) + " of that)" : "") + (bp.burned > 0 ? "; you have burned " + n0(bp.burned) + " so far" : "") + ". Pick one way to do the rest:</p>" +
-      '<h3 class="bgrp">Outdoors</h3><div class="bchips">' + ways.filter((w) => w.where === "out").map(chip).join("") + '</div><h3 class="bgrp">At home</h3><div class="bchips">' + ways.filter((w) => w.where === "home").map(chip).join("") + "</div>" +
+    const open = !!ui.burnOpen;
+    return '<section class="card over-card burn-card' + (open ? "" : " folded") + '"><div class="meal-h"><h2>Burn it off</h2><span class="pill over">' + n0(bp.left) + " kcal to go</span></div>" +
+      "<p>You are " + n0(bp.need) + " kcal over today's target. To balance " + (bp.carry > 5 ? "part of " : "") + "it, burn about " + n0(bp.total) + " kcal in total today" + (bp.planned > 0 ? " (your planned workout is " + n0(bp.planned) + " of that)" : "") + (bp.burned > 0 ? "; you have burned " + n0(bp.burned) + " so far" : "") + ".</p>" +
       '<div class="burn-big" role="status"><b>' + pick.minutes + '</b><span>min of ' + esc(pick.name.toLowerCase()) + " left today</span><small>" + detail + "</small></div>" +
       '<div class="pbar" aria-hidden="true"><i style="width:' + Math.round(bp.pct * 100) + '%;background:var(--accent)"></i></div>' +
-      '<button class="btn block" data-act="burnLog">Log ' + esc(pick.name) + "</button>" + carry +
+      '<button class="btn block" data-act="burnLog">Log ' + esc(pick.name) + '</button><button type="button" class="link burn-tog" data-act="burnToggle" aria-expanded="' + open + '">Other ways to burn it <i class="chev" aria-hidden="true"></i></button>' +
+      '<div class="mbody"><div class="mbody-in"><h3 class="bgrp">Outdoors</h3><div class="bchips">' + ways.filter((w) => w.where === "out").map(chip).join("") + '</div><h3 class="bgrp">At home</h3><div class="bchips">' + ways.filter((w) => w.where === "home").map(chip).join("") + "</div></div></div>" + carry +
       '<p class="muted">Estimates for ' + wFmt(s.kg) + ". Anything you log counts toward this, including your planned workout.</p></section>";
   }
 
@@ -272,21 +360,37 @@
   }
 
   // ---------- Food ----------
+  function foodFromEntry(e) { return { name: e.name, unit: e.unit, g: e.sg, kcal: e.per.kcal, p: e.per.p, c: e.per.c, f: e.per.f }; }
+  // The foods you most often log for a meal, for one-tap adding to an empty meal.
+  function mealUsuals(meal, n) {
+    const cnt = {}, last = {};
+    for (const e of S.foods) if (e.meal === meal) { cnt[e.name] = (cnt[e.name] || 0) + 1; last[e.name] = e; }
+    return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, n).map((k) => last[k]);
+  }
   function viewFood() {
-    const s = Calc.daySummary(S, ui.date);
-    let h = '<section class="card sum"><div><b>' + n0(s.eaten) + '</b><span>kcal</span></div><div><b>' + n0(s.p) + '</b><span>protein g</span></div><div><b>' + n0(s.c) + '</b><span>carbs g</span></div><div><b>' + n0(s.f) + "</b><span>fat g</span></div></section>";
-    h += '<section class="card tools"><div class="row-btns"><button class="btn sm" data-act="copyOpen">' + (ui.date === today() ? "Copy yesterday's meals" : "Copy the day before") + '</button><button class="btn sm ghost" data-act="savedOpen">Saved meals' + (S.savedMeals.length ? " (" + S.savedMeals.length + ")" : "") + "</button></div></section>";
+    const s = Calc.daySummary(S, ui.date), pl = S.plan, over = s.eaten > s.budget, pct = s.budget ? Math.min(100, (s.eaten / s.budget) * 100) : 0, empty = !s.foods.length;
+    let h = '<section class="card fsum"><div class="fs-top"><p class="fs-k"><b class="cu" data-to="' + Math.round(s.eaten) + '">' + n0(s.eaten) + "</b><span> / " + n0(s.budget) + ' kcal</span></p><span class="pill ' + (over ? "over" : "ok") + '">' + (over ? n0(s.eaten - s.budget) + " over" : n0(Math.max(0, s.left)) + " left") + '</span></div><div class="pbar"><i style="width:' + pct + "%;background:" + (over ? "var(--over)" : fillOf("var(--accent)")) + '"></i></div><div class="fs-macros">' +
+      [["Protein", s.p, pl.protein, "var(--protein)"], ["Carbs", s.c, pl.carbs, "var(--carbs)"], ["Fat", s.f, pl.fat, "var(--fat)"]].map((m) => '<div class="fsm"><span>' + m[0] + "</span><b>" + n0(m[1]) + "<small> / " + n0(m[2]) + ' g</small></b><span class="pbar thin"><i style="width:' + Math.min(100, m[2] ? (m[1] / m[2]) * 100 : 0) + "%;background:" + m[3] + '"></i></span></div>').join("") + "</div></section>";
+    h += '<div class="ftools"><button class="btn sm' + (empty ? "" : " ghost") + '" data-act="copyOpen">' + (ui.date === today() ? "Copy yesterday's meals" : "Copy the day before") + '</button><button class="btn sm ghost" data-act="savedOpen">Saved meals' + (S.savedMeals.length ? " (" + S.savedMeals.length + ")" : "") + "</button></div>";
+    const prevDay = Calc.addDays(ui.date, -1);
     for (const meal of MEALS) {
-      const items = s.foods.filter((x) => x.meal === meal), t = Calc.sumFoods(items);
-      h += '<section class="card meal"><div class="meal-h"><h2>' + meal + "</h2><span>" + (items.length ? n0(t.kcal) + " kcal" : "") + '</span></div>';
-      h += items.map((x) => '<button class="item" data-act="editFood" data-id="' + x.id + '"><span class="nm">' + esc(x.name) + "<small>" + esc(qtyText(x)) + " · P " + n0(x.p) + " C " + n0(x.c) + " F " + n0(x.f) + "</small></span><b>" + n0(x.kcal) + "</b></button>").join("");
+      const items = s.foods.filter((x) => x.meal === meal), t = Calc.sumFoods(items), sug = Math.round((pl.kcal * MEAL_SPLIT[meal]) / 10) * 10, folded = !!(ui.fold && ui.fold[meal]) && items.length > 0;
+      h += '<section class="card meal' + (folded ? " folded" : "") + '" id="meal-' + meal + '"><button type="button" class="meal-h tog" data-act="foldMeal" data-meal="' + meal + '" aria-expanded="' + !folded + '"><h2>' + meal + "</h2><span>" + (items.length ? n0(t.kcal) + " kcal" : "about " + n0(sug) + " kcal") + '<i class="chev" aria-hidden="true"></i></span></button>';
+      h += '<div class="mbody"><div class="mbody-in">';
+      h += items.map((x) => swRow("food", x.id, '<button class="item" data-act="editFood" data-id="' + x.id + '"><span class="nm">' + esc(x.name) + "<small>" + esc(qtyText(x)) + " · P " + n0(x.p) + " C " + n0(x.c) + " F " + n0(x.f) + "</small></span><b>" + n0(x.kcal) + "</b></button>")).join("");
+      if (!items.length) {
+        const us = mealUsuals(meal, 3), yest = S.foods.filter((x) => x.date === prevDay && x.meal === meal);
+        if (yest.length) h += '<button type="button" class="again" data-act="repeatMeal" data-meal="' + meal + '"><b>Repeat yesterday\'s ' + meal.toLowerCase() + '</b><small>' + yest.length + (yest.length === 1 ? " item" : " items") + " · " + n0(Calc.sumFoods(yest).kcal) + " kcal</small></button>";
+        if (us.length) h += '<div class="usual"><small>Your usual</small><div class="qadd">' + us.map((e) => '<button type="button" class="qa" data-act="usualAdd" data-meal="' + meal + '" data-id="' + e.id + '"><span>+ ' + esc(e.name) + "</span><small>" + n0(e.kcal) + " kcal</small></button>").join("") + "</div></div>";
+      }
       h += '<div class="pair"><button class="add-row" data-act="addFood" data-meal="' + meal + '">+ Add to ' + meal.toLowerCase() + "</button>" +
-        (items.length ? '<button class="add-row alt" data-act="saveMeal" data-meal="' + meal + '">Save as meal</button>' : S.savedMeals.length ? '<button class="add-row alt" data-act="savedOpen" data-slot="' + meal + '">Saved meals</button>' : "") + "</div></section>";
+        (items.length ? '<button class="add-row alt" data-act="saveMeal" data-meal="' + meal + '">Save as meal</button>' : S.savedMeals.length ? '<button class="add-row alt" data-act="savedOpen" data-slot="' + meal + '">Saved meals</button>' : "") + "</div></div></div></section>";
     }
     const dr = s.drinks.filter((d) => d.kind !== "water");
-    h += '<section class="card meal"><div class="meal-h"><h2>Drinks</h2><span>' + (dr.length ? n0(dr.reduce((a, d) => a + d.kcal, 0)) + " kcal" : "") + "</span></div>" +
-      dr.map((d) => '<button class="item" data-act="editDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + esc(drinkText(d)) + "</small></span><b>" + n0(d.kcal) + "</b></button>").join("") +
+    h += '<section class="card meal"><div class="meal-h"><h2>Drinks</h2><button type="button" class="link tiny" data-act="tab" data-tab="drinks">' + (dr.length ? n0(dr.reduce((a, d) => a + d.kcal, 0)) + " kcal · " : "") + "Drinks tab ›</button></div>" +
+      dr.map((d) => swRow("drink", d.id, '<button class="item" data-act="editDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + esc(drinkText(d)) + "</small></span><b>" + n0(d.kcal) + "</b></button>")).join("") +
       '<button class="add-row" data-act="drinkAdd" data-kind="tea">+ Add a drink</button></section>';
+    if (s.foods.length || dr.length) h += '<p class="hint center">Swipe a row left to delete it.</p>';
     return h;
   }
   const qtyText = (x) => (x.mode === "g" ? n1(x.qty) + " g" : n1(x.qty) + " × " + x.unit);
@@ -295,10 +399,10 @@
   const KIND_LABEL = { water: "Water", tea: "Tea", coffee: "Coffee", juice: "Juice", other: "Other" };
   const drinkText = (d) => (d.kind === "water" ? "Water" : n1(d.qty) + " × " + d.unit + " · " + n0(d.kcal) + " kcal" + (d.caf ? " · " + n0(d.caf) + " mg caffeine" : ""));
   const WAVE = "M-120 0q15-8 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0V200H-120z";
-  function waterGlass(pct) {
-    const ty = 150 - (140 * Math.min(100, pct)) / 100, path = "M18 8h84l-9 132a12 12 0 0 1-12 12H39a12 12 0 0 1-12-12z";
+  function waterGlass(pct, from) {
+    const ty = 150 - (140 * Math.min(100, pct)) / 100, ty0 = from === undefined ? 160 : 150 - (140 * Math.min(100, from)) / 100, path = "M18 8h84l-9 132a12 12 0 0 1-12 12H39a12 12 0 0 1-12-12z";
     return '<svg class="glass" viewBox="0 0 120 160" role="img" aria-label="Water at ' + Math.round(pct) + ' percent of your goal"><defs><clipPath id="gclip"><path d="' + path + '"/></clipPath></defs>' +
-      '<g clip-path="url(#gclip)"><rect class="gbg" width="120" height="160"/><g class="gwater" data-ty="' + ty.toFixed(1) + '" style="transform:translateY(160px)"><path class="gwave" d="' + WAVE + '"/></g></g><path class="gline" d="' + path + '" fill="none"/></svg>';
+      '<g clip-path="url(#gclip)"><rect class="gbg" width="120" height="160"/><g class="gwater" data-ty="' + ty.toFixed(1) + '" style="transform:translateY(' + ty0.toFixed(1) + 'px)"><path class="gwave" d="' + WAVE + '"/></g></g><path class="gline" d="' + path + '" fill="none"/></svg>';
   }
   // ---------- weight: daily log, graph on Today ----------
   const W_RANGES = [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 months"], ["365", "Year"]];
@@ -446,24 +550,30 @@
     return p + (ids.length > 3 ? " and " + (ids.length - 3) + " more" : "");
   }
 
-  function hydrationCard(s) {
-    const pct = s.waterGoal ? Math.min(100, (s.fluidMl / s.waterGoal) * 100) : 0;
-    return '<section class="card"><div class="meal-h"><h2>Water</h2><span>' + n0(s.fluidMl) + " / " + n0(s.waterGoal) + " ml</span></div>" + prog("", Math.round(pct) + "%", pct, "var(--water)") +
-      '<div class="row-btns"><button class="btn sm" data-act="addWater" data-ml="250">+ Glass, 250 ml</button><button class="btn sm ghost" data-act="tab" data-tab="drinks">Tea, coffee, juice</button></div></section>';
+  function usualDrink(kind) { for (let i = S.drinks.length - 1; i >= 0; i--) if (S.drinks[i].kind === kind) return S.drinks[i]; return null; }
+  function paceNote(s) {
+    if (ui.date !== today() || !s.waterGoal) return "";
+    if (s.fluidMl >= s.waterGoal) return '<p class="pace-n ok">Goal reached. Nicely done.</p>';
+    const now = new Date(), hr = now.getHours() + now.getMinutes() / 60, frac = Math.min(1, Math.max(0, (hr - 7) / 15)), diff = s.waterGoal * frac - s.fluidMl;
+    if (hr < 8) return '<p class="pace-n">A glass now is a good start to the day.</p>';
+    if (diff >= 250) { const n = Math.round(diff / 250); return '<p class="pace-n behind">About ' + n + (n === 1 ? " glass" : " glasses") + " behind where you would like to be by now.</p>"; }
+    return '<p class="pace-n ok">On track for this time of day.</p>';
   }
   function viewDrinks() {
     const s = Calc.daySummary(S, ui.date), pr = S.profile, goal = s.waterGoal, fluid = s.fluidMl;
     const pct = goal ? Math.min(100, (fluid / goal) * 100) : 0, left = Math.max(0, goal - fluid);
-    let h = '<section class="card water"><div class="glass-wrap">' + waterGlass(pct) + '</div><div class="water-info"><p class="big"><span class="cu" data-to="' + fluid + '">' + n0(fluid) + "</span><small> ml</small></p><p class=\"muted\">" + (left ? n0(left) + " ml to go of " + n0(goal) + " ml" : "Goal reached: " + n0(goal) + " ml") + "</p>" +
-      (pr.countOtherFluids ? '<p class="muted">Includes tea, coffee and juice.</p>' : "") +
+    let h = '<section class="card water"><button type="button" class="glass-btn" data-act="addWater" data-ml="250" aria-label="Add a 250 millilitre glass">' + waterGlass(pct, ui.lastWater) + '<span class="glass-tip">Tap for +250</span></button><div class="water-info"><p class="big"><span class="cu" data-to="' + fluid + '">' + n0(fluid) + "</span><small> ml</small></p><p class=\"muted\">" + (left ? n0(left) + " ml to go of " + n0(goal) + " ml" : "Goal reached: " + n0(goal) + " ml") + "</p>" +
+      (pr.countOtherFluids ? '<p class="muted">Includes tea, coffee and juice.</p>' : "") + paceNote(s) +
       '<div class="row-btns tight"><button class="btn sm" data-act="addWater" data-ml="250">+250</button><button class="btn sm" data-act="addWater" data-ml="500">+500</button><button class="btn sm" data-act="addWater" data-ml="1000">+1 L</button></div><button class="link" data-act="drinkAdd" data-kind="water">Enter another amount</button></div></section>';
+    ui.lastWater = pct;
     h += '<section class="card"><h2>Tea, coffee, juice and more</h2>' + ["tea", "coffee", "juice", "other"].map((k) => {
-      const list = s.drinks.filter((d) => d.kind === k), ml = list.reduce((a, d) => a + d.ml, 0), kc = list.reduce((a, d) => a + d.kcal, 0), n = list.reduce((a, d) => a + d.qty, 0);
-      return '<div class="drow"><i class="dot k-' + k + '"></i><span class="nm">' + KIND_LABEL[k] + "<small>" + (list.length ? n1(n) + (n === 1 ? " serving" : " servings") + " · " + n0(ml) + " ml · " + n0(kc) + " kcal" : "Nothing yet") + '</small></span><button class="btn sm ghost" data-act="drinkAdd" data-kind="' + k + '">+ Add</button></div>';
+      const list = s.drinks.filter((d) => d.kind === k), ml = list.reduce((a, d) => a + d.ml, 0), kc = list.reduce((a, d) => a + d.kcal, 0), n = list.reduce((a, d) => a + d.qty, 0), us = usualDrink(k);
+      return '<div class="drow"><i class="dot k-' + k + '"></i><span class="nm">' + KIND_LABEL[k] + "<small>" + (list.length ? n1(n) + (n === 1 ? " serving" : " servings") + " · " + n0(ml) + " ml · " + n0(kc) + " kcal" : us ? "Nothing yet · usual: " + esc(us.name) : "Nothing yet") + "</small></span>" +
+        (us ? '<button class="btn sm round" data-act="drinkAgain" data-kind="' + k + '" aria-label="Add one more ' + esc(us.name) + '">+1</button>' : "") + '<button class="btn sm ghost" data-act="drinkAdd" data-kind="' + k + '">+ Add</button></div>';
     }).join("") + prog("Caffeine", n0(s.caffeine) + " / 400 mg", Math.min(100, (s.caffeine / 400) * 100), s.caffeine > 400 ? "var(--over)" : "var(--accent)") +
       '<p class="muted">About 400 mg of caffeine a day is the usual upper limit for adults. Calories from these drinks count toward your daily total.</p></section>';
     h += '<section class="card"><div class="meal-h"><h2>Logged</h2><span>' + n0(s.drinkKcal) + " kcal</span></div>" +
-      (s.drinks.length ? s.drinks.map((d) => '<button class="item" data-act="editDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + esc(drinkText(d)) + "</small></span><b>" + n0(d.ml) + " ml</b></button>").join("") : '<p class="muted pad">No drinks logged for this day.</p>') + "</section>";
+      (s.drinks.length ? s.drinks.map((d) => swRow("drink", d.id, '<button class="item" data-act="editDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + esc(drinkText(d)) + "</small></span><b>" + n0(d.ml) + " ml</b></button>")).join("") + '<p class="hint">Swipe a row left to delete it.</p>' : '<p class="muted pad">No drinks logged for this day.</p>') + "</section>";
     return h + '<section class="card"><h2>Water, last 7 days</h2><div id="chWater"></div></section>';
   }
   function drawDrinksChart() {
@@ -510,15 +620,25 @@
     return n0(x.min) + " min" + (x.intensity && x.intensity !== "moderate" ? " · " + (Calc.INTENSITY[x.intensity] || {}).label.toLowerCase() : "");
   }
   function viewMove() {
-    const s = Calc.daySummary(S, ui.date), pr = S.profile;
-    const acts = S.exercise.filter((x) => x.date === ui.date);
-    let h = ui.date === today() ? burnPlanCard(s) + workoutCard(Calc.workoutToday(S, today(), Calc.journey(S, today()))) : "";
-    h += '<section class="card"><h2>Steps</h2><div class="steps-row"><p class="big">' + n0(s.steps) + '</p><span class="muted">of ' + n0(pr.stepsGoal) + ' goal</span></div>' +
-      prog("", s.steps ? n0(Math.min(100, (s.steps / pr.stepsGoal) * 100)) + "%" : "0%", Math.min(100, (s.steps / pr.stepsGoal) * 100), "var(--accent)") +
-      '<p class="muted">Steps above your usual ' + n0(Calc.stepsBaseline(pr.activity)) + " a day count as extra burn (" + n0(s.stepKcal) + ' kcal today).</p><button class="btn sm" data-act="editSteps">Set steps</button></section>';
-    h += '<section class="card"><div class="meal-h"><h2>Workouts</h2><span>' + n0(s.actMin) + " / " + n0(pr.exerciseGoalMin) + " min</span></div>";
-    h += acts.length ? acts.map((x) => '<button class="item" data-act="editAct" data-id="' + x.id + '"><span class="nm">' + esc(x.type) + "<small>" + esc(actText(x)) + "</small></span><b>" + n0(x.kcal) + "</b></button>").join("") : '<p class="muted pad">No workouts logged for this day.</p>';
+    const s = Calc.daySummary(S, ui.date), pr = S.profile, isToday = ui.date === today(), t = today();
+    const acts = S.exercise.filter((x) => x.date === ui.date), goalMin = pr.exerciseGoalMin || 30, kcalGoal = Math.max(100, s.planned || 0);
+    let h = isToday ? burnPlanCard(s) : "";
+    const rings = [{ frac: s.actMin / goalMin, color: "var(--accent)", label: n0(s.actMin) + " of " + n0(goalMin) + " exercise minutes" }, { frac: s.burned / kcalGoal, color: "var(--protein)", label: n0(s.burned) + " kcal burned" }, { frac: pr.stepsGoal ? s.steps / pr.stepsGoal : 0, color: "var(--good)", label: n0(s.steps) + " of " + n0(pr.stepsGoal) + " steps" }];
+    const rl = (act, color, name, val, done) => '<button type="button" class="rl' + (done ? " done" : "") + '" data-act="' + act + '"><i style="background:' + color + '"></i><span>' + name + "</span><b>" + val + "</b></button>";
+    h += '<section class="card rings-card"><div class="rings-wrap">' + Charts.rings(rings, 132) + '</div><div class="rings-legend">' +
+      rl("addActivity", "var(--accent)", "Exercise", n0(s.actMin) + " / " + n0(goalMin) + " min", s.actMin >= goalMin) + rl("addActivity", "var(--protein)", "Burned", n0(s.burned) + " kcal", s.burned >= kcalGoal) + rl("editSteps", "var(--good)", "Steps", n0(s.steps) + " / " + n0(pr.stepsGoal), pr.stepsGoal && s.steps >= pr.stepsGoal) + "</div></section>";
+    if (isToday) h += workoutCard(Calc.workoutToday(S, today(), Calc.journey(S, today())));
+    h += '<section class="card"><div class="meal-h"><h2>Workouts</h2><span>' + n0(s.actMin) + " / " + n0(goalMin) + " min</span></div>";
+    h += acts.length ? acts.map((x) => swRow("act", x.id, '<button class="item" data-act="editAct" data-id="' + x.id + '"><span class="nm">' + esc(x.type) + "<small>" + esc(actText(x)) + "</small></span><b>" + n0(x.kcal) + "</b></button>")).join("") + '<p class="hint">Swipe a row left to delete it.</p>' : '<p class="muted pad">No workouts logged for this day.</p>';
     h += '<button class="add-row" data-act="addActivity">+ Log a workout</button></section>';
+    const stp = pr.stepsGoal ? Math.min(100, (s.steps / pr.stepsGoal) * 100) : 0;
+    h += '<section class="card"><div class="meal-h"><h2>Steps</h2><span>' + n0(s.steps) + " / " + n0(pr.stepsGoal) + '</span></div><div class="pbar"><i style="width:' + stp + '%;background:' + fillOf("var(--accent)") + '"></i></div>' +
+      '<p class="muted">Steps above your usual ' + n0(Calc.stepsBaseline(pr.activity)) + " a day count as extra burn (" + n0(s.stepKcal) + ' kcal today).</p><div class="row-btns"><button class="btn sm" data-act="stepsAdd" data-n="1000">+1,000</button><button class="btn sm" data-act="stepsAdd" data-n="2000">+2,000</button><button class="btn sm ghost" data-act="editSteps">Set total</button></div></section>';
+    const week = Calc.rangeDays(Calc.addDays(t, -6), t), actDays = week.filter((d) => S.exercise.some((x) => x.date === d)).length;
+    h += '<section class="card"><div class="meal-h"><h2>This week</h2><span>' + actDays + " of 7 days active</span></div><div class=\"wdays\">" + week.map((d) => {
+      const m = S.exercise.filter((x) => x.date === d).reduce((a, x) => a + x.min, 0);
+      return '<button type="button" class="wday' + (d === ui.date ? " now" : "") + '" data-act="goDay" data-d="' + d + '" aria-label="' + esc(dayLabel(d, true)) + ", " + n0(m) + ' minutes"><em>' + Calc.parseISO(d).toLocaleDateString("en-US", { weekday: "narrow" }) + '</em><i class="' + (m >= goalMin ? "on" : m > 0 ? "near" : "none") + '"></i></button>';
+    }).join("") + '</div><p class="legend-line"><i class="sw on"></i> Goal met <i class="sw near"></i> Some <i class="sw none"></i> None</p></section>';
     h += '<section class="card"><h2>Exercise minutes, last 14 days</h2><div id="chMove"></div></section>';
     return h;
   }
@@ -601,13 +721,20 @@
     return '<div class="cal-wrap"><div class="cal-days"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span></span></div><div class="cal" id="cal">' + cells + '</div></div>' +
       '<p class="legend-line"><i class="sw on"></i> On target <i class="sw near"></i> Slightly over <i class="sw over"></i> Over <i class="sw none"></i> Not logged <i class="sdot"></i> Workout</p>';
   }
+  function goalHero(j) {
+    if (!j || j.maintain) return "";
+    const pr = S.profile, pct = Math.round(j.progress * 100), moved = Math.abs(j.startKg - j.currentKg), left = Math.abs(j.currentKg - j.goalKg), gain = j.goalKg > j.startKg;
+    const status = j.reached ? '<span class="pill ok">Goal reached</span>' : j.projectedFinish ? (j.daysEarly > 1 ? '<span class="pill ok">' + j.daysEarly + " days early</span>" : j.daysEarly < -1 ? '<span class="pill warn">' + -j.daysEarly + " days late</span>" : '<span class="pill ok">On time</span>') : '<span class="pill">Keep logging</span>';
+    return '<section class="card goalhero"><div class="gh-ring">' + Charts.ring(j.progress, "var(--accent)", 118, pct + "%", "to goal", ui.lastGoal) + '</div><div class="gh-info"><span class="k">Goal</span><b>' + wFmt(pr.goalWeightKg) + "</b><p>" + n1(wDisp(moved)) + " " + wUnit() + (gain ? " gained" : " lost") + " so far" + (j.reached ? "" : ", " + n1(wDisp(left)) + " " + wUnit() + " to go") + ".</p>" + status + "<small>Target " + esc(shortDate(pr.targetDate)) + (j.daysToTarget > 0 ? " · " + j.daysToTarget + " days left" : "") + "</small></div></section>" + (ui.lastGoal = j.progress, "");
+  }
   function viewProgress() {
     const pr = S.profile, pl = S.plan, t = today(), { from, end } = rangeInfo(), n = Calc.daysBetween(from, end) + 1;
     const cur = Calc.rangeStats(S, from, end), pf = Calc.addDays(from, -n), pt = Calc.addDays(from, -1);
     const prev = ui.range !== "all" && pf >= pr.startDate ? Calc.rangeStats(S, pf, pt) : null, losing = pr.goalWeightKg < pr.startWeightKg - 0.05;
     const tileBtn = (m, label, big, sub, dl) => '<button type="button" class="ptile' + (ui.pm === m ? " on" : "") + '" data-act="pm" data-m="' + m + '"><span>' + label + "</span><b>" + big + "</b><small>" + sub + "</small>" + dl + "</button>";
-    let h = weekCard() + '<div class="seg scroll" role="tablist" aria-label="Range">' + [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 months"], ["365", "Year"], ["all", "Plan"]].map((r) => '<button type="button" class="' + (ui.range === r[0] ? "on" : "") + '" data-act="range" data-r="' + r[0] + '">' + r[1] + "</button>").join("") + "</div>";
-    h += '<div class="ptiles">' +
+    const C = {}; let h = "";
+    const rangeSeg = '<div class="seg scroll" role="tablist" aria-label="Range">' + [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 months"], ["365", "Year"], ["all", "Plan"]].map((r) => '<button type="button" class="' + (ui.range === r[0] ? "on" : "") + '" data-act="range" data-r="' + r[0] + '">' + r[1] + "</button>").join("") + "</div>";
+    C.tiles = '<div class="ptiles">' +
       tileBtn("cal", "Calories", cur.avgEaten !== null ? n0(cur.avgEaten) : "—", "avg a day · target " + n0(pl.kcal), delta(cur.avgEaten, prev && prev.avgEaten, " kcal", false)) +
       tileBtn("prot", "Protein", cur.avgProtein !== null ? n0(cur.avgProtein) + " g" : "—", "avg a day · goal " + n0(pl.protein) + " g", delta(cur.avgProtein, prev && prev.avgProtein, " g", true)) +
       tileBtn("work", "Workouts", n0(cur.workoutMinutes) + " min", cur.workoutDays + (cur.workoutDays === 1 ? " day" : " days") + " · " + n0(cur.workoutKcal) + " kcal", delta(cur.workoutMinutes, prev && prev.workoutMinutes, " min", true)) +
@@ -618,17 +745,22 @@
     else ins += row("cal", "var(--good)", "Log food to see how you are tracking against your calories.");
     ins += row("work", "var(--accent-2)", cur.workoutDays ? "Worked out on <b>" + cur.workoutDays + " of " + cur.days + "</b> days." : "No workouts logged in this range yet.") + row("water", "var(--water)", "Water goal reached on <b>" + cur.waterHit + " of " + cur.days + "</b> days.");
     if (cur.weightChange !== null) ins += row("weight", "var(--accent)", "Weight is " + (cur.weightChange < 0 ? "down " : "up ") + "<b>" + n1(Math.abs(wDisp(cur.weightChange))) + " " + wUnit() + "</b>, " + ((losing ? cur.weightChange < 0 : cur.weightChange > 0) ? "toward your goal." : "away from your goal."));
-    h += '<section class="card"><h2>What stands out</h2><div class="inss">' + ins + "</div></section>";
-    h += '<section class="card pchart"><div class="meal-h"><h2>Trends</h2></div><div class="seg scroll" id="pmSeg" role="tablist" aria-label="Metric">' + PM.map((m) => '<button type="button" class="' + (ui.pm === m[0] ? "on" : "") + '" data-act="pm" data-m="' + m[0] + '">' + m[1] + '</button>').join("") + '</div><div id="pChart"></div><p class="legend-line" id="pLegend"></p><p class="hint">Tap a bar or point to see that day.</p><div id="pdDay" class="dd"></div></section>';
-    h += timelineCard(Calc.journey(S, t));
-    h += '<section class="card"><div class="meal-h"><h2>Consistency</h2><span>last 10 weeks</span></div>' + calendarHTML() + "</section>";
+    C.stands = '<section class="card"><h2>What stands out</h2><div class="inss">' + ins + "</div></section>";
+    C.trend = '<section class="card pchart"><div class="meal-h"><h2>Trends</h2></div><div class="seg scroll" id="pmSeg" role="tablist" aria-label="Metric">' + PM.map((m) => '<button type="button" class="' + (ui.pm === m[0] ? "on" : "") + '" data-act="pm" data-m="' + m[0] + '">' + m[1] + '</button>').join("") + '</div><div id="pChart"></div><p class="legend-line" id="pLegend"></p><p class="hint">Tap a bar or point to see that day.</p><div id="pdDay" class="dd"></div></section>';
+    C.timeline = timelineCard(Calc.journey(S, t));
+    C.cal = '<section class="card"><div class="meal-h"><h2>Consistency</h2><span>last 10 weeks</span></div>' + calendarHTML() + "</section>" + '<section class="card"><h2>Day detail</h2><p class="hint">Tap a day above to see it here.</p><div id="pdDay" class="dd"></div></section>';
     const sk = Calc.streaks(S, t), ms = Calc.milestones(S, t), unlocked = ms.filter((m) => m.done).length;
     const stile = (l, v) => '<div class="tile"><span>' + l + "</span><b>" + v.current + ' <small class="u">' + (v.current === 1 ? "day" : "days") + "</small></b><small>best " + v.best + "</small></div>";
-    h += '<section class="card"><h2>Streaks</h2><div class="tiles">' + stile("Food log", sk.food) + stile("Workouts", sk.workout) + stile("Water goal", sk.water) + "</div>" +
+    C.streaks = '<section class="card"><h2>Streaks</h2><div class="tiles">' + stile("Food log", sk.food) + stile("Workouts", sk.workout) + stile("Water goal", sk.water) + "</div>" +
       '<div class="meal-h sub"><h2>Milestones</h2><span>' + unlocked + " of " + ms.length + " unlocked</span></div><div class=\"badges\">" +
       ms.map((m) => '<button type="button" class="badge' + (m.done ? " done" : "") + '" data-act="badge" data-id="' + m.id + '"><i class="bico" aria-hidden="true"></i><b>' + esc(m.title) + "</b><small>" + (m.done ? "Unlocked" : n0(m.value) + " of " + n0(m.target) + (m.unit ? " " + m.unit : "")) + '</small><span class="mini"><i style="width:' + Math.round(m.pct * 100) + '%"></i></span></button>').join("") + "</div></section>";
-    h += '<section class="card"><h2>Where your calories come from</h2><div id="chMacro"></div></section>';
-    h += '<section class="card"><h2>Calories by meal</h2><div id="chMeal"></div></section>';
+    C.macro = '<section class="card"><h2>Where your calories come from</h2><div id="chMacro"></div></section>';
+    C.meal = '<section class="card"><h2>Calories by meal</h2><div id="chMeal"></div></section>';
+    const subs = [["overview", "Overview"], ["trends", "Trends"], ["habits", "Habits"]], ps = ui.ps || "overview";
+    h = '<div class="seg psub" role="tablist" aria-label="Progress sections">' + subs.map((x) => '<button type="button" role="tab" aria-selected="' + (ps === x[0]) + '" class="' + (ps === x[0] ? "on" : "") + '" data-act="psub" data-s="' + x[0] + '">' + x[1] + "</button>").join("") + "</div>";
+    if (ps === "overview") h += goalHero(Calc.journey(S, t)) + rangeSeg + C.tiles + C.stands + C.timeline;
+    else if (ps === "trends") h += rangeSeg + C.trend + C.macro + C.meal;
+    else h += weekCard() + C.streaks + C.cal;
     return h;
   }
 
@@ -677,6 +809,7 @@
     let p = 0, c = 0, f = 0, logged = 0; const meal = { Breakfast: 0, Lunch: 0, Dinner: 0, Snack: 0, Drinks: 0 }; let kc = 0;
     for (const d of days) { const s = Calc.daySummary(S, d); if (!s.logged) continue; logged++; p += s.p; c += s.c; f += s.f; for (const x of s.foods) meal[x.meal] = (meal[x.meal] || 0) + x.kcal; meal.Drinks += s.drinkKcal; kc += s.eaten; }
     const mk = p * 4 + c * 4 + f * 9, per = (g) => (logged ? n0(g / logged) : "0");
+    if (!$("#chMacro")) return;
     Charts.donut($("#chMacro"), {
       label: "Calories from protein, carbs and fat", empty: "Log some food to see your protein, carbs and fat split.", center: { title: logged ? n0(kc / logged) : "0", sub: "kcal / day" },
       slices: [
@@ -1203,7 +1336,10 @@
 
   // ---------- actions ----------
   const ACT = {
-    tab(el) { if (ui.tab !== el.dataset.tab) ui.enter = true; ui.tab = el.dataset.tab; window.scrollTo(0, 0); render(); },
+    tab(el) { const to = el.dataset.tab; if (ui.tab !== to) { ui.enter = true; ui.dir = TABS.indexOf(to) - TABS.indexOf(ui.tab); if (to === "settings") ui.dir = 1; else if (ui.tab === "settings") ui.dir = -1; } ui.tab = to; window.scrollTo(0, 0); render(); },
+    burnToggle(el) { ui.burnOpen = !ui.burnOpen; const c = el.closest(".burn-card"); c.classList.toggle("folded", !ui.burnOpen); el.setAttribute("aria-expanded", String(ui.burnOpen)); },
+    mealOpen(el) { ui.enter = true; ui.dir = 1; ui.tab = "food"; ui.focusMeal = el.dataset.meal; window.scrollTo(0, 0); render(); },
+    foldMeal(el) { const sec = el.closest(".meal"), m = el.dataset.meal; ui.fold = ui.fold || {}; ui.fold[m] = !ui.fold[m]; sec.classList.toggle("folded", ui.fold[m]); el.setAttribute("aria-expanded", String(!ui.fold[m])); },
     day(el) { const d = Calc.addDays(ui.date, +el.dataset.d); if (d <= today()) { ui.date = d; render(); } },
     addFood(el) { foodSheet(el.dataset.meal || guessMeal()); },
     foodCat(el) { ui.sheet.fcat = el.dataset.c; document.querySelectorAll("#fcats .cat").forEach((b) => b.classList.toggle("on", b === el)); const q = $("#fs"); if (q) q.value = ""; listFoods(""); },
@@ -1329,6 +1465,23 @@
       S.exercise.splice(i, 1); commit(); closeSheet(); render();
       toast("Deleted " + e.type, () => { S.exercise.splice(Math.min(i, S.exercise.length), 0, e); commit(); render(); });
     },
+    goDay(el) { ui.date = el.dataset.d; ui.sub = true; render(); },
+    stepsAdd(el) { const n = +el.dataset.n, before = S.steps[ui.date] || 0; S.steps[ui.date] = before + n; commit(); render(); toast("Added " + n0(n) + " steps", () => { if (before) S.steps[ui.date] = before; else delete S.steps[ui.date]; commit(); render(); }); },
+    drinkAgain(el) {
+      const u = usualDrink(el.dataset.kind); if (!u) return;
+      const e = Store.makeDrink({ date: ui.date, base: { kind: u.kind, name: u.name, unit: u.unit, ml: u.per.ml, kcal: u.per.kcal, p: u.per.p, c: u.per.c, f: u.per.f, caf: u.per.caf }, qty: 1 }); S.drinks.push(e); commit(); render();
+      toast("Added " + u.name, () => { S.drinks = S.drinks.filter((x) => x.id !== e.id); commit(); render(); });
+    },
+    usualAdd(el) {
+      const src = S.foods.find((x) => x.id === el.dataset.id); if (!src) return;
+      const c = Store.cloneEntry(src, ui.date, el.dataset.meal); S.foods.push(c); commit(); render();
+      toast("Added " + c.name + " to " + c.meal.toLowerCase(), () => { S.foods = S.foods.filter((x) => x.id !== c.id); commit(); render(); });
+    },
+    repeatMeal(el) {
+      const meal = el.dataset.meal, src = S.foods.filter((x) => x.date === Calc.addDays(ui.date, -1) && x.meal === meal); if (!src.length) return;
+      const added = src.map((e) => Store.cloneEntry(e, ui.date, meal)); S.foods.push(...added); commit(); render();
+      toast("Repeated " + added.length + (added.length === 1 ? " item" : " items") + " in " + meal.toLowerCase(), () => { const ids = added.map((x) => x.id); S.foods = S.foods.filter((x) => !ids.includes(x.id)); commit(); render(); });
+    },
     quickAdd(el) {
       const f = findFood(el.dataset.name) || recentFoods().find((x) => x.name === el.dataset.name); if (!f) return;
       const e = Store.makeEntry({ date: ui.date, meal: guessMeal(), food: f, mode: "srv", qty: 1 });
@@ -1353,7 +1506,9 @@
     clearWeight() { const date = val("wd") || ui.sheet.wdate; delete S.weights[date]; commit(); closeSheet(); render(); toast("Removed"); },
     wRange(el) { ui.wr = el.dataset.r; try { localStorage.setItem("ft.wr", ui.wr); } catch (e) { /* ignore */ } render(); },
     backfill: backfillSheet,
+    psub(el) { ui.ps = el.dataset.s; try { localStorage.setItem("ft.ps", ui.ps); } catch (e) { /* ignore */ } ui.sub = true; window.scrollTo(0, 0); render(); },
     pm(el) {
+      if (ui.tab === "progress" && (ui.ps || "overview") !== "trends") { ui.pm = el.dataset.m; try { localStorage.setItem("ft.pm", ui.pm); } catch (e) { /* ignore */ } ui.ps = "trends"; ui.sub = true; window.scrollTo(0, 0); render(); return; }
       ui.pm = el.dataset.m; try { localStorage.setItem("ft.pm", ui.pm); } catch (e) { /* ignore */ }
       document.querySelectorAll("#pmSeg button").forEach((b) => b.classList.toggle("on", b.dataset.m === ui.pm)); document.querySelectorAll(".ptile").forEach((b) => b.classList.toggle("on", b.dataset.m === ui.pm));
       drawTrend(); const seg = $("#pmSeg"); if (seg && !el.closest("#pmSeg") && seg.scrollIntoView) seg.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
@@ -1472,6 +1627,7 @@
   };
 
   document.addEventListener("click", (e) => {
+    if (ui.noClick && Date.now() < ui.noClick) { e.preventDefault(); e.stopPropagation(); return; }
     const el = e.target.closest("[data-act]");
     if (el && ACT[el.dataset.act]) { e.preventDefault(); ACT[el.dataset.act](el, e); }
   });

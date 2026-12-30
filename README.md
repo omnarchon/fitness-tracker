@@ -32,6 +32,15 @@ Set up inside the Home Screen app. iOS keeps Home Screen apps' storage separate 
 - **Meal streak:** days in a row with at least one food logged. Today shows a streak card (it warns when today is still empty), and Progress has 3, 7, 14 and 30-day streak badges that you keep once earned.
 - **Weekly summary:** the top of Progress shows the last 7 days: which days you logged meals, your meal streak, badges earned that week, calories, protein, workouts, water and weight against the 7 days before, the strongest area and one thing to work on next. Use the arrows to look at earlier weeks, and Share summary to send it as text.
 
+## Layout and gestures
+
+- **Today** runs top to bottom as: things that need you (reminders, weekly check-in), calories, four quick actions (food, water, weigh-in, workout), overeating and streak cards, macros, meals with what is suggested for each, water and steps side by side, then workout goal, weight and goal journey. The Add food button appears once you scroll past the quick actions.
+- **Food** has a calorie and macro bar, collapsible meals, one-tap *Repeat yesterday's...* and *Your usual* foods for an empty meal.
+- **Drinks:** tap the glass to add 250 ml; a +1 button repeats your usual tea, coffee or juice; a line tells you whether you are on pace for the time of day.
+- **Activity** starts with three rings (exercise minutes, calories burned, steps), then the workout goal, what you logged, quick step buttons and a 7-day strip.
+- **Progress** is split into Overview, Trends and Habits.
+- **Swipe a food, drink or workout row left to delete it** (Undo appears). Tapping a row still edits it.
+- Screens slide in the direction you move, and the tab bar indicator slides between tabs. Reduced-motion settings turn the animation off.
 ## Updating
 
 Change the files, then bump `CACHE` in `sw.js` (for example `fitness-tracker-v2`) so phones fetch the new version.
