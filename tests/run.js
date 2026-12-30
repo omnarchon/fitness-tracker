@@ -102,6 +102,33 @@ test("excel: reads a deflate-compressed workbook as saved by Excel", async () =>
   const back = await Store.importBytes(new Uint8Array(Buffer.concat([...parts, cd, end])));
   assert.equal(back.foods.length, 2);
 });
+test("copy a day: clones get new ids and the new date, originals stay", () => {
+  const { d, t } = sampleData(), src = d.foods[0], c = Store.cloneEntry(src, "2026-12-31");
+  assert.notEqual(c.id, src.id); assert.equal(c.date, "2026-12-31"); assert.equal(c.kcal, src.kcal); assert.equal(src.date, t);
+  c.qty = 99; assert.notEqual(src.qty, 99, "deep copy");
+  const dr = Store.cloneDrink(d.drinks[1], "2026-12-31"); assert.equal(dr.kcal, d.drinks[1].kcal); assert.equal(dr.date, "2026-12-31");
+});
+test("saved meals: snapshot, re-add, totals and Excel round trip", async () => {
+  const { d, t } = sampleData(), lunch = d.foods.filter((x) => x.meal === "Lunch");
+  const m = Store.snapshotMeal("Dal and roti", "Lunch", lunch); d.savedMeals.push(m);
+  const es = Store.mealEntries(m, "2027-01-02", "Dinner");
+  assert.equal(es.length, lunch.length); assert.equal(es[0].meal, "Dinner"); assert.equal(es[0].kcal, lunch[0].kcal); assert.notEqual(es[0].id, lunch[0].id);
+  assert.equal(Store.mealTotals(m).kcal, lunch.reduce((a, x) => a + x.kcal, 0));
+  const back = await Store.importBytes(Store.exportBytes(d, t));
+  assert.equal(back.savedMeals.length, 1); assert.equal(back.savedMeals[0].name, "Dal and roti"); assert.equal(Store.mealTotals(back.savedMeals[0]).kcal, Store.mealTotals(m).kcal);
+});
+test("corrections: changing numbers or moving the day updates the totals", () => {
+  const { d, t } = sampleData(), e = d.foods[0], before = Calc.daySummary(d, t).eaten, oldKcal = e.kcal;
+  e.per = { kcal: e.per.kcal * 2, p: e.per.p, c: e.per.c, f: e.per.f }; Store.scaleEntry(e);
+  assert(e.kcal > oldKcal);
+  assert.equal(Calc.daySummary(d, t).eaten, before - oldKcal + e.kcal, "day total follows the corrected numbers");
+  e.date = "2026-12-29";
+  assert.equal(Calc.daySummary(d, t).eaten, before - oldKcal, "moved entry leaves the original day");
+  assert.equal(Calc.daySummary(d, "2026-12-29").eaten, e.kcal, "and lands on the new day");
+});
+test("gud ki chai is in the drinks list", () => {
+  const g = DRINKS.filter((x) => /^Gud ki chai/.test(x.name)); assert(g.length >= 2); assert(g.every((x) => x.kind === "tea" && x.kcal > 0));
+});
 test("excel: dates typed in Excel (serial numbers or m/d/yyyy) are understood", () => {
   assert.equal(Store.normDate(46386), "2026-12-30"); assert.equal(Store.normDate("12/31/2026"), "2026-12-31"); assert.equal(Store.normDate("2026-1-5"), "2026-01-05");
 });

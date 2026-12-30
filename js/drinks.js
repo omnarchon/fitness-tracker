@@ -5,6 +5,9 @@
     // Tea
     ["tea", "Masala chai with sugar", "1 cup", 150, 89, 2.5, 13, 3, 40],
     ["tea", "Chai, no sugar", "1 cup", 150, 57, 2.5, 5, 3, 40],
+    ["tea", "Gud ki chai (jaggery tea)", "1 cup", 150, 95, 2.5, 14.5, 3, 40],
+    ["tea", "Gud ki chai, large mug", "1 mug", 250, 150, 4, 23, 5, 65],
+    ["tea", "Gud ki chai, no milk", "1 cup", 240, 40, 0, 10, 0, 47],
     ["tea", "Chai, large mug with sugar", "1 mug", 250, 150, 4, 22, 5, 65],
     ["tea", "Green tea", "1 cup", 240, 2, 0, 0.5, 0, 28],
     ["tea", "Black tea, no milk", "1 cup", 240, 2, 0, 0.5, 0, 47],

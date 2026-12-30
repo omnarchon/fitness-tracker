@@ -6,14 +6,14 @@
   const KEY = "ft.data.v1";
 
   const emptyData = () => ({
-    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], steps: {}, weights: {}, myFoods: [], lastExport: null,
+    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], steps: {}, weights: {}, myFoods: [], lastExport: null,
   });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   function normalize(d) {
     const e = emptyData();
     const o = Object.assign(e, d || {});
-    for (const k of ["foods", "exercise", "drinks", "myFoods"]) if (!Array.isArray(o[k])) o[k] = [];
+    for (const k of ["foods", "exercise", "drinks", "savedMeals", "myFoods"]) if (!Array.isArray(o[k])) o[k] = [];
     for (const k of ["steps", "weights"]) if (!o[k] || typeof o[k] !== "object") o[k] = {};
     return o;
   }
@@ -49,6 +49,18 @@
       kcal: 0, p: 0, c: 0, f: 0,
     });
   }
+
+  // ---- copying and saved meals ----
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  function cloneEntry(e, date, meal) { const c = clone(e); c.id = uid(); c.date = date; if (meal) c.meal = meal; return c; }
+  function cloneDrink(e, date) { const c = clone(e); c.id = uid(); c.date = date; return c; }
+  function snapshotMeal(name, slot, entries) {
+    return { id: uid(), name, slot, items: entries.map((e) => ({ name: e.name, mode: e.mode, qty: e.qty, unit: e.unit, sg: e.sg, per: clone(e.per) })) };
+  }
+  function mealEntries(saved, date, slot) {
+    return saved.items.map((it) => scaleEntry({ id: uid(), date, meal: slot || saved.slot, name: it.name, mode: it.mode, qty: it.qty, unit: it.unit, sg: it.sg, per: clone(it.per), kcal: 0, p: 0, c: 0, f: 0 }));
+  }
+  function mealTotals(saved) { return mealEntries(saved, "", "").reduce((t, e) => ({ kcal: t.kcal + e.kcal, p: t.p + e.p, c: t.c + e.c, f: t.f + e.f }), { kcal: 0, p: 0, c: 0, f: 0 }); }
 
   // ---- drinks ----
   function scaleDrink(e) {
@@ -87,6 +99,8 @@
     sorted(data.exercise).forEach((x) => ex.push([x.date, x.type, x.min, x.kcal, x.count || null, x.unit || null, x.intensity || null, x.mode === "count" ? "count" : "minutes"]));
     const dr = [["Date", "Drink", "Type", "Servings", "Unit", "Volume (ml)", "Calories", "Protein (g)", "Carbs (g)", "Fat (g)", "Caffeine (mg)", "Per serving ml", "Per serving kcal", "Per serving protein", "Per serving carbs", "Per serving fat", "Per serving caffeine"]];
     sorted(data.drinks).forEach((x) => dr.push([x.date, x.name, x.kind, x.qty, x.unit, x.ml, x.kcal, x.p, x.c, x.f, x.caf, x.per.ml, x.per.kcal, x.per.p, x.per.c, x.per.f, x.per.caf]));
+    const sm = [["Meal name", "Slot", "Food", "Quantity", "Unit", "Mode", "Serving size (g)", "Per serving kcal", "Per serving protein", "Per serving carbs", "Per serving fat"]];
+    data.savedMeals.forEach((m) => m.items.forEach((it) => sm.push([m.name, m.slot, it.name, it.qty, it.unit, it.mode === "g" ? "grams" : "servings", it.sg, it.per.kcal, it.per.p, it.per.c, it.per.f])));
     const wt = [["Date", "Weight (kg)"]];
     Object.keys(data.weights).sort().forEach((d) => wt.push([d, data.weights[d]]));
     const st = [["Date", "Steps"]];
@@ -106,6 +120,7 @@
       { name: "Food Log", widths: [12, 11, 34, 10, 12, 10, 11, 10, 9, 10, 14, 14, 16, 16, 14], numFmt: [0, 0, 0, 2, 0, 3, 2, 2, 2, 0, 2, 2, 2, 2, 2], rows: foods },
       { name: "Exercise", widths: [12, 28, 10, 14, 13, 11, 11, 10], numFmt: [0, 0, 3, 3, 3, 0, 0, 0], rows: ex },
       { name: "Drinks", widths: [12, 30, 9, 10, 12, 12, 10, 11, 10, 9, 13, 14, 14, 16, 15, 14, 16], numFmt: [0, 0, 0, 2, 0, 3, 3, 2, 2, 2, 3, 3, 2, 2, 2, 2, 3], rows: dr },
+      { name: "Saved Meals", widths: [26, 11, 32, 10, 12, 10, 14, 14, 16, 15, 14], numFmt: [0, 0, 0, 2, 0, 0, 2, 2, 2, 2, 2], rows: sm },
       { name: "Weight", widths: [12, 12], numFmt: [0, 2], rows: wt },
       { name: "Steps", widths: [12, 10], numFmt: [0, 3], rows: st },
       { name: "My Foods", widths: [30, 14, 14, 10, 11, 10, 9], numFmt: [0, 0, 2, 3, 2, 2, 2], rows: mf },
@@ -189,6 +204,14 @@
         : { ml: ml / qty, kcal: num(r["Calories"]) / qty, p: num(r["Protein (g)"]) / qty, c: num(r["Carbs (g)"]) / qty, f: num(r["Fat (g)"]) / qty, caf: num(r["Caffeine (mg)"]) / qty };
       d.drinks.push(scaleDrink({ id: uid(), date, kind: String(r["Type"] || "other"), name: String(r["Drink"]), unit: String(r["Unit"] || "serving"), qty, per, ml: 0, kcal: 0, p: 0, c: 0, f: 0, caf: 0 }));
     }
+    const byMeal = new Map();
+    for (const r of rowsToObjects(sheets["Saved Meals"])) {
+      if (!r["Meal name"] || !r["Food"]) continue;
+      const key = String(r["Meal name"]);
+      if (!byMeal.has(key)) { const m = { id: uid(), name: key, slot: String(r["Slot"] || "Lunch"), items: [] }; byMeal.set(key, m); d.savedMeals.push(m); }
+      byMeal.get(key).items.push({ name: String(r["Food"]), mode: String(r["Mode"] || "").toLowerCase() === "grams" ? "g" : "srv", qty: num(r["Quantity"], 1) || 1, unit: String(r["Unit"] || "serving"), sg: num(r["Serving size (g)"], 100) || 100,
+        per: { kcal: num(r["Per serving kcal"]), p: num(r["Per serving protein"]), c: num(r["Per serving carbs"]), f: num(r["Per serving fat"]) } });
+    }
     for (const r of rowsToObjects(sheets["Weight"])) { const date = normDate(r["Date"]); if (date && r["Weight (kg)"] != null) d.weights[date] = num(r["Weight (kg)"]); }
     for (const r of rowsToObjects(sheets["Steps"])) { const date = normDate(r["Date"]); if (date && r["Steps"] != null) d.steps[date] = num(r["Steps"]); }
     for (const r of rowsToObjects(sheets["My Foods"])) {
@@ -199,7 +222,7 @@
   }
   async function importBytes(bytes) { return dataFromSheets(await X.readXlsx(bytes)); }
 
-  const api = { KEY, emptyData, normalize, load, save, uid, factor, scaleEntry, makeEntry, scaleDrink, makeDrink, buildWorkbook, exportBytes, dataFromSheets, importBytes, normDate };
+  const api = { KEY, emptyData, normalize, load, save, uid, factor, scaleEntry, makeEntry, scaleDrink, makeDrink, cloneEntry, cloneDrink, snapshotMeal, mealEntries, mealTotals, buildWorkbook, exportBytes, dataFromSheets, importBytes, normDate };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else Object.assign(FT, { Store: api });
 })(typeof self !== "undefined" ? self : this);
