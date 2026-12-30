@@ -66,6 +66,7 @@
     progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+    flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2.2 1.2.8 2 1.6 2.4C10.2 8.6 10.6 5.6 12 3z"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>',
   };
   const ico = (k) => '<svg viewBox="0 0 24 24" class="ico" aria-hidden="true">' + ICON[k] + "</svg>";
@@ -91,6 +92,7 @@
     if (ui.tab === "drinks") drawDrinksChart();
     if (ui.tab === "today") drawWeightChart($("#chWeightT"), ui.wr);
     animateIn();
+    celebrateStreak();
   }
 
   // ---------- motion ----------
@@ -129,6 +131,7 @@
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small) + '</div><div class="hero-stats">' +
       stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
       (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + "</section>";
+    h += streakCard();
     if (ui.date === today()) h += burnPlanCard(s);
     else if (s.eaten > s.budget) h += burnCard(s);
     else if (s.eaten > pl.kcal) h += '<section class="card good"><h2>Covered by your activity</h2><p>You ate ' + n0(s.eaten - pl.kcal) + " kcal over your target, and today's activity (" + n0(s.burned) + " kcal) balances it.</p></section>";
@@ -162,6 +165,20 @@
     if (!S.foods.length && !S.weights[today()]) return false;
     if (!S.lastExport) return S.foods.length >= 5;
     return Calc.daysBetween(S.lastExport, today()) >= 7;
+  }
+
+  // ---------- meal-logging streak ----------
+  function streakCard() {
+    if (ui.date !== today()) return "";
+    const m = Calc.mealStreak(S, today()); if (m.current < 1) return "";
+    const sub = m.atRisk ? "Log a meal today to keep it going." : m.next ? m.toNext + (m.toNext === 1 ? " more day" : " more days") + " to the " + m.next + "-day badge." : "You have every streak badge. Keep it going.";
+    return '<button type="button" class="card streak' + (m.atRisk ? " risk" : "") + '" data-act="tab" data-tab="progress" aria-label="Meal logging streak: ' + m.current + (m.current === 1 ? " day" : " days") + '. Open progress."><span class="flame">' + ico("flame") + '</span><span class="st-t"><b>' + m.current + "-day" + ' meal streak' + (m.name ? " · " + esc(m.name) : "") + "</b><small>" + sub + "</small></span></button>";
+  }
+  // Celebrate each new streak badge once.
+  function celebrateStreak() {
+    if (!S.profile || ui.setup || ui.tab !== "today" || ui.date !== today()) return;
+    const m = Calc.mealStreak(S, today());
+    if (m.tier > (S.streakSeen || 0)) { S.streakSeen = m.tier; commit(); burst(); toast(m.tier + "-day streak! " + m.name + " badge unlocked."); }
   }
 
   // ---------- overeating: burn it off today ----------

@@ -6,7 +6,7 @@
   const KEY = "ft.data.v1";
 
   const emptyData = () => ({
-    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], checkIns: [], planHistory: [], steps: {}, weights: {}, myFoods: [], lastExport: null, reminderState: null, dayState: null,
+    v: 1, profile: null, plan: null, foods: [], exercise: [], drinks: [], savedMeals: [], checkIns: [], planHistory: [], steps: {}, weights: {}, myFoods: [], lastExport: null, reminderState: null, dayState: null, streakSeen: 0,
   });
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 

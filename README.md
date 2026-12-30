@@ -29,6 +29,8 @@ Set up inside the Home Screen app. iOS keeps Home Screen apps' storage separate 
 - **Reminders:** Settings > Reminders sets a time for weigh-in, breakfast, lunch and dinner. While the app is open, a due reminder shows on Today until you log it, skip it or snooze it.
 - **Lock-screen alerts:** a Home Screen web app cannot notify you when it is closed. *Add alerts to Calendar* makes a calendar file with daily repeating events, so the iPhone sends the alerts itself. If you change a time, delete the old Calendar events first.
 
+- **Meal streak:** days in a row with at least one food logged. Today shows a streak card (it warns when today is still empty), and Progress has 3, 7, 14 and 30-day streak badges that you keep once earned.
+
 ## Updating
 
 Change the files, then bump `CACHE` in `sw.js` (for example `fitness-tracker-v2`) so phones fetch the new version.

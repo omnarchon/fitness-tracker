@@ -291,6 +291,17 @@ test("progress: milestones unlock as the numbers are reached", () => {
   assert.equal(by("log7").done, true); assert.equal(by("log30").done, false); assert(by("log30").pct > 0.2 && by("log30").pct < 0.3);
   assert.equal(by("kg1").done, true); assert.equal(by("kg5").done, false); assert.equal(by("goal").done, false);
 });
+// ---- meal streak ----
+test("meal streak: counts days with a meal, earns badges, and a day not yet logged only puts it at risk", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45); for (let i = 0; i <= 6; i++) logDay(d, Calc.addDays(T0, i), 1, 0);
+  let m = Calc.mealStreak(d, Calc.addDays(T0, 6)); assert.equal(m.current, 7); assert.equal(m.tier, 7); assert.equal(m.name, "On a roll"); assert.equal(m.next, 14); assert.equal(m.toNext, 7); assert.equal(m.loggedToday, true); assert.equal(m.atRisk, false);
+  m = Calc.mealStreak(d, Calc.addDays(T0, 7)); assert.equal(m.current, 7, "an empty today does not break it"); assert.equal(m.atRisk, true); assert.equal(m.loggedToday, false);
+  m = Calc.mealStreak(d, Calc.addDays(T0, 8)); assert.equal(m.current, 0, "two empty days end it"); assert.equal(m.best, 7); assert.equal(m.tier, 0);
+  d.drinks.push({ id: "dd", date: Calc.addDays(T0, 8), kind: "tea", name: "Chai", qty: 1, unit: "cup", ml: 150, kcal: 60, p: 1, c: 8, f: 2, caf: 30, per: { ml: 150, kcal: 60, p: 1, c: 8, f: 2, caf: 30 } });
+  assert.equal(Calc.mealStreak(d, Calc.addDays(T0, 8)).current, 0, "a drink alone is not a meal");
+  const ms = Calc.milestones(d, Calc.addDays(T0, 8)), by = (id) => ms.find((x) => x.id === id);
+  assert.equal(by("streak3").done, true); assert.equal(by("streak7").done, true, "badges keep the best run"); assert.equal(by("streak14").done, false);
+});
 // ---- overeating and reminders ----
 test("burn plan: today's burn goal is capped, extra burn counts toward it, and the rest carries to tomorrow", () => {
   const { d } = journeyData(80, 81, ["brisk"], 45), t = Calc.addDays(T0, 3), big = Math.round(d.plan.kcal + 800);

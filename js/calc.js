@@ -455,10 +455,20 @@
     let cur = 0, i = flags.length - 1; if (i >= 0 && !flags[i]) i--; while (i >= 0 && flags[i]) { cur++; i--; }
     return { current: cur, best };
   }
+  // The meal streak counts days with at least one food entry (a drink alone does not).
   function streaks(data, today) {
     const f = [], w = [], h = [];
-    for (const d of rangeDays(data.profile.startDate, today)) { const st = dayStatus(data, d); f.push(st.state !== "none"); w.push(st.workout); h.push(st.water); }
+    for (const d of rangeDays(data.profile.startDate, today)) { const st = dayStatus(data, d); f.push(data.foods.some((x) => x.date === d)); w.push(st.workout); h.push(st.water); }
     return { food: runStats(f), workout: runStats(w), water: runStats(h) };
+  }
+  const STREAK_TIERS = [3, 7, 14, 30, 60, 100];
+  const STREAK_NAME = { 3: "Spark", 7: "On a roll", 14: "Two weeks strong", 30: "Unstoppable", 60: "Habit built", 100: "Legend" };
+  /* The daily meal-logging streak: current run, best run, the badge it has earned and the next one to aim for.
+     A day still empty today does not break the run; it is "at risk" until a meal is logged. */
+  function mealStreak(data, today) {
+    const sk = streaks(data, today).food, loggedToday = data.foods.some((x) => x.date === today);
+    const tier = STREAK_TIERS.filter((t) => sk.current >= t).pop() || 0, next = STREAK_TIERS.find((t) => t > sk.current) || null;
+    return { current: sk.current, best: sk.best, loggedToday, atRisk: sk.current > 0 && !loggedToday, tier, name: STREAK_NAME[tier] || "", next, toNext: next ? next - sk.current : 0 };
   }
   /* Things to work toward, each with how far along it is. */
   function milestones(data, today) {
@@ -477,6 +487,8 @@
       list.push({ id: "kg1", title: "First kilo", desc: "Move 1 kg toward your goal", value: moved, target: 1, unit: "kg" }, { id: "kg5", title: "Five kilos", desc: "Move 5 kg toward your goal", value: moved, target: 5, unit: "kg" },
         { id: "half", title: "Halfway there", desc: "Cover half the distance to your goal weight", value: j.progress * 100, target: 50, unit: "%" }, { id: "goal", title: "Goal reached", desc: "Reach your goal weight", value: j.reached ? 1 : 0, target: 1, unit: "" });
     }
+    const best = streaks(data, today).food.best;
+    for (const t of [3, 7, 14, 30]) list.push({ id: "streak" + t, title: t + "-day streak", desc: "Log a meal " + t + " days in a row", value: best, target: t, unit: "days" });
     return list.map((m) => Object.assign(m, { done: m.value >= m.target, pct: Math.min(1, m.value / m.target) }));
   }
 
@@ -573,7 +585,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);
