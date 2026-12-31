@@ -14,7 +14,7 @@
   // Workout list. MET = effort at a steady pace; burn is net of resting: (MET - 1) x kg x hours.
   // Rep-based moves also have a unit and seconds per rep, so reps convert to minutes at the same pace.
   // Row: [category, id, name, MET, rep unit, seconds per rep]
-  const ACT_CATS = ["Walk & run", "Cardio & cycling", "Strength & gym", "Bodyweight", "HIIT & circuits", "Home: neck & posture", "Home: legs & glutes", "Home: core", "Home: upper body", "Home: cardio", "Stretch & mobility", "Sports", "Water", "Mind & body", "Dance & classes", "Home & outdoors"];
+  const ACT_CATS = ["Walk & run", "Cardio & cycling", "Strength & gym", "Gym: chest & back", "Gym: shoulders & arms", "Gym: legs & glutes", "Gym: core", "Gym: cardio machines", "Bodyweight", "HIIT & circuits", "Home: neck & posture", "Home: legs & glutes", "Home: core", "Home: upper body", "Home: cardio", "Stretch & mobility", "Sports", "Water", "Mind & body", "Dance & classes", "Home & outdoors"];
   const ACT_ROWS = [
     ["Walk & run", "walk", "Walking, easy", 2.8], ["Walk & run", "brisk", "Brisk walk", 4.3], ["Walk & run", "powerwalk", "Power walking", 5],
     ["Walk & run", "hike", "Hiking", 6], ["Walk & run", "incline", "Treadmill, incline walk", 6], ["Walk & run", "jog", "Jogging", 7],
@@ -85,9 +85,191 @@
     ["Home & outdoors", "chores", "House cleaning", 3.3], ["Home & outdoors", "gardening", "Gardening", 3.8], ["Home & outdoors", "dogwalk", "Walking the dog", 3.5],
     ["Home & outdoors", "kids", "Playing with kids", 4], ["Home & outdoors", "heavy", "Carrying or moving loads", 6], ["Home & outdoors", "commute", "Cycling to work", 6.8],
     ["Home & outdoors", "other", "Other workout", 5],
+    // More gym, indoor and neck and shoulder workouts
+    ["Gym: chest & back", "inclinebench", "Incline bench press", 6, "reps", 4],
+    ["Gym: chest & back", "dbbench", "Dumbbell bench press", 5.5, "reps", 4],
+    ["Gym: chest & back", "incdbpress", "Incline dumbbell press", 5.5, "reps", 4],
+    ["Gym: chest & back", "declinebench", "Decline bench press", 6, "reps", 4],
+    ["Gym: chest & back", "smithbench", "Smith machine bench press", 5.5, "reps", 4],
+    ["Gym: chest & back", "chestpress", "Chest press machine", 4.5, "reps", 3.5],
+    ["Gym: chest & back", "pecdeck", "Pec deck / chest fly machine", 4, "reps", 3],
+    ["Gym: chest & back", "dbfly", "Dumbbell fly", 4.5, "reps", 3.5],
+    ["Gym: chest & back", "cablefly", "Cable crossover", 4.5, "reps", 3],
+    ["Gym: chest & back", "dbpullover", "Dumbbell pullover", 4.5, "reps", 3.5],
+    ["Gym: chest & back", "seatedrow", "Seated cable row", 5, "reps", 3.5],
+    ["Gym: chest & back", "tbarrow", "T-bar row", 6, "reps", 4],
+    ["Gym: chest & back", "onearmrow", "One-arm dumbbell row", 5, "reps", 3.5],
+    ["Gym: chest & back", "machinerow", "Machine row", 4.5, "reps", 3],
+    ["Gym: chest & back", "chinup", "Chin-ups", 8, "reps", 4],
+    ["Gym: chest & back", "assistedpull", "Assisted pull-ups", 5, "reps", 4],
+    ["Gym: chest & back", "straightarm", "Straight-arm pulldown", 4, "reps", 3],
+    ["Gym: chest & back", "hyperext", "Back extensions", 4, "reps", 3],
+    ["Gym: chest & back", "invertedrow", "Inverted rows", 5, "reps", 3.5],
+    ["Gym: shoulders & arms", "arnold", "Arnold press", 5, "reps", 3.5],
+    ["Gym: shoulders & arms", "machshoulder", "Machine shoulder press", 4.5, "reps", 3.5],
+    ["Gym: shoulders & arms", "lateralraise", "Lateral raises", 4, "reps", 3],
+    ["Gym: shoulders & arms", "frontraise", "Front raises", 4, "reps", 3],
+    ["Gym: shoulders & arms", "reardelt", "Rear delt fly", 4, "reps", 3],
+    ["Gym: shoulders & arms", "facepull", "Face pulls", 3.5, "reps", 3],
+    ["Gym: shoulders & arms", "uprightrow", "Upright rows", 5, "reps", 3.5],
+    ["Gym: shoulders & arms", "shrugs", "Shrugs", 3.5, "reps", 2.5],
+    ["Gym: shoulders & arms", "pushpress", "Push press", 6, "reps", 3.5],
+    ["Gym: shoulders & arms", "hammer", "Hammer curls", 4.5, "reps", 3],
+    ["Gym: shoulders & arms", "barbellcurl", "Barbell curls", 5, "reps", 3],
+    ["Gym: shoulders & arms", "preacher", "Preacher curls", 4, "reps", 3],
+    ["Gym: shoulders & arms", "conccurl", "Concentration curls", 4, "reps", 3],
+    ["Gym: shoulders & arms", "cablecurl", "Cable curls", 4, "reps", 3],
+    ["Gym: shoulders & arms", "tripushdown", "Triceps pushdown", 4.5, "reps", 3],
+    ["Gym: shoulders & arms", "skull", "Skull crushers", 4.5, "reps", 3.5],
+    ["Gym: shoulders & arms", "ohtriceps", "Overhead triceps extension", 4.5, "reps", 3.5],
+    ["Gym: shoulders & arms", "kickback", "Triceps kickbacks", 3.5, "reps", 3],
+    ["Gym: shoulders & arms", "closegrip", "Close-grip bench press", 5.5, "reps", 4],
+    ["Gym: shoulders & arms", "wristcurl", "Wrist curls", 3, "reps", 2.5],
+    ["Gym: shoulders & arms", "farmer", "Farmer's carry", 6],
+    ["Gym: legs & glutes", "backsquat", "Back squats (barbell)", 6.5, "reps", 4],
+    ["Gym: legs & glutes", "frontsquat", "Front squats", 6.5, "reps", 4],
+    ["Gym: legs & glutes", "hacksquat", "Hack squat", 6, "reps", 4],
+    ["Gym: legs & glutes", "smithsquat", "Smith machine squats", 5.5, "reps", 4],
+    ["Gym: legs & glutes", "gobletsquat", "Goblet squats", 5.5, "reps", 3.5],
+    ["Gym: legs & glutes", "rdl", "Romanian deadlift", 6, "reps", 4],
+    ["Gym: legs & glutes", "sumodl", "Sumo deadlift", 7, "reps", 4.5],
+    ["Gym: legs & glutes", "trapdl", "Trap bar deadlift", 7, "reps", 4.5],
+    ["Gym: legs & glutes", "legext", "Leg extensions", 4, "reps", 3],
+    ["Gym: legs & glutes", "legcurl", "Leg curls", 4, "reps", 3],
+    ["Gym: legs & glutes", "hipthrust", "Hip thrusts", 5, "reps", 3.5],
+    ["Gym: legs & glutes", "hipabductm", "Hip abduction machine", 3.5, "reps", 3],
+    ["Gym: legs & glutes", "hipadductm", "Hip adduction machine", 3.5, "reps", 3],
+    ["Gym: legs & glutes", "calfmachine", "Calf raise machine", 4, "reps", 2.5],
+    ["Gym: legs & glutes", "walkinglunge", "Walking lunges (dumbbell)", 6.5, "reps", 3.5],
+    ["Gym: legs & glutes", "cablekick", "Cable glute kickbacks", 4, "reps", 3],
+    ["Gym: legs & glutes", "goodmorning", "Good mornings", 5, "reps", 4],
+    ["Gym: legs & glutes", "sledpush", "Sled push", 8],
+    ["Gym: legs & glutes", "sledpull", "Sled pull", 7.5],
+    ["Gym: core", "abwheel", "Ab wheel rollouts", 5, "reps", 4],
+    ["Gym: core", "cablecrunch", "Cable crunches", 4.5, "reps", 3],
+    ["Gym: core", "hangleg", "Hanging leg raises", 5, "reps", 3.5],
+    ["Gym: core", "hangknee", "Hanging knee raises", 4.5, "reps", 3],
+    ["Gym: core", "captain", "Captain's chair leg raises", 4.5, "reps", 3],
+    ["Gym: core", "declinesit", "Decline sit-ups", 5, "reps", 3],
+    ["Gym: core", "woodchop", "Cable wood chops", 4.5, "reps", 3],
+    ["Gym: core", "medball", "Medicine ball slams", 6, "reps", 2.5],
+    ["Gym: core", "pallof", "Pallof press", 3.5, "reps", 3],
+    ["Gym: core", "swissball", "Swiss ball crunches", 4, "reps", 3],
+    ["Gym: core", "weightplank", "Weighted plank", 4],
+    ["Gym: cardio machines", "treadflat", "Treadmill, walking", 3.5],
+    ["Gym: cardio machines", "treadjog", "Treadmill, jogging", 7],
+    ["Gym: cardio machines", "treadrun", "Treadmill, running", 9.8],
+    ["Gym: cardio machines", "treadint", "Treadmill intervals", 9],
+    ["Gym: cardio machines", "assaultbike", "Assault / air bike", 10],
+    ["Gym: cardio machines", "skierg", "Ski erg", 8],
+    ["Gym: cardio machines", "jacobs", "Jacob's ladder", 9],
+    ["Gym: cardio machines", "recumbent", "Recumbent bike", 5],
+    ["Gym: cardio machines", "bikehiit", "Stationary bike, hard intervals", 10],
+    ["Gym: cardio machines", "rowhard", "Rowing machine, hard", 9],
+    ["Gym: cardio machines", "ladder", "Agility ladder drills", 6],
+    ["Strength & gym", "wallball", "Wall balls", 8, "reps", 3],
+    ["Strength & gym", "thruster", "Dumbbell thrusters", 7, "reps", 3.5],
+    ["Strength & gym", "turkish", "Turkish get-ups", 6, "reps", 8],
+    ["Strength & gym", "cleanjerk", "Clean and jerk", 6.5, "reps", 5],
+    ["Strength & gym", "snatch", "Snatch", 6.5, "reps", 5],
+    ["Strength & gym", "gada", "Gada / mace swings", 6, "reps", 3],
+    ["Strength & gym", "dumbbellcircuit", "Dumbbell circuit", 5.5],
+    ["Strength & gym", "trx", "TRX / suspension training", 5],
+    ["Strength & gym", "machines", "Gym machines circuit", 4.5],
+    ["Bodyweight", "dand", "Hindu push-ups (dand)", 8, "reps", 3.5],
+    ["Bodyweight", "baithak", "Hindu squats (baithak)", 8, "reps", 3],
+    ["Home: upper body", "declinepushup", "Decline push-ups", 8, "reps", 3],
+    ["Home: upper body", "archerpushup", "Archer push-ups", 8, "reps", 4],
+    ["Home: upper body", "clappushup", "Clap push-ups", 9, "reps", 3],
+    ["Home: upper body", "plankpush", "Plank to push-up", 6, "reps", 3.5],
+    ["Home: upper body", "spiderpush", "Spiderman push-ups", 7, "reps", 4],
+    ["Home: upper body", "tricepspushup", "Triceps push-ups", 7, "reps", 3],
+    ["Home: upper body", "reversesnow", "Reverse snow angels", 3, "reps", 3],
+    ["Home: upper body", "bearcrawl", "Bear crawl", 6],
+    ["Home: upper body", "inchworm", "Inchworm walk-outs", 4, "reps", 4],
+    ["Home: cardio", "plankjack", "Plank jacks", 8, "reps", 1.5],
+    ["Home: cardio", "tuckjump", "Tuck jumps", 9, "reps", 2],
+    ["Home: cardio", "lateralhop", "Lateral hops", 7, "reps", 1.2],
+    ["Home: cardio", "squatpulse", "Squat pulses", 6, "reps", 1.5],
+    ["Home: neck & posture", "neckflex", "Neck flexion hold (isometric)", 1.8, "reps", 6],
+    ["Home: neck & posture", "neckext", "Neck extension hold (isometric)", 1.8, "reps", 6],
+    ["Home: neck & posture", "necklat", "Neck side hold (isometric)", 1.8, "reps", 6],
+    ["Home: neck & posture", "ytw", "Prone Y-T-W raises", 3, "reps", 4],
+    ["Home: neck & posture", "pullapart", "Band pull-aparts", 3, "reps", 2.5],
+    ["Home: neck & posture", "scappush", "Scapular push-ups", 3.5, "reps", 3],
+    ["Home: neck & posture", "dislocate", "Shoulder dislocates (band or stick)", 2.5, "reps", 4],
+    ["Home: neck & posture", "extrot", "Shoulder external rotation (band)", 3, "reps", 3],
+    ["Home: neck & posture", "shrugbw", "Shoulder shrugs", 2.5, "reps", 2],
+    ["Home: neck & posture", "uppertrap", "Upper trapezius stretch", 1.8],
+    ["Home: neck & posture", "levator", "Levator scapulae stretch", 1.8],
+    ["Home: neck & posture", "crossbody", "Cross-body shoulder stretch", 2],
+    ["Home: neck & posture", "doorchest", "Doorway chest stretch", 2],
+    ["Home: neck & posture", "thoracic", "Thoracic extension over a chair", 2],
+    ["Home: neck & posture", "sleeper", "Sleeper stretch", 2],
+    ["Home: neck & posture", "eagle", "Eagle arms stretch", 2],
+    ["Home: neck & posture", "threadneedle", "Thread the needle", 2.5],
+    ["Home: neck & posture", "wriststretch", "Wrist and forearm stretch", 1.8],
+    ["Home: neck & posture", "upperfoam", "Upper back foam roll", 2.5],
+    ["Mind & body", "hatha", "Hatha yoga", 2.5],
+    ["Mind & body", "vinyasa", "Vinyasa / flow yoga", 4],
+    ["Mind & body", "ashtanga", "Ashtanga yoga", 5],
+    ["Mind & body", "yin", "Yin yoga", 2],
+    ["Mind & body", "hotyoga", "Hot yoga", 4.5],
+    ["Mind & body", "chairyoga", "Chair yoga", 2],
+    ["Mind & body", "pranayama", "Pranayama / breathing exercises", 1.5],
+    ["Mind & body", "meditation", "Meditation", 1.3],
+    ["Mind & body", "barre", "Barre", 4],
+    ["Dance & classes", "kickcardio", "Cardio kickboxing", 7.5],
+    ["Dance & classes", "trampoline", "Trampoline / rebounding", 4.5],
+    ["Dance & classes", "hula", "Hula hoop", 4.5],
+    ["Dance & classes", "latin", "Salsa / Latin dance", 5],
+    ["Dance & classes", "hiphop", "Hip hop dance", 6],
+    ["Dance & classes", "groupclass", "Group fitness class (body pump, etc.)", 5.5],
+    ["Dance & classes", "stepdance", "Dance fitness (Zumba style, high)", 7],
+    ["Sports", "bowling", "Bowling", 3],
+    ["Sports", "snooker", "Snooker / pool", 2.5],
+    ["Sports", "carrom", "Carrom / chess (seated games)", 1.5],
+    ["Sports", "futsal", "Futsal / indoor football", 7],
+    ["Sports", "indoorcricket", "Indoor cricket", 4.5],
+    ["Sports", "racquetball", "Racquetball", 7],
+    ["Sports", "archery", "Archery", 3.5],
+    ["Sports", "gymnastics", "Gymnastics", 3.8],
+    ["Sports", "bouldering", "Indoor climbing / bouldering", 7.5],
+    ["Water", "aquajog", "Aqua jogging", 6],
   ];
-  const ACTIVITIES = ACT_ROWS.map((r) => ({ cat: r[0], id: r[1], name: r[2], met: r[3], unit: r[4] || null, sec: r[5] || null }));
+  // grouped by category in the order of ACT_CATS, so each heading appears once
+  const ACTIVITIES = ACT_ROWS.map((r) => ({ cat: r[0], id: r[1], name: r[2], met: r[3], unit: r[4] || null, sec: r[5] || null })).sort((a, b) => ACT_CATS.indexOf(a.cat) - ACT_CATS.indexOf(b.cat));
   const ACT_BY_ID = {}; ACTIVITIES.forEach((a) => { ACT_BY_ID[a.id] = a; });
+  // Words people type that are not in a workout's own name
+  const CAT_WORDS = {
+    "Home: neck & posture": "neck shoulder shoulders posture upper back stretch mobility home",
+    "Gym: chest & back": "gym chest back lats pecs", "Gym: shoulders & arms": "gym shoulder shoulders arm arms biceps triceps delts",
+    "Gym: legs & glutes": "gym leg legs glutes quads hamstrings calves thighs", "Gym: core": "gym core abs abdominal stomach",
+    "Gym: cardio machines": "gym cardio machine machines treadmill indoor", "Strength & gym": "gym weights strength",
+    "Home: core": "abs core stomach abdominal home indoor", "Home: legs & glutes": "legs glutes thighs home indoor", "Home: upper body": "arms chest home indoor",
+    "Home: cardio": "home indoor cardio", "Mind & body": "yoga indoor relax breathing", "Stretch & mobility": "stretch stretching flexibility indoor", "Bodyweight": "home no equipment indoor",
+    "Dance & classes": "class indoor", "Walk & run": "walk run outdoor", "Cardio & cycling": "cardio gym machine", "HIIT & circuits": "hiit cardio indoor",
+  };
+  const ACT_WORDS = { chintuck: "neck chin retraction posture double chin", pullup: "pullups chinups", chinup: "chinups pullups", pushup: "pushups press ups", treadflat: "treadmill walk", treadjog: "treadmill jog", treadrun: "treadmill run", jog: "run", pranayama: "breathing yoga", bench: "chest press", press: "shoulder overhead", rows: "back", kbswing: "kettlebell", legpress: "leg machine", hipthrust: "glutes bridge" };
+  const SHOULDER_IDS = new Set(["press", "arnold", "machshoulder", "lateralraise", "frontraise", "reardelt", "facepull", "uprightrow", "shrugs", "pushpress"]);
+  // Quick filters shown above the category chips
+  const ACT_GROUPS = ["Neck & shoulders", "Home workouts", "Gym workouts"];
+  function actInGroup(group, a) {
+    if (group === "Home workouts") return a.cat.startsWith("Home:") || a.cat === "Stretch & mobility";
+    if (group === "Gym workouts") return a.cat.startsWith("Gym:") || a.cat === "Strength & gym";
+    if (group === "Neck & shoulders") return a.cat === "Home: neck & posture" || SHOULDER_IDS.has(a.id);
+    return false;
+  }
+  // Every word typed must match the name, the category or a related word (so "bench press", "neck", "treadmill", "abs" all work).
+  function actSearch(q) {
+    const words = String(q || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    if (!words.length) return [];
+    const rank = (a) => { const n = a.name.toLowerCase(); return n.startsWith(words[0]) ? 0 : n.split(/[^a-z0-9]+/).some((w) => w.startsWith(words[0])) ? 1 : n.includes(words[0]) ? 2 : 3; };
+    return ACTIVITIES.filter((a) => {
+      const hay = (a.name + " " + a.cat + " " + (CAT_WORDS[a.cat] || "") + " " + (ACT_WORDS[a.id] || "")).toLowerCase(), hw = hay.split(/[^a-z0-9]+/), flat = hay.replace(/[^a-z0-9]/g, "");
+      return words.every((w) => hw.some((h) => h.startsWith(w)) || (w.length >= 5 && flat.includes(w)));
+    }).sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name));
+  }
   const INTENSITY = { easy: { label: "Easy", k: 0.8 }, moderate: { label: "Moderate", k: 1 }, hard: { label: "Hard", k: 1.25 } };
 
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -736,7 +918,7 @@
   }
 
   const api = {
-    KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
+    KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, ACT_GROUPS, actInGroup, actSearch, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
     sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, photoStreak, PHOTO_STREAK_TIERS, photoMonths, collagePlan, weekCollagePlan, lastPhotos, goalPhotos, streakPhotos, currentStreakPhotos, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,

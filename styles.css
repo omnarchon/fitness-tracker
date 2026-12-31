@@ -235,7 +235,7 @@ select { padding-right: 8px; }
 @keyframes pop { 0% { transform: scale(.92); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 #aint[hidden] { display: none; }
 #toast { display: flex; align-items: center; gap: 14px; }
-#toast.has-undo { pointer-events: auto; }
+#toast.has-undo.show { pointer-events: auto; }
 #toast button { background: none; border: 0; color: var(--accent-soft); font-weight: 700; font-size: 14px; padding: 4px 2px; min-height: 32px; }
 .burst { position: fixed; left: 50%; top: 38%; width: 0; height: 0; z-index: 40; pointer-events: none; }
 .burst i { position: absolute; width: 9px; height: 9px; border-radius: 3px; opacity: 0; animation: fly 1s cubic-bezier(.15, .8, .3, 1) forwards; }
@@ -260,7 +260,7 @@ select { padding-right: 8px; }
 .drow .nm { flex: 1; display: grid; font-weight: 600; min-width: 0; }
 .drow small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
 .dot { width: 14px; height: 14px; border-radius: 5px; flex: none; }
-.k-tea { background: #c98b3c; } .k-coffee { background: #7a5033; } .k-juice { background: #f08c2e; } .k-other { background: #8a6fd0; }
+.k-tea { background: #c98b3c; } .k-coffee { background: #7a5033; } .k-juice { background: #f08c2e; } .k-other { background: #8a6fd0; } .k-soft { background: #e5484d; }
 .drow + .mb, .card > .mb:first-of-type { margin-top: 12px; }
 .legend-line .k.w { border-color: var(--water); } .legend-line .k.ws { border-color: var(--water-soft); }
 .tab { font-size: 10.5px; }
@@ -826,3 +826,7 @@ button.wday:active i { transform: scale(.88); } .wday i { transition: transform 
 .bk-row > span { min-width: 0; }
 .bk-row small { display: block; white-space: nowrap; }
 .bk-btns { display: flex; gap: 6px; flex: none; }
+/* v37: search on the Activity tab, quick workout filters */
+.searchbar { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 4px 0 8px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card-2); color: var(--muted); font: inherit; font-size: 15px; text-align: left; }
+.searchbar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-cats { margin-top: 0; }

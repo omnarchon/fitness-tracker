@@ -500,7 +500,7 @@
   const qtyText = (x) => (x.mode === "g" ? n1(x.qty) + " g" : n1(x.qty) + " × " + x.unit);
 
   // ---------- Drinks ----------
-  const KIND_LABEL = { water: "Water", tea: "Tea", coffee: "Coffee", juice: "Juice", other: "Other" };
+  const KIND_LABEL = { water: "Water", tea: "Tea", coffee: "Coffee", juice: "Juice", soft: "Soft drinks", other: "Other" };
   const drinkText = (d) => (d.kind === "water" ? "Water" : n1(d.qty) + " × " + d.unit + " · " + n0(d.kcal) + " kcal" + (d.caf ? " · " + n0(d.caf) + " mg caffeine" : ""));
   const WAVE = "M-120 0q15-8 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0V200H-120z";
   function waterGlass(pct, from) {
@@ -670,7 +670,7 @@
       (pr.countOtherFluids ? '<p class="muted">Includes tea, coffee and juice.</p>' : "") + paceNote(s) +
       '<div class="row-btns tight"><button class="btn sm" data-act="addWater" data-ml="250">+250</button><button class="btn sm" data-act="addWater" data-ml="500">+500</button><button class="btn sm" data-act="addWater" data-ml="1000">+1 L</button></div><button class="link" data-act="drinkAdd" data-kind="water">Enter another amount</button></div></section>';
     ui.lastWater = pct;
-    h += '<section class="card"><h2>Tea, coffee, juice and more</h2>' + ["tea", "coffee", "juice", "other"].map((k) => {
+    h += '<section class="card"><h2>Tea, coffee, soft drinks and more</h2>' + ["tea", "coffee", "juice", "soft", "other"].map((k) => {
       const list = s.drinks.filter((d) => d.kind === k), ml = list.reduce((a, d) => a + d.ml, 0), kc = list.reduce((a, d) => a + d.kcal, 0), n = list.reduce((a, d) => a + d.qty, 0), us = usualDrink(k);
       return '<div class="drow"><i class="dot k-' + k + '"></i><span class="nm">' + KIND_LABEL[k] + "<small>" + (list.length ? n1(n) + (n === 1 ? " serving" : " servings") + " · " + n0(ml) + " ml · " + n0(kc) + " kcal" : us ? "Nothing yet · usual: " + esc(us.name) : "Nothing yet") + "</small></span>" +
         (us ? '<button class="btn sm round" data-act="drinkAgain" data-kind="' + k + '" aria-label="Add one more ' + esc(us.name) + '">+1</button>' : "") + '<button class="btn sm ghost" data-act="drinkAdd" data-kind="' + k + '">+ Add</button></div>';
@@ -690,12 +690,17 @@
   function drinkPicker(kind) {
     if (kind === "water") { ui.sheet = { date: ui.date }; drinkDetail(FT.WATER, null); return; }
     ui.sheet = { kind, date: ui.date };
-    const chips = ["water", "tea", "coffee", "juice", "other"].map((k) => '<button type="button" class="cat' + (k === kind ? " on" : "") + '" data-act="dKind" data-k="' + k + '">' + KIND_LABEL[k] + "</button>").join("");
-    openSheet("Add a drink", '<div class="cats" id="dcats">' + chips + '</div><div id="dres"></div>', listDrinks);
+    const chips = ["water", "tea", "coffee", "juice", "soft", "other"].map((k) => '<button type="button" class="cat' + (k === kind ? " on" : "") + '" data-act="dKind" data-k="' + k + '">' + KIND_LABEL[k] + "</button>").join("");
+    openSheet("Add a drink", '<input id="ds" class="search" type="search" placeholder="Search drinks: pepsi, maaza, chai, lassi" autocomplete="off" autocapitalize="off" enterkeyhint="search"><div class="cats" id="dcats">' + chips + '</div><div id="dres"></div>', () => { listDrinks(); $("#ds").addEventListener("input", listDrinks); });
   }
   function listDrinks() {
-    const k = ui.sheet.kind;
-    $("#dres").innerHTML = FT.DRINKS.filter((d) => d.kind === k).map((d) => '<button class="item" data-act="pickDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + esc(d.unit) + " · " + d.ml + " ml" + (d.caf ? " · " + d.caf + " mg caffeine" : "") + "</small></span><b>" + n0(d.kcal) + "</b></button>").join("");
+    const k = ui.sheet.kind, q = (($("#ds") || {}).value || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const row = (d) => '<button class="item" data-act="pickDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + (q.length ? esc(KIND_LABEL[d.kind]) + " · " : "") + esc(d.unit) + " · " + d.ml + " ml" + (d.caf ? " · " + d.caf + " mg caffeine" : "") + "</small></span><b>" + n0(d.kcal) + "</b></button>";
+    if (q.length) {
+      const list = FT.DRINKS.filter((d) => { const hw = (d.name + " " + KIND_LABEL[d.kind]).toLowerCase().split(/[^a-z0-9]+/); return q.every((w) => hw.some((h) => h.startsWith(w))); });
+      $("#dres").innerHTML = list.length ? list.map(row).join("") : '<p class="muted pad">No match. Try another word.</p>'; return;
+    }
+    $("#dres").innerHTML = FT.DRINKS.filter((d) => d.kind === k).map(row).join("");
   }
   function drinkDetail(base, entry) {
     const isWater = base.kind === "water", qty0 = entry ? entry.qty : isWater ? 250 : 1;
@@ -732,7 +737,9 @@
     h += '<section class="card rings-card"><div class="rings-wrap">' + Charts.rings(rings, 132) + '</div><div class="rings-legend">' +
       rl("addActivity", "var(--accent)", "Exercise", n0(s.actMin) + " / " + n0(goalMin) + " min", s.actMin >= goalMin) + rl("addActivity", "var(--protein)", "Burned", n0(s.burned) + " kcal", s.burned >= kcalGoal) + rl("editSteps", "var(--good)", "Steps", n0(s.steps) + " / " + n0(pr.stepsGoal), pr.stepsGoal && s.steps >= pr.stepsGoal) + "</div></section>";
     if (isToday) h += workoutCard(Calc.workoutToday(S, today(), Calc.journey(S, today())));
-    h += '<section class="card"><div class="meal-h"><h2>Workouts</h2><span>' + n0(s.actMin) + " / " + n0(goalMin) + " min</span></div>";
+    h += '<section class="card"><div class="meal-h"><h2>Workouts</h2><span>' + n0(s.actMin) + " / " + n0(goalMin) + " min</span></div>" +
+      '<button type="button" class="searchbar" data-act="actSearch"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search ' + Calc.ACTIVITIES.length + ' workouts: chin tucks, bench press…</span></button>' +
+      '<div class="cats quick-cats">' + [["Neck & shoulders", "Neck & shoulders"], ["Home workouts", "Home"], ["Gym workouts", "Gym"]].map((c) => '<button type="button" class="cat" data-act="actOpenCat" data-c="' + esc(c[0]) + '">' + esc(c[1]) + "</button>").join("") + "</div>";
     h += acts.length ? acts.map((x) => swRow("act", x.id, '<button class="item" data-act="editAct" data-id="' + x.id + '"><span class="nm">' + esc(x.type) + "<small>" + esc(actText(x)) + "</small></span><b>" + n0(x.kcal) + "</b></button>")).join("") + '<p class="hint">Swipe a row left to delete it.</p>' : '<p class="muted pad">No workouts logged for this day.</p>';
     h += '<button class="add-row" data-act="addActivity">+ Log a workout</button></section>';
     const stp = pr.stepsGoal ? Math.min(100, (s.steps / pr.stepsGoal) * 100) : 0;
@@ -1390,35 +1397,41 @@
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const actFor = (x) => Calc.ACT_BY_ID[x.aid] || Calc.ACTIVITIES.find((a) => a.name === x.type) || Calc.ACT_BY_ID.other;
 
-  function activityPicker(entry) {
-    ui.sheet = { editing: entry || null, cat: "All" };
-    const body = '<input id="as" class="search" type="search" placeholder="Search: push-ups, yoga, cricket, running" autocomplete="off" autocapitalize="off" enterkeyhint="search">' +
-      '<div class="cats" id="acats">' + ["All", "Home workouts"].concat(Calc.ACT_CATS).map((c) => '<button type="button" class="cat' + (c === "All" ? " on" : "") + '" data-act="actCat" data-c="' + esc(c) + '">' + esc(c) + "</button>").join("") + '</div><div id="ares"></div>';
-    openSheet("Choose a workout", body, () => { listActs(); $("#as").addEventListener("input", listActs); });
+  // opts: { cat: start on this filter, focus: open the keyboard on the search box }
+  function activityPicker(entry, opts) {
+    opts = opts || {};
+    ui.sheet = { editing: entry || null, cat: opts.cat || "All" };
+    const body = '<input id="as" class="search" type="search" placeholder="Search: chin tucks, bench press, treadmill, yoga" autocomplete="off" autocapitalize="off" enterkeyhint="search">' +
+      '<div class="cats" id="acats">' + ["All"].concat(Calc.ACT_GROUPS, Calc.ACT_CATS).map((c) => '<button type="button" class="cat' + (c === ui.sheet.cat ? " on" : "") + '" data-act="actCat" data-c="' + esc(c) + '">' + esc(c) + "</button>").join("") + '</div><div id="ares"></div>';
+    openSheet("Choose a workout", body, () => {
+      listActs(); $("#as").addEventListener("input", listActs);
+      const on = document.querySelector("#acats .cat.on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" });
+      if (opts.focus) $("#as").focus();
+    });
   }
   function actRow(a, kg) {
     const k30 = Calc.workoutCalc(a, kg, { mode: "min", min: 30 }).kcal;
     return '<button class="item" data-act="pickAct" data-id="' + a.id + '"><span class="nm">' + esc(a.name) + "<small>" + esc(a.cat) + " · 30 min is about " + n0(k30) + " kcal" + (a.unit ? " · or log " + a.unit : "") + "</small></span><b>›</b></button>";
   }
   function listActs() {
-    const q = val("as").toLowerCase(), cat = ui.sheet.cat, kg = Calc.latestWeightKg(S, ui.date);
-    const inCat = (a) => cat === "All" || a.cat === cat || (cat === "Home workouts" && (a.cat.startsWith("Home:") || a.cat === "Stretch & mobility"));
-    const match = (a) => (q || inCat(a)) && (!q || a.name.toLowerCase().includes(q) || a.cat.toLowerCase().includes(q) || (a.unit || "").includes(q));
+    const q = val("as").trim(), cat = ui.sheet.cat, kg = Calc.latestWeightKg(S, ui.date);
+    const isGroup = Calc.ACT_GROUPS.includes(cat);
+    const inCat = (a) => cat === "All" || (isGroup ? Calc.actInGroup(cat, a) : a.cat === cat);
     let h = "";
-    if (!q && (cat === "All" || cat === "Home workouts")) {
+    if (q) {
+      const list = Calc.actSearch(q);
+      if (!list.length) { $("#ares").innerHTML = '<p class="muted pad">No match for "' + esc(q) + '". Try one word, like neck, chest, leg, yoga or treadmill.</p>'; return; }
+      $("#ares").innerHTML = '<p class="hint">' + list.length + (list.length === 1 ? " workout" : " workouts") + "</p>" + list.map((a) => actRow(a, kg)).join(""); return;
+    }
+    if (cat === "All" || cat === "Home workouts") {
       const seen = new Set(), rec = [];
       for (const e of S.exercise.slice().reverse()) { const a = actFor(e); if (!seen.has(a.id)) { seen.add(a.id); rec.push(a); } if (rec.length >= 5) break; }
       if (rec.length) h += "<h3>Recent</h3>" + rec.map((a) => actRow(a, kg)).join("");
     }
-    const list = Calc.ACTIVITIES.filter(match);
-    if (!list.length) { $("#ares").innerHTML = '<p class="muted pad">No match. Try another word.</p>'; return; }
-    if (q) {
-      // searching: best matches first (name starts with the text, then a word starts with it), no category headings
-      const rank = (a) => { const n = a.name.toLowerCase(); return n.startsWith(q) ? 0 : n.split(/[^a-z0-9]+/).some((w) => w.startsWith(q)) ? 1 : 2; };
-      $("#ares").innerHTML = h + list.slice().sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name)).map((a) => actRow(a, kg)).join(""); return;
-    }
+    const list = Calc.ACTIVITIES.filter(inCat);
+    if (cat === "Neck & shoulders") list.sort((x, y) => (y.cat === "Home: neck & posture") - (x.cat === "Home: neck & posture")); // neck moves first
     let last = "";
-    for (const a of list) { if (a.cat !== last) { last = a.cat; if (cat === "All" || cat === "Home workouts") h += "<h3>" + esc(a.cat) + "</h3>"; } h += actRow(a, kg); }
+    for (const a of list) { if (a.cat !== last) { last = a.cat; if (cat === "All" || isGroup) h += "<h3>" + esc(a.cat) + "</h3>"; } h += actRow(a, kg); }
     $("#ares").innerHTML = h;
   }
   function activityDetail(act, entry, preset) {
@@ -1754,7 +1767,7 @@
       else toast("Added " + n0(ml) + " ml of water", () => { S.drinks = S.drinks.filter((x) => x.id !== e.id); commit(); render(); });
     },
     drinkAdd(el) { drinkPicker(el.dataset.kind || "tea"); },
-    dKind(el) { const k = el.dataset.k; if (k === "water") { drinkDetail(FT.WATER, null); return; } ui.sheet.kind = k; document.querySelectorAll("#dcats .cat").forEach((b) => b.classList.toggle("on", b === el)); listDrinks(); },
+    dKind(el) { const k = el.dataset.k; if (k === "water") { drinkDetail(FT.WATER, null); return; } ui.sheet.kind = k; if ($("#ds")) $("#ds").value = ""; document.querySelectorAll("#dcats .cat").forEach((b) => b.classList.toggle("on", b === el)); listDrinks(); },
     pickDrink(el) { const d = FT.DRINKS.find((x) => x.id === el.dataset.id); if (d) drinkDetail(d, null); },
     editDrink(el) { const e = S.drinks.find((x) => x.id === el.dataset.id); if (!e) return; ui.sheet = { date: e.date }; drinkDetail({ kind: e.kind, name: e.name, unit: e.unit, ml: e.per.ml, kcal: e.per.kcal, p: e.per.p, c: e.per.c, f: e.per.f, caf: e.per.caf }, e); },
     dstep(el) { const st = ui.sheet, step = st.isWater ? 50 : 0.5, v = Math.max(step, Calc.round((num("dq") || 0) + (+el.dataset.s) * step, 2)); $("#dq").value = v; updateDrink(); },
@@ -1777,6 +1790,8 @@
       toast("Deleted " + e.name, () => { S.drinks.splice(Math.min(i, S.drinks.length), 0, e); commit(); render(); });
     },
     addActivity() { activityPicker(null); },
+    actSearch() { activityPicker(null, { focus: true }); },
+    actOpenCat(el) { activityPicker(null, { cat: el.dataset.c }); },
     actCat(el) { ui.sheet.cat = el.dataset.c; document.querySelectorAll("#acats .cat").forEach((b) => b.classList.toggle("on", b === el)); listActs(); },
     pickAct(el) { const a = Calc.ACT_BY_ID[el.dataset.id]; if (a) activityDetail(a, null); },
     editAct(el) { const e = S.exercise.find((x) => x.id === el.dataset.id); if (e) activityDetail(actFor(e), e); },

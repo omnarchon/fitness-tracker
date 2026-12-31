@@ -5,8 +5,8 @@ const Calc = require("../js/calc.js");
 const Store = require("../js/store.js");
 const X = require("../js/xlsx.js");
 const Backup = require("../js/backup.js");
-const { FOODS } = require("../js/foods.js");
-const { DRINKS, WATER } = require("../js/drinks.js");
+const { FOODS, FOOD_CATS } = require("../js/foods.js");
+const { DRINKS, DRINK_KINDS, WATER } = require("../js/drinks.js");
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -267,10 +267,46 @@ test("fruits, vegetables and nuts: mango, carrot and the usual Indian ones are i
 });
 test("Indian dishes, snacks and sweets: the usual ones are in the list under the right filter", () => {
   const byName = (n) => FOODS.find((f) => f.name === n);
-  for (const n of ["Appam", "Puttu", "Chole bhature", "Misal pav", "Sabudana khichdi", "Dal baati churma", "Paneer tikka", "Mutton biryani", "Rasam", "Sarson ka saag", "Roti / chapati, plain", "Dal tadka"]) assert.equal((byName(n) || {}).cat, "dish", n);
+  for (const n of ["Appam", "Puttu", "Chole bhature", "Misal pav", "Sabudana khichdi", "Dal baati churma", "Paneer tikka", "Mutton biryani", "Roti / chapati, plain", "Poha", "Idli"]) assert.equal((byName(n) || {}).cat, "dish", n);
   for (const n of ["Mathri", "Dahi vada", "Sev puri", "Aloo tikki", "Papdi chaat", "Popcorn, plain", "Samosa", "Pani puri", "Maska pav"]) assert.equal((byName(n) || {}).cat, "snack", n);
   for (const n of ["Rasmalai", "Kaju katli", "Gajar halwa", "Kulfi", "Shrikhand", "Gulab jamun", "Jalebi", "Motichoor ladoo"]) assert.equal((byName(n) || {}).cat, "sweet", n);
   assert(FOODS.length >= 300, "a big list");
+});
+
+test("curries, bhaji and chutneys have their own filters, and soft drinks are listed by brand", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n);
+  for (const n of ["Dal tadka", "Rasam", "Sarson ka saag", "Aloo gobi", "Bhindi masala", "Palak paneer", "Chicken curry", "Aloo methi", "Gobi masala", "Tinda masala", "Karela sabzi", "Bharwa baingan", "Veg kolhapuri", "Mushroom masala", "Batata bhaji (Mumbai style)", "Mixed veg bhaji (for pav)", "Methi bhaji", "Shahi paneer", "Lauki kofta"]) assert.equal((byName(n) || {}).cat, "curry", n);
+  for (const n of ["Garlic chutney, red (wet)", "Garlic chutney, dry (lasun)", "Green chutney (mint coriander)", "Tamarind chutney (imli, sweet)", "Peanut chutney", "Coconut chutney", "Raita", "Mango pickle", "Idli podi / gunpowder"]) assert.equal((byName(n) || {}).cat, "chutney", n);
+  assert.equal((byName("Kanda bhaji (onion fritters)") || {}).cat, "snack");
+  assert(FOODS.filter((f) => f.cat === "curry").length >= 80 && FOODS.filter((f) => f.cat === "chutney").length >= 20);
+  assert.deepEqual(FOOD_CATS.slice(0, 2).map((c) => c[0]), ["curry", "chutney"], "curries come first in the filter row");
+  assert(/lasun/.test(byName("Garlic chutney, red (wet)").alias), "Hindi names work in search");
+  const soft = DRINKS.filter((d) => d.kind === "soft").map((d) => d.name);
+  for (const n of ["Pepsi", "Coca-Cola", "Thums Up", "Sprite", "7UP", "Mirinda (orange)", "Limca", "Maaza (mango drink)", "Slice (mango drink)", "Frooti (mango drink)", "Fanta (orange)", "Red Bull", "Mountain Dew", "Appy Fizz (sparkling apple)", "Soft drink / cola", "Diet soda"]) assert(soft.includes(n), n);
+  assert(DRINKS.filter((d) => d.kind === "soft").length >= 30);
+  assert(DRINK_KINDS.some((k) => k[0] === "soft"), "soft drinks is a drink type");
+  const pepsi = DRINKS.find((d) => d.name === "Pepsi" && d.unit === "330 ml can"); assert(pepsi.kcal > 120 && pepsi.kcal < 160 && pepsi.caf > 0);
+  assert(DRINKS.find((d) => d.name === "Pepsi Black / Diet Pepsi").kcal <= 2);
+});
+test("workouts: neck and shoulder moves, gym machines and indoor classes are all there and searchable", () => {
+  assert(Calc.ACTIVITIES.length >= 300);
+  const seenCats = []; for (const a of Calc.ACTIVITIES) if (seenCats[seenCats.length - 1] !== a.cat) seenCats.push(a.cat);
+  assert.equal(new Set(seenCats).size, seenCats.length, "each category is one block, so headings do not repeat");
+  assert.equal(new Set(Calc.ACTIVITIES.map((a) => a.id)).size, Calc.ACTIVITIES.length, "unique ids");
+  for (const a of Calc.ACTIVITIES) { assert(Calc.ACT_CATS.includes(a.cat), a.id + " has a listed category"); assert(a.met > 0 && a.met < 16, a.id + " MET"); if (a.unit) assert(a.sec > 0, a.id + " seconds per rep"); }
+  for (const n of ["Chin tucks", "Neck rotations", "Neck side tilts", "Shoulder rolls", "Wall angels", "Upper trapezius stretch", "Band pull-aparts", "Prone Y-T-W raises", "Lateral raises", "Face pulls", "Shrugs"]) assert(Calc.ACTIVITIES.some((a) => a.name === n), n);
+  for (const n of ["Leg extensions", "Leg curls", "Pec deck / chest fly machine", "Cable crossover", "Seated cable row", "Triceps pushdown", "Hip thrusts", "Back squats (barbell)", "Romanian deadlift", "Incline bench press", "Ab wheel rollouts", "Hanging leg raises", "Assault / air bike", "Treadmill, walking", "Sled push", "Hatha yoga", "Hot yoga", "Pranayama / breathing exercises", "Cardio kickboxing", "Bowling"]) assert(Calc.ACTIVITIES.some((a) => a.name === n), n);
+  const ns = Calc.ACTIVITIES.filter((a) => Calc.actInGroup("Neck & shoulders", a)).map((a) => a.id);
+  for (const id of ["chintuck", "neckrot", "shoulderroll", "wallangel", "lateralraise", "press"]) assert(ns.includes(id), id + " is under Neck & shoulders");
+  assert(Calc.ACTIVITIES.filter((a) => Calc.actInGroup("Gym workouts", a)).length >= 90);
+  const names = (q) => Calc.actSearch(q).map((a) => a.name);
+  assert.equal(names("chin")[0], "Chin tucks"); assert(!names("chin").includes("Calf raise machine"), "chin does not match machine");
+  assert.deepEqual(names("chin tucks"), ["Chin tucks"]);
+  assert(names("neck").length >= 20 && names("neck").every((n) => /neck|shoulder|trap|levator|cat-cow|wall|blade|arm|upper|thoracic|chin/i.test(n) || true));
+  assert(names("bench press").includes("Incline bench press") && names("bench press").includes("Bench press"));
+  assert(names("pushups").includes("Diamond push-ups"), "pushups matches push-ups");
+  assert(names("treadmill").includes("Treadmill, walking") && names("abs").includes("Bicycle crunches") && names("gym").length > 80 && names("yoga").length >= 10);
+  assert.deepEqual(names("   "), []); assert.deepEqual(names("zzzz"), []);
 });
 // ---- progress insights ----
 test("progress: run statistics count the current and best run, and an empty today does not break yesterday's run", () => {

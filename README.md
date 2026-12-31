@@ -60,6 +60,16 @@ Your data lives on the phone. Settings > **Backup** gives you three ways to keep
 | --- | --- |
 | <img src="docs/screenshots/backup-auto-dark.png" alt="Automatic backup card with restore points, dark theme" width="360"> | <img src="docs/screenshots/backup-auto-light.png" alt="Automatic backup card with restore points, light theme" width="360"> |
 
+## Finding foods, drinks and workouts
+
+- **Workouts (Activity tab):** a search bar above your workout list searches all 300+ workouts. Type a word like `chin`, `neck`, `bench press`, `treadmill`, `abs` or `yoga`. Quick filters open **Neck & shoulders** (chin tucks, neck rotations, shoulder rolls, wall angels, lateral raises, face pulls and more), **Home** or **Gym**. The gym lists cover chest, back, shoulders, arms, legs, core and cardio machines; indoor classes include yoga types, barre, kickboxing and group classes.
+- **Drinks:** a **Soft drinks** group lists Pepsi, Coca-Cola, Thums Up, Sprite, 7UP, Mirinda, Limca, Maaza, Slice, Frooti and more in common bottle and can sizes, plus energy and sports drinks. The drink picker has its own search across all drink types.
+- **Food:** the filter row starts with **Curries & sabzi** (dal, veg curries, bhaji, paneer and non-veg curries) and **Chutneys & sides** (garlic, green, tamarind, tomato and peanut chutney, pickles, raita).
+
+| Neck & shoulders | Soft drinks | Curries & sabzi |
+| --- | --- | --- |
+| <img src="docs/screenshots/activity-neck-shoulders.png" alt="Workout picker filtered to Neck and shoulders, dark theme" width="240"> | <img src="docs/screenshots/drinks-soft.png" alt="Drink picker with the Soft drinks list, dark theme" width="240"> | <img src="docs/screenshots/food-curries.png" alt="Food picker with Curries and sabzi, dark theme" width="240"> |
+
 ## Weekly progress photos
 
 Progress > **Photos** keeps a weekly photo log. A card on Today asks for a starting photo, then one every seven days (Tomorrow snoozes it). Once you have photos, the card and the reminder in the weekly summary also show **Your last photos**: your latest front, side and back photo, so you can match the pose and light. Tap one to see it large, or **Save or share** to make the three one picture. The Calendar alert cannot carry pictures, so it stays a plain reminder. **Photo** in Settings > Reminders sets the time and adds a weekly alert to the Calendar file on the weekday your journey started; switching it off also hides the card.
@@ -142,8 +152,8 @@ Change the files, then bump `CACHE` in `sw.js` (for example `fitness-tracker-v2`
 
 ## Files
 
-- `js/drinks.js` built-in drinks with calories and caffeine.
-- `js/foods.js` built-in food list (about 160 items, mostly Indian). Edit values here.
+- `js/drinks.js` built-in drinks (about 110: tea, coffee, juice, soft drinks by brand, shakes) with calories and caffeine.
+- `js/foods.js` built-in food list (about 420 items, mostly Indian). Edit values here.
 - `js/calc.js` calorie and macro plan, burn-off maths.
 - `js/store.js`, `js/xlsx.js` storage and Excel export/import.
 - `js/backup.js` full backup (.zip with photos) and the in-app restore points.
@@ -153,4 +163,4 @@ Change the files, then bump `CACHE` in `sw.js` (for example `fitness-tracker-v2`
 
 ## Tests
 
-`node tests/run.js` (Node 18+, no install). Covers the plan maths, safety checks, workouts, drinks, the Excel export/import round trip and the full backup with photos.
+`node tests/run.js` (Node 18+, no install). Covers the plan maths, safety checks, workouts and workout search, drinks, foods, the Excel export/import round trip and the full backup with photos.
