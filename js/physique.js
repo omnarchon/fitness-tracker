@@ -152,8 +152,8 @@
     "Mid-morning": {
       vegan: [[["Roasted chana", 1], ["Banana", 1], ["Almonds", 1]], [["Peanuts, roasted", 1], ["Dates", 1], ["Apple", 1]], [["Sprouts salad (moong)", 1], ["Banana", 1]], [["Roasted chana dal, salted", 1], ["Peanuts, roasted", 1], ["Banana", 1]]],
       veg: [[["Whey protein", 1], ["Milk, toned", 1], ["Banana", 1]], [[CUR, 1], ["Roasted chana", 1], ["Almonds", 1]], [["Milk, toned", 1], ["Banana", 1], ["Peanut butter", 1]], [["Whey protein", 1], ["Banana", 1]]],
-      egg: [[["Egg, boiled", 3], ["Banana", 1]], [["Egg white omelette (3 whites)", 1], ["Apple", 1], ["Almonds", 1]], [["Egg, boiled", 2], ["Milk, toned", 1], ["Banana", 1]]],
-      nonveg: [[["Chicken tikka", 1.5], ["Banana", 1]], [["Chicken salad (grilled, vegetables)", 1], ["Banana", 1]], [["Chicken soup, thick (desi)", 1], ["Egg, boiled", 2], ["Almonds", 1]], [["Boiled egg and sprouts bowl", 1], ["Banana", 1]]],
+      egg: [[["Egg, boiled", 3], ["Banana", 1]], [["Egg white omelette (3 whites)", 1], ["Apple", 1], ["Almonds", 1]], [["Egg, boiled", 2], ["Milk, toned", 1], ["Banana", 1]], [["Masala boiled eggs (2)", 1], ["Almonds", 1]], [["Egg white chaat", 1], ["Apple", 1]], [["Boiled egg and sprouts bowl", 1], ["Banana", 1]]],
+      nonveg: [[["Chicken tikka", 1.5], ["Banana", 1]], [["Chicken salad (grilled, vegetables)", 1], ["Banana", 1]], [["Chicken soup, thick (desi)", 1], ["Egg, boiled", 2], ["Almonds", 1]], [["Boiled egg and sprouts bowl", 1], ["Banana", 1]], [["Masala boiled eggs (2)", 1], ["Banana", 1]], [["Egg white chaat", 1], ["Almonds", 1]], [["Tuna chaat", 1], ["Banana", 1]], [["Chicken tikka bites (low oil)", 1], ["Almonds", 1]]],
     },
     Lunch: {
       vegan: [[[WR, 2], ["Rajma masala", 1], [DAL, 1], [SAL, 1]], [[R, 3], ["Chole / chana masala", 1], ["Kachumber salad", 1]], [[WR, 2], ["Soya chunks curry", 1], [DAL, 1]], [["Brown rice, cooked", 2], ["Tofu curry", 1], [STV, 1]]],
@@ -164,8 +164,8 @@
     Evening: {
       vegan: [[["Sprouts salad (moong)", 1], ["Banana", 1]], [["Makhana (fox nuts)", 1], ["Dates", 1]], [["Banana", 2], ["Peanut butter", 1]], [["Tofu tikka", 1], ["Banana", 1]]],
       veg: [[["Paneer tikka", 1], ["Banana", 1]], [["Sprouts and paneer bowl", 1], ["Banana", 1]], [["Whey protein", 1], ["Milk, toned", 1]], [["Peanut butter toast", 2], ["Banana", 1]], [["Protein bar", 1], ["Banana", 1]], [["Sprouts bhel", 1], ["Milk, toned", 1]]],
-      egg: [[["Egg white omelette (3 whites)", 1], ["Bread, brown / whole wheat", 2]], [["Egg, boiled", 2], ["Banana", 1], ["Roasted chana", 1]], [["Egg sandwich", 1], ["Milk, toned", 1]]],
-      nonveg: [[["Tandoori chicken breast", 1], ["Banana", 1]], [["Chicken tikka", 1.5], ["Banana", 1]], [["Grilled chicken sandwich", 1]], [["Chicken sausage", 2], ["Egg, boiled", 1], ["Banana", 1]]],
+      egg: [[["Egg white omelette (3 whites)", 1], ["Bread, brown / whole wheat", 2]], [["Egg, boiled", 2], ["Banana", 1], ["Roasted chana", 1]], [["Egg sandwich", 1], ["Milk, toned", 1]], [["Masala boiled eggs (2)", 1], ["Banana", 1]], [["Tandoori egg", 1], ["Apple", 1]], [["Egg tikka", 1], ["Banana", 1]], [["Egg white chaat", 1], ["Banana", 1]], [["Egg kebab", 1], ["Roasted chana", 1]], [["Nargisi kebab", 1], ["Apple", 1]], [["Egg white cutlet", 1], ["Banana", 1]]],
+      nonveg: [[["Tandoori chicken breast", 1], ["Banana", 1]], [["Chicken tikka", 1.5], ["Banana", 1]], [["Grilled chicken sandwich", 1]], [["Chicken sausage", 2], ["Egg, boiled", 1], ["Banana", 1]], [["Chicken tikka bites (low oil)", 1], ["Banana", 1]], [["Grilled chicken strips", 1], ["Banana", 1]], [["Masala boiled eggs (2)", 1], ["Roasted chana", 1]], [["Tandoori egg", 1], ["Apple", 1]], [["Egg white chaat", 1], ["Banana", 1]], [["Prawn skewers (grilled)", 1], ["Banana", 1]], [["Tuna chaat", 1], ["Apple", 1]], [["Chicken and vegetable skewers", 1], ["Banana", 1]], [["Tandoori fish with mint chutney", 1], ["Banana", 1]], [["Chicken seekh kebab", 1], ["Banana", 1]], [["Chicken chaat", 1], ["Banana", 1]], [["Egg tikka", 1], ["Banana", 1]], [["Egg and chicken sausage skewers", 1], ["Banana", 1]], [["Chicken tikka with mint chutney plate", 1]], [["Fish malai tikka", 1], ["Banana", 1]]],
     },
     Dinner: {
       vegan: [[[R, 3], ["Soya chunks curry", 1], [DAL, 1], ["Kachumber salad", 1]], [[R, 3], ["Tofu bhurji", 1], [STV, 1]], [["Quinoa khichdi", 1.5], [SAL, 1]]],
