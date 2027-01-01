@@ -527,6 +527,14 @@ test("more drinks: milk and shakes, desi coolers, cafe coffee, herbal tea and pa
   for (const d of DRINKS) { assert(Math.abs(4 * d.p + 4 * d.c + 9 * d.f - d.kcal) <= 25 || Math.abs(4 * d.p + 4 * d.c + 9 * d.f - d.kcal) / Math.max(d.kcal, 1) <= 0.2, d.name); assert(d.ml > 0, d.name); }
   for (const d of DRINKS.filter((x) => x.kind === "tea" && /tea|chai/i.test(x.name) && !/latte|shake/i.test(x.name))) assert(d.caf <= 80, d.name);
 });
+test("more snacks and street food: kachori and chaat, regional fried bites, 65s, street sandwiches, noodles and packaged namkeen are listed", () => {
+  const snack = FOODS.filter((f) => f.cat === "snack"); assert(snack.length >= 200, String(snack.length));
+  for (const n of ["Sev batata dahi puri (SPDP)", "Pyaaz kachori", "Ram ladoo (moong dal fritters)", "Dal pakwan", "Phuchka (Kolkata pani puri)", "Aloor chop", "Telebhaja (beguni)", "Pazham pori (banana fritters)", "Sundal (chana)", "Gobi 65", "Paneer 65", "Bombay grilled sandwich", "Cheese vada pav", "Aloo frankie", "Cheese Maggi", "Instant noodles, cup", "Paneer puff", "Falafel", "Nimki", "Lasun sev", "Dalmoth", "Protein chips", "Makhana, flavoured (peri peri)", "Chicken nuggets", "Peri peri fries"]) assert(snack.some((f) => f.name === n), n);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length);
+  for (const f of snack) assert(Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name);
+  const hit = (q) => snack.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); });
+  for (const [q, n] of [["kachori", 5], ["65", 6], ["chaat", 10], ["maggi", 3], ["chivda", 4], ["puff", 3], ["tikki", 6], ["cutlet", 5], ["vada", 6], ["sandwich", 4]]) assert(hit(q).length >= n, q + " " + hit(q).length);
+});
 test("burn ways: outdoor and at-home options, minutes grow with the calories, rep moves come with rep counts", () => {
   const a = Calc.burnWays(150, 80), b = Calc.burnWays(300, 80);
   assert(a.some((w) => w.where === "out") && a.filter((w) => w.where === "home").length >= 4);
