@@ -46,9 +46,9 @@
     ["Sambar", "", "1 katori", 150, 89, 4.5, 12, 2.5],
     ["Coconut chutney", "", "2 tbsp", 30, 47, 0.8, 2, 4],
     // Dal and legumes
-    ["Dal, plain (toor / moong)", "dal pappu", "1 katori", 150, 114, 7, 17, 2],
-    ["Dal tadka", "", "1 katori", 150, 152, 7.5, 18, 5.5],
-    ["Dal fry", "", "1 katori", 150, 165, 7.5, 19, 6.5],
+    ["Dal, plain (toor / moong)", "dal pappu yellow dal tuar tuvar", "1 katori", 150, 114, 7, 17, 2],
+    ["Dal tadka", "yellow dal tadka toor tuar", "1 katori", 150, 152, 7.5, 18, 5.5],
+    ["Dal fry", "yellow dal fry toor tuar", "1 katori", 150, 165, 7.5, 19, 6.5],
     ["Dal makhani", "", "1 katori", 150, 228, 8, 22, 12],
     ["Masoor dal", "red lentils", "1 katori", 150, 118, 8, 18, 1.5],
     ["Chana dal", "", "1 katori", 150, 159, 9, 24, 3],
@@ -1099,7 +1099,7 @@
     ["Mixed dal", "panchratna", "1 katori", 150, 145, 8, 17, 5, 0, "curry"],
     ["Masoor dal tadka", "red lentil", "1 katori", 150, 136, 8, 17, 4, 0, "curry"],
     ["Chana dal tadka", "", "1 katori", 150, 157, 9, 19, 5, 0, "curry"],
-    ["Toor dal, Punjabi", "arhar dal", "1 katori", 150, 141, 7, 17, 5, 0, "curry"],
+    ["Toor dal, Punjabi", "arhar dal tuar tuvar yellow dal", "1 katori", 150, 141, 7, 17, 5, 0, "curry"],
     ["Dal amti", "maharashtrian amti", "1 katori", 150, 124, 6, 16, 4, 0, "curry"],
     ["Varan", "maharashtrian plain dal", "1 katori", 150, 119, 7, 16, 3, 0, "curry"],
     ["Dalma", "odia dal vegetables", "1 katori", 200, 165, 8, 22, 5, 0, "curry"],
@@ -1407,7 +1407,7 @@
     ["Chana paneer salad", "", "1 bowl", 250, 314, 22, 25, 14, 0, "protein"],
     ["Moong sprouts and egg bowl", "", "1 bowl", 250, 266, 22, 22, 10, 0, "protein"],
     ["Chicken, dal and rice meal-prep box", "", "1 box", 450, 508, 40, 60, 12, 0, "protein"],
-    ["Toor dal, raw (dry)", "arhar pigeon pea", "100 g", 100, 331, 22, 57, 1.7, 0, "pulse"],
+    ["Toor dal, raw (dry)", "arhar tuar tuvar tur yellow dal pigeon pea", "100 g", 100, 331, 22, 57, 1.7, 0, "pulse"],
     ["Moong dal, split yellow (dry)", "", "100 g", 100, 343, 24, 59, 1.2, 0, "pulse"],
     ["Moong, whole green (dry)", "green gram sabut moong", "100 g", 100, 335, 24, 57, 1.2, 0, "pulse"],
     ["Masoor dal, red (dry)", "red lentil", "100 g", 100, 345, 25, 59, 1, 0, "pulse"],
@@ -1427,7 +1427,7 @@
     ["Sattu flour", "roasted gram flour", "100 g", 100, 394, 20, 65, 6, 0, "pulse"],
     ["Roasted chana dal (bhuna)", "dalia", "30 g", 30, 106, 6, 17, 1.5, 0, "pulse"],
     ["Roasted moong dal (namkeen)", "", "30 g", 30, 146, 7, 16, 6, 0, "pulse"],
-    ["Toor dal, boiled", "plain arhar dal", "1 katori", 150, 99, 6.5, 17, 0.6, 0, "pulse"],
+    ["Toor dal, boiled", "plain arhar tuar tuvar tur yellow dal pigeon pea", "1 katori", 150, 99, 6.5, 17, 0.6, 0, "pulse"],
     ["Moong dal, boiled", "plain", "1 katori", 150, 100, 8, 16, 0.5, 0, "pulse"],
     ["Green moong, boiled", "sabut moong", "1 katori", 150, 109, 9, 17, 0.6, 0, "pulse"],
     ["Masoor dal, boiled", "", "1 katori", 150, 108, 9, 17, 0.4, 0, "pulse"],
@@ -1535,7 +1535,10 @@
     kcal: r[4], p: r[5], c: r[6], f: r[7], alc: !!r[8], cat: catOf(r), builtin: true,
   }));
 
-  const api = { FOODS, ROWS, FOOD_CATS };
+  // Common spellings people type, mapped to the spelling used in the list (tuar dal, daal, yellow daal, ...)
+  const SPELL = { daal: "dal", dhal: "dal", dall: "dal", dahl: "dal", tuar: "toor", tuvar: "toor", toovar: "toor", thuvar: "toor", tuver: "toor", tovar: "toor", urid: "urad", udad: "urad", masur: "masoor", channa: "chana", chhole: "chole", lobiya: "lobia", mung: "moong", moongi: "moong", rajmah: "rajma" };
+  const normQuery = (q) => String(q || "").toLowerCase().split(/\s+/).filter(Boolean).map((t) => SPELL[t] || t).join(" ");
+  const api = { FOODS, ROWS, FOOD_CATS, normQuery };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);
 })(typeof self !== "undefined" ? self : this);

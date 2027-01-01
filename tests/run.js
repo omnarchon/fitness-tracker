@@ -5,7 +5,7 @@ const Calc = require("../js/calc.js");
 const Store = require("../js/store.js");
 const X = require("../js/xlsx.js");
 const Backup = require("../js/backup.js");
-const { FOODS, FOOD_CATS } = require("../js/foods.js");
+const { FOODS, FOOD_CATS, normQuery } = require("../js/foods.js");
 const { DRINKS, DRINK_KINDS, WATER } = require("../js/drinks.js");
 
 const tests = [];
@@ -726,5 +726,13 @@ test("protein-rich foods and dals and pulses: their own filters with eggs, chick
   for (const [q, min] of [["dal", 50], ["rajma", 8], ["chana", 10], ["sprouts", 8], ["paneer", 20], ["egg", 25], ["chicken", 40], ["soya", 8], ["tofu", 4], ["tuna", 3]]) assert(hit(q).length >= min, q + " " + hit(q).length);
   const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
   for (const f of prot.concat(pulse)) assert(f.kcal > 10 && f.kcal < 1200 && f.g > 0, f.name);
+});
+
+test("search spellings: tuar, tuvar, tur, daal and yellow daal all find the toor (yellow) dals", () => {
+  const find = (q) => { const toks = normQuery(q).split(/\s+/); return FOODS.filter((f) => toks.every((w) => (f.name + " " + f.alias).toLowerCase().includes(w))).map((f) => f.name); };
+  for (const q of ["tuar dal", "tuar daal", "tuvar dal", "tur dal", "toovar dal", "yellow dal", "yellow daal", "toor daal"]) { const r = find(q); assert(r.includes("Toor dal, boiled") && r.includes("Toor dal, raw (dry)"), q + " -> " + r.slice(0, 5).join(", ")); }
+  assert(find("yellow dal").includes("Dal tadka") && find("tuar dal tadka").includes("Dal tadka"), "yellow dal tadka");
+  assert(find("daal").length >= 50 && find("udad dal").includes("Urad dal, boiled") && find("masur dal").includes("Masoor dal, boiled"));
+  assert.equal(normQuery("  Tuar   DAAL "), "toor dal");
 });
 

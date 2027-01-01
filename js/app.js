@@ -46,7 +46,7 @@
     return out;
   }
   function searchFoods(q) {
-    const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const toks = FT.normQuery(q).split(/\s+/).filter(Boolean);
     if (!toks.length) return [];
     const scored = [];
     for (const f of allFoods()) {
