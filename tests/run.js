@@ -511,6 +511,22 @@ test("more Indian fruits and vegetables: dry fruits, regional fruits, gourds, be
   const hit = (q) => fruit.concat(veg).filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); });
   for (const [q, n] of [["mango", 3], ["gourd", 6], ["beans", 3], ["salad", 5], ["leaves", 4], ["dates", 1], ["methi", 1], ["arbi", 2], ["mushroom", 1]]) assert(hit(q).length >= n, q + " " + hit(q).length);
 });
+test("more drinks: milk and shakes, desi coolers, cafe coffee, herbal tea and packaged sherbets are listed by kind", () => {
+  assert.deepEqual(DRINK_KINDS.map((k) => k[0]), ["water", "tea", "coffee", "juice", "soft", "milk", "desi", "other"]);
+  assert(DRINKS.length >= 240, String(DRINKS.length));
+  const by = (k) => DRINKS.filter((d) => d.kind === k).map((d) => d.name);
+  const has = (k, names) => names.forEach((n) => assert(by(k).includes(n), k + ": " + n));
+  has("tea", ["Elaichi (cardamom) chai", "Noon chai (Kashmiri pink tea)", "Hibiscus tea", "Masala chai latte (cafe)", "Sulaimani chai"]);
+  has("coffee", ["Filter coffee, no sugar", "Dalgona coffee", "Iced latte", "Cortado", "Decaf coffee"]);
+  has("juice", ["Jamun juice", "Mixed vegetable juice", "ABC juice (apple, beetroot, carrot)", "Fresh lime soda, sweet", "Lemonade"]);
+  has("milk", ["Milk, toned", "Milk, full cream (gold)", "Kesar (saffron) milk", "Chikoo shake", "Oreo shake", "Lassi, plain (sada)", "Mango lassi", "Thandai", "Protein shake, ready to drink"]);
+  has("desi", ["Jaljeera", "Aam panna", "Nimbu shikanji (masala lemonade)", "Neer mor (spiced buttermilk)", "Jigarthanda", "Panakam", "Ragi malt (ragi ambali)", "Jeera water", "Goli soda", "Paper Boat Aam Panna"]);
+  has("soft", ["Sprite Zero", "Campa Cola", "Kombucha"]);
+  assert(by("other").includes("Electrolyte / ORS"));
+  const keys = DRINKS.map((d) => d.name + "|" + d.unit); assert.equal(new Set(keys).size, keys.length, "no drink is listed twice with the same serving");
+  for (const d of DRINKS) { assert(Math.abs(4 * d.p + 4 * d.c + 9 * d.f - d.kcal) <= 25 || Math.abs(4 * d.p + 4 * d.c + 9 * d.f - d.kcal) / Math.max(d.kcal, 1) <= 0.2, d.name); assert(d.ml > 0, d.name); }
+  for (const d of DRINKS.filter((x) => x.kind === "tea" && /tea|chai/i.test(x.name) && !/latte|shake/i.test(x.name))) assert(d.caf <= 80, d.name);
+});
 test("burn ways: outdoor and at-home options, minutes grow with the calories, rep moves come with rep counts", () => {
   const a = Calc.burnWays(150, 80), b = Calc.burnWays(300, 80);
   assert(a.some((w) => w.where === "out") && a.filter((w) => w.where === "home").length >= 4);

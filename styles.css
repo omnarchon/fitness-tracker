@@ -260,7 +260,7 @@ select { padding-right: 8px; }
 .drow .nm { flex: 1; display: grid; font-weight: 600; min-width: 0; }
 .drow small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
 .dot { width: 14px; height: 14px; border-radius: 5px; flex: none; }
-.k-tea { background: #c98b3c; } .k-coffee { background: #7a5033; } .k-juice { background: #f08c2e; } .k-other { background: #8a6fd0; } .k-soft { background: #e5484d; }
+.k-tea { background: #c98b3c; } .k-coffee { background: #7a5033; } .k-juice { background: #f08c2e; } .k-other { background: #8a6fd0; } .k-soft { background: #e5484d; } .k-milk { background: #5aa9e6; } .k-desi { background: #2fb37a; }
 .drow + .mb, .card > .mb:first-of-type { margin-top: 12px; }
 .legend-line .k.w { border-color: var(--water); } .legend-line .k.ws { border-color: var(--water-soft); }
 .tab { font-size: 10.5px; }
