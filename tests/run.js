@@ -798,3 +798,13 @@ test("even more Indian sweets: Bengali and Odia, Punjabi and Rajasthani, Maharas
   for (const f of sw) assert(f.kcal > 20 && f.kcal < 900 && f.g > 0 && Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name);
 });
 
+test("more Indian snacks and namkeen: regional mixtures, sev, murukku, khakhra, chips, papad, baked and protein snacks are under Snacks", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n);
+  const sn = FOODS.filter((f) => f.cat === "snack"); assert(sn.length >= 250, String(sn.length));
+  for (const n of ["Ratlami sev", "Indori mixture", "Navratan mixture", "Gujarati chevdo", "Bhavnagri gathiya", "Chana dal, fried", "Farali chivda", "Banana chips, salted", "Jackfruit chips, Kerala", "Tapioca chips, masala", "Butter murukku", "Thenkuzhal murukku", "Jantikalu", "Chekkalu", "Kara sev", "Vadam (fryums)", "Moong papad, roasted", "Khakhra, methi", "Mathri, masala", "Namak para", "Bhadang", "Oats chivda", "Jowar puffs", "Roasted masala chana", "Makhana, cheese", "Soya crisps", "Protein namkeen mixture", "Paneer cubes, roasted masala"]) assert.equal((byName(n) || {}).cat, "snack", n);
+  const hit = (q) => FOODS.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.toLowerCase().split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); }).map((f) => f.name);
+  for (const [q, min] of [["chips", 15], ["murukku", 6], ["khakhra", 6], ["makhana", 6], ["papad", 8], ["mixture", 8], ["sev", 6], ["chivda", 8], ["gathiya", 3], ["mathri", 3]]) assert(hit(q).length >= min, q + " " + hit(q).length);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
+  for (const f of sn) assert(f.kcal > 20 && f.kcal < 900 && f.g > 0 && Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name);
+});
+
