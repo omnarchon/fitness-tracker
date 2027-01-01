@@ -250,6 +250,7 @@
       stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
       (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + carryNote(isToday) + "</section>";
     ui.lastFrac = frac;
+    if (isToday) h += switchPromo();
     // 3. one tap to the four things you do most
     h += quickActions();
     // 4. alerts that depend on the day: overeating, streak, same-as-yesterday
@@ -1001,6 +1002,33 @@
     return '<div class="cal-wrap"><div class="cal-days"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span></span></div><div class="cal" id="cal">' + cells + '</div></div>' +
       '<p class="legend-line"><i class="sw on"></i> On target <i class="sw near"></i> Slightly over <i class="sw over"></i> Over <i class="sw none"></i> Not logged <i class="sdot"></i> Workout</p>';
   }
+  // ---------- Switching between Lose weight and Build my body ----------
+  const promoSeen = () => { try { return localStorage.getItem("ft.promo.build") === "1"; } catch (e) { return false; } };
+  function switchPromo() {
+    if (isBuild() || promoSeen()) return "";
+    const sex = S.profile.sex === "female" ? "female" : "male";
+    return '<section class="card sw-promo"><span class="sw-new">NEW</span><h3>Want to build muscle?</h3><p class="muted">Pick a physique and get a training week, a meal plan and calories set for it. Your logs and streaks stay.</p><div class="sw-figs">' +
+      ["lean", "athletic", "muscular", "bodybuilder"].map((k) => '<div class="studio">' + physImg(k, sex) + "</div>").join("") + '</div><div class="row-btns"><button class="btn sm" data-act="switchOpen" data-to="build">See how it works</button><button class="btn sm ghost" data-act="promoNot">Not now</button></div></section>';
+  }
+  function goalTypeCard() {
+    const b = isBuild(), pl = S.plan, pr = S.profile, cur = Calc.latestWeightKg(S, today()), sex = pr.sex === "female" ? "female" : "male", gap = cur - pr.goalWeightKg;
+    const now = b ? "Right now: " + Physique.label(pl.to, sex) + " physique, " + n0(pl.kcal) + " kcal a day and a " + (pl.program ? pl.program.trainDays : "") + "-day training week."
+      : "Right now: " + (gap > 0.05 ? "lose " + wFmt(gap) : gap < -0.05 ? "gain " + wFmt(-gap) : "stay at " + wFmt(pr.goalWeightKg)) + " by " + shortDate(pr.targetDate) + ", eating " + n0(pl.kcal) + " kcal a day with a " + n0(pr.exerciseGoalMin) + " min workout minimum.";
+    return '<section class="card"><h2>Goal type</h2><div class="seg" role="group" aria-label="Goal type"><button type="button" class="' + (!b ? "on" : "") + '" data-act="' + (b ? "switchOpen" : "none") + '" data-to="lose" aria-pressed="' + !b + '">Lose weight</button><button type="button" class="' + (b ? "on" : "") + '" data-act="' + (b ? "none" : "switchOpen") + '" data-to="build" aria-pressed="' + b + '">Build my body</button></div>' +
+      '<p class="muted">' + esc(now) + '</p><div class="row-btns"><button class="btn sm" data-act="switchOpen" data-to="' + (b ? "lose" : "build") + '">' + (b ? "Switch to Lose weight" : "Switch to Build my body") + '</button></div><p class="muted">Your food, workout, weight and photo logs, streaks and backups all stay.</p></section>';
+  }
+  function whatNextCard(j) {
+    if (isBuild() || !j || !j.reached || S.profile.nextSeen) return "";
+    return '<section class="card sw-promo"><span class="sw-new">WHAT NEXT?</span><h3>Keep it off, or build muscle</h3><p class="muted">You can hold your weight, or switch to Build my body and turn the weight you lost into shape.</p><div class="row-btns"><button class="btn sm" data-act="switchOpen" data-to="build">Build my body</button><button class="btn sm ghost" data-act="nextMaintain">Maintain ' + wFmt(S.profile.goalWeightKg) + "</button></div></section>";
+  }
+  function switchSheet(to) {
+    const b = to === "build", stays = ["Food, drink and workout logs", "Weigh-ins and photos", "Streaks and badges", "Reminders and backups", "Your height, age and sex"];
+    const changes = b ? ["Calories and macros for a muscle-building surplus", "A weekly training plan replaces the daily minimum", "A meal plan on Today", "Goal weight and date come from the physique", "The goal journey restarts from today's weight"]
+      : ["Calories and macros for a deficit", "A daily exercise minimum replaces the training week", "The meal plan goes away", "You set a goal weight and date", "The goal journey restarts from today's weight"];
+    const li = (a) => a.map((x) => "<li>" + esc(x) + "</li>").join("");
+    openSheet(b ? "Switch to Build my body?" : "Switch to Lose weight?", '<p class="muted">' + (b ? "You will pick a physique next." : "You will pick your workouts and a goal next.") + ' Nothing changes until you confirm your new plan.</p><div class="sw-two"><div class="sw-col k"><h4>Stays</h4><ul>' + li(stays) + '</ul></div><div class="sw-col c"><h4>Changes</h4><ul>' + li(changes) + '</ul></div></div>' +
+      '<div class="row-btns"><button type="button" class="btn" data-act="switchGo" data-to="' + to + '">Continue</button><button type="button" class="btn ghost" data-act="closeSheet">Keep ' + (b ? "Lose weight" : "Build my body") + '</button></div><p class="muted">You can switch back any time. Right after switching, a message offers Undo.</p>');
+  }
   function physiqueCard(j) {
     if (!isBuild() || !j || j.maintain) return "";
     const pr = S.profile, ph = pr.physique || {}, sex = pr.sex === "female" ? "female" : "male", pct = Math.round((j.progress || 0) * 100), fig = (k, cap, kg) => '<figure><div class="studio">' + physImg(k, sex) + "</div><figcaption>" + cap + "<b>" + wFmt(kg) + "</b></figcaption></figure>";
@@ -1226,7 +1254,7 @@
     C.meal = '<section class="card"><h2>Calories by meal</h2><div id="chMeal"></div></section>';
     const subs = [["overview", "Overview"], ["trends", "Trends"], ["habits", "Habits"], ["photos", "Photos"]], ps = ui.ps || "overview";
     h = '<div class="seg psub" role="tablist" aria-label="Progress sections">' + subs.map((x) => '<button type="button" role="tab" aria-selected="' + (ps === x[0]) + '" class="' + (ps === x[0] ? "on" : "") + '" data-act="psub" data-s="' + x[0] + '">' + x[1] + "</button>").join("") + "</div>";
-    if (ps === "overview") h += physiqueCard(Calc.journey(S, t)) + goalHero(Calc.journey(S, t)) + rangeSeg + C.tiles + C.stands + C.timeline;
+    if (ps === "overview") h += physiqueCard(Calc.journey(S, t)) + goalHero(Calc.journey(S, t)) + whatNextCard(Calc.journey(S, t)) + rangeSeg + C.tiles + C.stands + C.timeline;
     else if (ps === "trends") h += rangeSeg + C.trend + C.macro + C.meal;
     else if (ps === "photos") h += photosView();
     else h += weekCard() + C.streaks + C.cal;
@@ -1300,11 +1328,11 @@
   }
   function viewSettings() {
     const pr = S.profile, pl = S.plan;
-    let h = '<section class="card"><h2>Your daily plan</h2><div class="tiles four">' + tile("Calories", n0(pl.kcal)) + tile("Protein", n0(pl.protein) + " g") + tile("Carbs", n0(pl.carbs) + " g") + tile("Fat", n0(pl.fat) + " g") + "</div>" +
+    let h = goalTypeCard() + '<section class="card"><h2>Your daily plan</h2><div class="tiles four">' + tile("Calories", n0(pl.kcal)) + tile("Protein", n0(pl.protein) + " g") + tile("Carbs", n0(pl.carbs) + " g") + tile("Fat", n0(pl.fat) + " g") + "</div>" +
       (pl.finishDate ? '<div class="kv"><span>Projected goal date</span><b>' + esc(shortDate(pl.finishDate)) + " (" + Math.max(0, Calc.daysBetween(today(), pl.finishDate)) + " days)</b></div>" : "") +
       (pl.workoutKcal ? '<div class="kv"><span>Daily exercise in plan</span><b>' + n0(pr.exerciseGoalMin) + " min (about " + n0(pl.workoutKcal) + " kcal)</b></div>" : "") +
       '<p class="muted">Goal: ' + wFmt(pr.startWeightKg) + " to " + wFmt(pr.goalWeightKg) + " by " + esc(shortDate(pr.targetDate)) + (pl.manual ? ". Targets set by hand." : ".") + "</p>" +
-      '<div class="row-btns"><button class="btn sm" data-act="recalc">Recalculate from latest weight</button><button class="btn sm ghost" data-act="editProfile">Change goal or profile</button><button class="btn sm ghost" data-act="changeMode">Lose weight or build body</button><button class="btn sm ghost" data-act="editTargets">Set targets by hand</button></div></section>';
+      '<div class="row-btns"><button class="btn sm" data-act="recalc">Recalculate from latest weight</button><button class="btn sm ghost" data-act="editProfile">Change goal or profile</button><button class="btn sm ghost" data-act="editTargets">Set targets by hand</button></div></section>';
     const cid = Calc.checkInDue(S, today()), last = S.checkIns.slice(-3).reverse();
     h += '<section class="card"><h2>Weekly check-in</h2><div class="kv"><span>Last check-in</span><b>' + (pr.lastCheckIn ? esc(dayLabel(pr.lastCheckIn)) : "Not yet") + '</b></div><div class="kv"><span>Next one</span><b>' + (cid.due ? "Due now" : esc(shortDate(Calc.addDays(pr.lastCheckIn || pr.startDate, 7)))) + "</b></div>" +
       last.map((c) => '<div class="kv"><span>' + esc(shortDate(c.date)) + " · " + (c.applied ? "updated" : "kept") + "</span><b>" + n0(c.kcalBefore) + (c.applied && c.kcalAfter !== c.kcalBefore ? " → " + n0(c.kcalAfter) : "") + " kcal</b></div>").join("") +
@@ -1321,7 +1349,7 @@
     h += '<section class="card"><h2>About the numbers</h2><p class="muted">Calories come from the Mifflin-St Jeor equation and your activity level. Weight change uses about 7,700 kcal per kg. Food values are typical estimates, so portions and recipes will differ. Activity burn uses MET values and your weight. This is general guidance, not medical advice.</p></section>';
     const reset = '<section class="card"><button class="btn danger" data-act="reset">Erase all data on this phone</button></section>';
     h = foldify(h, "set");
-    const SHORT = { "your-daily-plan": "Plan", "weekly-check-in": "Check-in", reminders: "Reminders", "workout-plan": "Workouts", "daily-goals": "Goals", "my-foods-and-meals": "My foods", "progress-photos": "Photos", backup: "Backup", "automatic-backup": "Auto backup", appearance: "Look", units: "Units", "about-the-numbers": "About" };
+    const SHORT = { "goal-type": "Goal", "your-daily-plan": "Plan", "weekly-check-in": "Check-in", reminders: "Reminders", "workout-plan": "Workouts", "daily-goals": "Goals", "my-foods-and-meals": "My foods", "progress-photos": "Photos", backup: "Backup", "automatic-backup": "Auto backup", appearance: "Look", units: "Units", "about-the-numbers": "About" };
     const chips = foldify.found.map((f) => '<button type="button" class="cat' + (ui.jumpK === f.key ? " on" : "") + '" data-act="jumpSet" data-k="' + f.key + '">' + esc(SHORT[f.key.replace(/^set-/, "")] || f.title) + "</button>").join("");
     return '<nav class="jump" aria-label="Jump to a section"><div class="cats">' + chips + "</div></nav>" + h + reset;
   }
@@ -1628,7 +1656,8 @@
   // ---------- Setup wizard ----------
   const STEPS_LOSE = ["about", "body", "activity", "workouts", "goal"], STEPS_BUILD = ["about", "body", "activity", "physique"];
   // new users (and "Change goal type") start with the goal choice; everyone else goes straight to the questions
-  const stepsOf = (st) => (st.withMode ? ["mode"] : []).concat(st.form.mode === "build" ? STEPS_BUILD : STEPS_LOSE);
+  // switching goal type from Settings, Today or Progress asks only what the new goal needs: the person's details are already known
+  const stepsOf = (st) => (st.switching ? (st.switching === "build" ? ["physique"] : ["workouts", "goal"]) : (st.withMode ? ["mode"] : []).concat(st.form.mode === "build" ? STEPS_BUILD : STEPS_LOSE));
   const isBuild = () => Physique.isBuild(S);
   const CAP_CHIPS = [20, 30, 45, 60, 90];
 
@@ -1776,7 +1805,10 @@
   const physImg = (key, sex, cls) => { const fem = sex === "female"; return '<img class="' + (cls || "") + '" src="img/physique/' + (fem ? "female-" : "male-") + key + '.webp" alt="' + esc(Physique.label(key, sex) + " physique") + '" width="360" height="720" decoding="async">'; };
   const physDots = (n) => '<span class="dots" aria-label="Difficulty ' + n + ' of 5">' + [1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= n ? "f" : "") + '"></i>').join("") + "</span>";
   function stepPhysique(f) {
-    return stepHead("Your body goal", "Pick where you are now and the body you want. I will work out the food and the training.") +
+    const sw = ui.setup && ui.setup.switching === "build";
+    const hh = f.units === "imperial" ? Math.floor(Math.round(f.heightCm / 2.54) / 12) + " ft " + (Math.round(f.heightCm / 2.54) % 12) + " in" : n0(f.heightCm) + " cm";
+    const det = sw ? '<div class="det"><div><small class="muted">Using your details</small><b>' + (f.sex === "female" ? "Female" : "Male") + " · " + f.age + " · " + hh + " · " + fmtKg(f)(f.weightKg) + '</b><small class="muted">Latest weigh-in · ' + esc((Calc.ACTIVITY[f.activity] || Calc.ACTIVITY.light).label.toLowerCase()) + '</small></div><button type="button" class="link tiny" data-act="switchEdit">Edit</button></div>' : "";
+    return stepHead("Your body goal", "Pick where you are now and the body you want. I will work out the food and the training.") + det +
       '<label class="lbl">Closest to how I look today</label><div class="phys-from" id="physFrom"></div>' +
       '<label class="lbl">The body I want</label><div id="physTo"></div>' +
       '<label class="lbl">Where I train</label><div class="seg" id="physWhere"></div>' +
@@ -1806,12 +1838,22 @@
     const st = ui.setup;
     if (st.step === "welcome") return renderWelcome();
     if (st.step === "plan") return renderPlan(st);
-    const f = st.form, L = stepsOf(st), i = L.indexOf(st.step), edit = !!S.profile;
+    const f = st.form, L = stepsOf(st), i = L.indexOf(st.step), edit = !!S.profile, total = L.length + (st.switching ? 1 : 0);
     const body = { mode: stepMode, about: stepAbout, body: stepBody, activity: stepActivity, workouts: stepWorkouts, goal: stepGoal, physique: stepPhysique }[st.step](f), cls = st.dir ? " slide-" + st.dir : "";
     st.dir = null;
     return '<div class="wiz"><div class="wiz-head"><button type="button" class="icon-btn" data-act="' + (i === 0 ? (edit ? "cancelSetup" : "toWelcome") : "back") + '" aria-label="' + (i === 0 && edit ? "Cancel" : "Back") + '">' + (i === 0 && edit ? "Cancel" : "‹") + "</button>" +
-      '<div class="wiz-progress" role="progressbar" aria-valuemin="1" aria-valuemax="' + L.length + '" aria-valuenow="' + (i + 1) + '" aria-label="Step ' + (i + 1) + " of " + L.length + '"><i style="width:' + ((i + 1) / L.length) * 100 + '%"></i></div><span class="wiz-step">' + (i + 1) + " / " + L.length + "</span></div>" +
+      '<div class="wiz-progress" role="progressbar" aria-valuemin="1" aria-valuemax="' + total + '" aria-valuenow="' + (i + 1) + '" aria-label="Step ' + (i + 1) + " of " + total + '"><i style="width:' + ((i + 1) / total) * 100 + '%"></i></div><span class="wiz-step">' + (i + 1) + " / " + total + "</span></div>" +
       '<div class="wiz-body' + cls + '">' + body + '</div><div class="wiz-foot"><p id="wizErr" class="err" hidden></p><button type="button" class="btn block" data-act="next">' + (i === L.length - 1 ? (f.mode === "build" ? "See my plan" : "Build my plan") : "Continue") + "</button></div></div>";
+  }
+  // what changes when someone switches goal type: the old plan and the new one side by side
+  function switchCompare(st) {
+    const f = st.form, p = st.plan, pr = S.profile, pl = S.plan, cur = Calc.latestWeightKg(S, today()), W = (kg) => n1(wDisp(kg)) + " " + wUnit();
+    const goalOf = (b, mode, goalKg, gap) => (b ? (mode === "gain" ? "Gain " + W(gap) : mode === "cut" ? "Lose fat, then build" : "Hold and build") : goalKg === null ? "" : (gap < -0.05 ? "Gain " + W(-gap) : gap > 0.05 ? "Lose " + W(gap) : "Hold " + W(goalKg)));
+    const oldGoal = isBuild() ? goalOf(true, pl.buildMode, null, (pl.goalKg || pr.goalWeightKg) - cur) : goalOf(false, null, pr.goalWeightKg, cur - pr.goalWeightKg);
+    const newGoal = p.mode === "build" ? goalOf(true, p.buildMode, null, p.goalKg - cur) : goalOf(false, null, f.goalKg, f.weightKg - f.goalKg);
+    const ex = (plan) => (plan.mode === "build" ? (plan.program ? plan.program.trainDays : "") + " training days" : n0(plan.workout ? plan.workout.minutes : 0) + " min a day");
+    const row = (l, a, b) => '<div class="kv"><span>' + l + "</span><b>" + esc(a) + " → " + esc(b) + "</b></div>";
+    return '<section class="card"><h2>Compared with your current plan</h2>' + row("Goal", oldGoal, newGoal) + row("Calories", n0(pl.kcal), n0(p.kcal)) + row("Protein", n0(pl.protein) + " g", n0(p.protein) + " g") + row("Exercise", ex(pl), ex(p)) + "</section>";
   }
   function renderBuildPlan(st) {
     const f = st.form, p = st.plan, W = fmtKg(f), sex = f.sex || "male", ph = Physique.byKey(p.to), prog = Physique.program(p.to, f.where, sex), L = stepsOf(st);
@@ -1825,12 +1867,12 @@
     return '<div class="wiz"><div class="wiz-head"><button type="button" class="icon-btn" data-act="back" aria-label="Back">‹</button><div class="wiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-label="Setup complete"><i style="width:100%"></i></div><span class="wiz-step">Done</span></div>' +
       '<div class="wiz-body slide-fwd"><h1>Your ' + esc(ph.label[sex]) + ' plan</h1><p class="muted lead">Here is what to eat and how to train. You can change anything later in Settings.</p>' +
       '<section class="card plan build-hero"><div class="bh-fig studio">' + physImg(p.to, sex) + '</div><div class="bh-tx"><small>Eat every day</small><div class="plan-kcal"><b class="cu" data-to="' + p.kcal + '">' + n0(p.kcal) + "</b><span>calories</span></div><p class=\"muted\">" + (p.buildMode === "recomp" ? "About what you burn" : sgn + n0(Math.abs(p.surplus)) + " kcal " + (p.surplus >= 0 ? "above" : "below") + " your " + n0(p.maintenance) + " kcal maintenance") + "</p></div></section>" +
-      '<section class="card"><h2>Daily macros</h2><div id="planDonut"></div></section>' +
+      (st.switching ? switchCompare(st) : "") + '<section class="card"><h2>Daily macros</h2><div id="planDonut"></div></section>' +
       (p.buildMode === "recomp" ? "" : '<section class="card"><h2>Your road to ' + W(p.goalKg) + '</h2><div id="planLine"></div>' + road + '<p class="finish">About <b>' + p.months + (p.months === 1 ? " month" : " months") + "</b> at a steady pace (by " + esc(shortDate(f.target)) + ").</p></section>") +
       '<section class="card"><h2>Your training week</h2>' + week + '<p class="muted">' + prog.trainDays + " training days, about " + n0(prog.weeklyMin) + " minutes a week, at the " + (f.where === "home" ? "home (bodyweight and a backpack)" : "gym") + ". Exercises for every day are on the Activity tab.</p></section>" +
       '<section class="card"><h2>Your meals</h2><p class="muted">A daily menu from the Indian food list (' + esc((Physique.DIETS.find((d) => d[0] === f.diet) || ["", "Veg"])[1]) + "), scaled to " + n0(p.kcal) + ' kcal and about ' + n0(p.protein) + " g protein. It shows on the Today tab.</p></section>" +
       '<section class="card"><details><summary>How this is worked out</summary><ul class="how">' + how + "</ul></details>" + p.notes.map((w) => '<p class="note">' + esc(w) + "</p>").join("") + '<p class="muted">General guidance, not medical advice. Talk to a doctor before big changes, especially with a health condition.</p></section></div>' +
-      '<div class="wiz-foot"><button type="button" class="btn block" data-act="startTracking">' + (S.profile ? "Save this plan" : "Start this plan") + "</button></div></div>";
+      '<div class="wiz-foot"><button type="button" class="btn block" data-act="startTracking">' + (st.switching ? "Switch to this plan" : S.profile ? "Save this plan" : "Start this plan") + "</button></div></div>";
   }
   function renderPlan(st) {
     if (st.form.mode === "build") return renderBuildPlan(st);
@@ -1846,11 +1888,11 @@
     const finish = p.finishDays ? '<p class="finish">Projected to reach ' + W(f.goalKg) + " around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b> (" + p.finishDays + " days)</p>" : "";
     return '<div class="wiz"><div class="wiz-head"><button type="button" class="icon-btn" data-act="back" aria-label="Back">‹</button><div class="wiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-label="Setup complete"><i style="width:100%"></i></div><span class="wiz-step">Done</span></div>' +
       '<div class="wiz-body slide-fwd"><h1>Your plan is ready</h1><p class="muted lead">Here is what to eat each day. You can change anything later in Settings.</p>' +
-      '<section class="card plan"><div class="plan-kcal"><b class="cu" data-to="' + p.kcal + '">' + n0(p.kcal) + "</b><span>calories a day</span></div><div id=\"planDonut\"></div></section>" +
+      '<section class="card plan"><div class="plan-kcal"><b class="cu" data-to="' + p.kcal + '">' + n0(p.kcal) + "</b><span>calories a day</span></div><div id=\"planDonut\"></div></section>" + (st.switching ? switchCompare(st) : "") +
       (function () { const its = Calc.workoutItems(p.workout.prefs, p.workout.minutes, f.weightKg); return '<section class="card"><h2>Your daily minimum workout</h2><div class="wk-total"><b class="cu" data-to="' + p.workout.minutes + '">' + p.workout.minutes + "</b><span>min a day</span></div>" + its.map((it) => '<div class="kv"><span>' + esc(it.name) + "</span><b>" + (it.unit ? n0(it.reps) + " " + it.unit + (it.sets > 1 ? " (" + it.sets + " × " + it.perSet + ")" : "") : n0(it.minutes) + " min") + "</b></div>").join("") + '<p class="muted">Do these, or anything else that adds up to about ' + n0(its.reduce((a, x) => a + x.kcal, 0)) + " kcal. Extra effort brings your finish date closer.</p></section>"; })() +
       (p.goal !== "maintain" ? '<section class="card"><h2>Your path</h2><div id="planLine"></div>' + finish + "</section>" : '<section class="card"><p class="finish">You are already at your goal weight. This plan helps you stay there.</p></section>') +
       '<section class="card"><details><summary>How this is worked out</summary><ul class="how">' + how + "</ul></details>" + warns.map((w) => '<p class="note">' + w + "</p>").join("") + '<p class="muted">General guidance, not medical advice. Talk to a doctor before big changes, especially with a health condition.</p></section></div>' +
-      '<div class="wiz-foot"><button type="button" class="btn block" data-act="startTracking">' + (S.profile ? "Save this plan" : "Start tracking") + "</button>" +
+      '<div class="wiz-foot"><button type="button" class="btn block" data-act="startTracking">' + (st.switching ? "Switch to this plan" : S.profile ? "Save this plan" : "Start tracking") + "</button>" +
       (p.capped && p.finishDays && p.goal !== "maintain" ? '<button type="button" class="btn ghost block" data-act="useRealistic">Use ' + esc(shortDate(Calc.addDays(today(), p.finishDays))) + " as my goal date</button>" : "") + "</div></div>";
   }
   function afterSetup() {
@@ -1878,8 +1920,10 @@
   const buildFields = (p) => ({ mode: "build", buildMode: p.buildMode, to: p.to, goalKg: p.goalKg, months: p.months, days: p.days, surplus: p.surplus, maintenance: p.maintenance, program: p.program, milestones: p.milestones, tune: p.tune || 0 });
   function applyPlan(st) {
     const f = st.form, p = st.plan, t = today();
-    const was = S.profile;
-    S.profile = { units: f.units, sex: f.sex, age: f.age, heightCm: f.heightCm, activity: f.activity, startWeightKg: f.weightKg, goalWeightKg: f.goalKg, startDate: t, targetDate: f.target, exerciseGoalMin: p.workout.minutes, stepsGoal: f.steps, workoutPrefs: p.workout.prefs, workoutCapMin: f.capMin, waterGoalMl: was ? was.waterGoalMl : undefined, countOtherFluids: was ? was.countOtherFluids : undefined };
+    const was = S.profile, snap = st.switching ? JSON.stringify({ profile: S.profile, plan: S.plan, planHistory: S.planHistory || [] }) : null;
+    // the old plan stays in the history so past days keep the targets they had
+    if (snap && S.plan) { S.planHistory = S.planHistory || []; S.planHistory.push({ from: S.plan.createdAt || was.startDate, plan: JSON.parse(JSON.stringify(S.plan)) }); }
+    S.profile = Object.assign({}, was || {}, { units: f.units, sex: f.sex, age: f.age, heightCm: f.heightCm, activity: f.activity, startWeightKg: f.weightKg, goalWeightKg: f.goalKg, startDate: t, targetDate: f.target, exerciseGoalMin: p.workout.minutes, stepsGoal: f.steps, workoutPrefs: p.workout.prefs, workoutCapMin: f.capMin, waterGoalMl: was ? was.waterGoalMl : undefined, countOtherFluids: was ? was.countOtherFluids : undefined });
     S.plan = { ver: 2, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, bmr: p.bmr, tdee: p.tdee, baseTdee: p.baseTdee, workoutKcal: p.workoutKcal, workout: p.workout, deficit: p.deficit, weeklyKg: p.weeklyKg, finishDays: p.finishDays, finishDate: p.finishDays ? Calc.addDays(t, p.finishDays) : null, manual: false, createdAt: t };
     S.profile.goalMode = f.mode === "build" ? "build" : "lose";
     if (f.mode === "build") {
@@ -1887,9 +1931,13 @@
       S.profile.workoutCapMin = 60; S.profile.goalWeightKg = p.goalKg; S.profile.targetDate = f.target;
       Object.assign(S.plan, buildFields(p));
     } else delete S.profile.physique;
-    if (!st.recalc || S.weights[t] == null) S.weights[t] = Calc.round(f.weightKg, 1);
+    if (!st.switching && (!st.recalc || S.weights[t] == null)) S.weights[t] = Calc.round(f.weightKg, 1);
+    if (st.switching && f.mode === "build") S.profile.nextSeen = true;
     commit(); ui.setup = null; ui.tab = "today"; ui.date = t; render();
-    toast(was ? "Plan updated" : "You are set. Add your first meal.");
+    if (snap) {
+      const back = JSON.parse(snap);
+      toast("Switched to " + (f.mode === "build" ? "Build my body" : "Lose weight"), () => { S.profile = back.profile; S.plan = back.plan; S.planHistory = back.planHistory; commit(); render(); });
+    } else toast(was ? "Plan updated" : "You are set. Add your first meal.");
   }
 
   // ---------- Export / import ----------
@@ -2152,7 +2200,21 @@
     units(el) { S.profile.units = el.dataset.u; commit(); render(); },
     // setup wizard
     begin() { ui.setup.step = "mode"; ui.setup.withMode = true; ui.setup.dir = "fwd"; render(); },
-    changeMode() { ui.setup = { step: "mode", withMode: true, form: defaultForm() }; render(); },
+    none() {},
+    switchOpen(el) { switchSheet(el.dataset.to); },
+    switchGo(el) {
+      closeSheet(); const f = defaultForm(), w = Calc.latestWeightKg(S, today()); f.weightKg = w;
+      if (el.dataset.to === "build") { f.mode = "build"; f.from = ""; f.to = "athletic"; ui.setup = { step: "physique", form: f, switching: "build" }; }
+      else { f.mode = "lose"; f.prefs = ["brisk"]; f.capMin = 45; f.goalKg = Math.max(Calc.minGoalKg(f.heightCm), Math.round(w * 0.93 * 2) / 2); f.target = Calc.addDays(today(), 84); ui.setup = { step: "workouts", form: f, switching: "lose" }; }
+      render();
+    },
+    switchEdit() { const st = ui.setup; st.switching = false; st.step = "about"; st.dir = "back"; render(); },
+    promoNot() { try { localStorage.setItem("ft.promo.build", "1"); } catch (e) { /* ignore */ } render(); toast("Moved to Settings › Goal type"); },
+    nextMaintain() {
+      const t = today(), ci = Calc.checkInPlan(S, t, "ok"); S.profile.nextSeen = true;
+      if (ci && ci.reached) { const undo = Calc.applyCheckIn(S, ci, t, false); commit(); render(); toast("Plan set to hold " + wFmt(ci.weightKg), () => { undo(); delete S.profile.nextSeen; commit(); render(); }); }
+      else { commit(); render(); }
+    },
     setMode(el) { ui.setup.form.mode = el.dataset.m; document.querySelectorAll(".mode-card").forEach((b) => b.classList.toggle("on", b === el)); },
     setFrom(el) { ui.setup.form.from = el.dataset.k; refreshPhys(); },
     setTo(el) { ui.setup.form.to = el.dataset.k; refreshPhys(); },

@@ -924,3 +924,15 @@ body.fab-on .fab { opacity: 1; }
 .pc-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: center; } .pc-row figure { margin: 0; text-align: center; } .pc-row .studio { aspect-ratio: 1 / 2; margin-bottom: 6px; border-radius: 12px; }
 .pc-row figcaption { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; } .pc-row figcaption b { display: block; color: var(--ink); font-size: 14px; letter-spacing: 0; text-transform: none; }
 .pc-mid { text-align: center; } .pc-mid b { display: block; font-size: 28px; letter-spacing: -.03em; font-weight: 800; } .pc-mid small { display: block; color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
+
+/* ---- Switching between Lose weight and Build my body (v67) ---- */
+.sw-promo { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--card)), var(--card)); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.sw-promo h3 { margin: 6px 0 4px; font-size: 19px; letter-spacing: -.01em; text-transform: none; color: var(--ink); }
+.sw-new { display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; background: var(--accent); color: var(--on-accent); padding: 3px 8px; border-radius: 999px; }
+.sw-figs { display: flex; gap: 6px; margin: 10px 0; } .sw-figs .studio { width: 44px; height: 88px; flex: none; border-radius: 10px; }
+.sw-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.sw-col { background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.35; } .sw-col h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; } .sw-col.k h4 { color: var(--good-ink); } .sw-col.c h4 { color: var(--warn-ink); }
+.sw-col ul { margin: 0; padding: 0; list-style: none; } .sw-col li { margin: 0 0 5px; padding-left: 14px; position: relative; } .sw-col.k li:before { content: "✓"; position: absolute; left: 0; color: var(--good-ink); } .sw-col.c li:before { content: "↻"; position: absolute; left: 0; color: var(--warn-ink); }
+.det { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 13px; margin-bottom: 6px; } .det b { display: block; font-size: 14.5px; } .det small { display: block; }
+@media (max-width: 340px) { .sw-two { grid-template-columns: 1fr; } }
+.sheet .row-btns + p.muted { margin-top: 12px; font-size: 13px; }

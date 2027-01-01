@@ -62,7 +62,18 @@ Your data lives on the phone. Settings > **Backup** gives you three ways to keep
 
 ## Build my body
 
-New users choose **Lose weight** (the original flow: goal weight, date, calories, macros and a daily exercise minimum) or **Build my body**. Existing users stay on Lose weight, and *Settings > Change goal type* switches.
+New users choose **Lose weight** (the original flow: goal weight, date, calories, macros and a daily exercise minimum) or **Build my body**. Existing users stay on Lose weight and can switch either way, from three places:
+
+- a one-time **Want to build muscle?** card on Today (*Not now* hides it and it stays in Settings)
+- the **Goal type** card at the top of Settings, which also shows *Switch to Lose weight* for people on Build my body
+- a **What next?** card on Progress once the goal weight is reached (*Build my body* or *Maintain*)
+
+A confirm sheet lists what stays (logs, weigh-ins, photos, streaks, reminders, backups, height, age and sex) and what changes (calories and macros, training week and meal plan, goal, journey start). The person's details are already filled in, so the build route asks only for the physique, Gym or Home, and diet. The plan screen compares the old plan with the new one, and a message after switching offers **Undo**, which restores the old plan exactly. The old plan is kept in the history so earlier days keep their targets.
+
+| Card on Today | Confirm | Settings | Compare plans |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/switch-today-card.png" alt="Build card on Today" width="150"> | <img src="docs/screenshots/switch-confirm.png" alt="Confirm sheet" width="150"> | <img src="docs/screenshots/switch-settings.png" alt="Goal type card in Settings" width="150"> | <img src="docs/screenshots/switch-plan.png" alt="Plan compared with the current plan" width="150"> |
+
 
 Build my body asks where you are now and which physique you want: **Slim** is a starting point, and the targets are **Lean**, **Athletic**, **Muscular** and **Bodybuilder** (shown as **Toned**, **Athletic**, **Strong** and **Bodybuilder** for women). Bodybuilder is an advanced goal and is hidden under 18, as is Muscular. There is a figure set for men and one for women. From your height, weight, age and activity it works out:
 
