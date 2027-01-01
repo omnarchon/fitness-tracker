@@ -267,7 +267,8 @@ test("fruits, vegetables and nuts: mango, carrot and the usual Indian ones are i
 });
 test("Indian dishes, snacks and sweets: the usual ones are in the list under the right filter", () => {
   const byName = (n) => FOODS.find((f) => f.name === n);
-  for (const n of ["Chole bhature", "Misal pav", "Sabudana khichdi", "Dal baati churma", "Paneer tikka", "Mutton biryani", "Roti / chapati, plain"]) assert.equal((byName(n) || {}).cat, "dish", n);
+  for (const n of ["Chole bhature", "Misal pav", "Sabudana khichdi", "Paneer tikka"]) assert.equal((byName(n) || {}).cat, "dish", n);
+  for (const n of ["Dal baati churma", "Mutton biryani", "Roti / chapati, plain"]) assert.equal((byName(n) || {}).cat, "meal", n);
   for (const n of ["Appam", "Puttu", "Poha", "Idli"]) assert.equal((byName(n) || {}).cat, "breakfast", n);
   for (const n of ["Mathri", "Dahi vada", "Sev puri", "Aloo tikki", "Papdi chaat", "Popcorn, plain", "Samosa", "Pani puri", "Maska pav"]) assert.equal((byName(n) || {}).cat, "snack", n);
   for (const n of ["Rasmalai", "Kaju katli", "Gajar halwa", "Kulfi", "Shrikhand", "Gulab jamun", "Jalebi", "Motichoor ladoo"]) assert.equal((byName(n) || {}).cat, "sweet", n);
@@ -280,7 +281,7 @@ test("curries, bhaji and chutneys have their own filters, and soft drinks are li
   for (const n of ["Garlic chutney, red (wet)", "Garlic chutney, dry (lasun)", "Green chutney (mint coriander)", "Tamarind chutney (imli, sweet)", "Peanut chutney", "Coconut chutney", "Raita", "Mango pickle", "Idli podi / gunpowder"]) assert.equal((byName(n) || {}).cat, "chutney", n);
   assert.equal((byName("Kanda bhaji (onion fritters)") || {}).cat, "snack");
   assert(FOODS.filter((f) => f.cat === "curry").length >= 80 && FOODS.filter((f) => f.cat === "chutney").length >= 20);
-  assert.deepEqual(FOOD_CATS.slice(1, 3).map((c) => c[0]), ["curry", "chutney"], "curries follow Breakfast in the filter row");
+  assert.deepEqual(FOOD_CATS.slice(2, 4).map((c) => c[0]), ["curry", "chutney"], "curries follow Breakfast and Meals in the filter row");
   assert(/lasun/.test(byName("Garlic chutney, red (wet)").alias), "Hindi names work in search");
   const soft = DRINKS.filter((d) => d.kind === "soft").map((d) => d.name);
   for (const n of ["Pepsi", "Coca-Cola", "Thums Up", "Sprite", "7UP", "Mirinda (orange)", "Limca", "Maaza (mango drink)", "Slice (mango drink)", "Frooti (mango drink)", "Fanta (orange)", "Red Bull", "Mountain Dew", "Appy Fizz (sparkling apple)", "Soft drink / cola", "Diet soda"]) assert(soft.includes(n), n);
@@ -469,7 +470,7 @@ test("carry-over: yesterday's extra calories show up today, shrink with extra bu
 test("chai with sugar, biscuits, bread and more Indian gym and home workouts are in the lists", () => {
   const chai = DRINKS.filter((x) => x.kind === "tea" && /^chai with sugar/i.test(x.name)); assert(chai.length >= 4, "plain chai with sugar, by spoonfuls and glass size");
   const one = chai.find((x) => /1 tsp/.test(x.name)), three = chai.find((x) => /3 tsp/.test(x.name)); assert(one.kcal < three.kcal && one.c < three.c, "more sugar, more calories");
-  assert.equal(FOOD_CATS.map((c) => c[0]).join(), "breakfast,curry,chutney,dish,bakery,snack,sweet,fruit,veg,nuts");
+  assert.equal(FOOD_CATS.map((c) => c[0]).join(), "breakfast,meal,curry,chutney,dish,bakery,snack,sweet,fruit,veg,nuts");
   const bakery = FOODS.filter((f) => f.cat === "bakery"); assert(bakery.length >= 50);
   for (const n of ["Parle-G biscuits", "Marie Gold biscuits", "Good Day butter cookies", "Rusk (toast rusk)", "Bread, white", "Bread, brown / whole wheat", "Pav (ladi pav)", "Bread with butter", "Veg sandwich (bread, vegetables, chutney)"]) assert(bakery.some((f) => f.name === n), n);
   const hit = (q) => FOODS.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.toLowerCase().split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); }).map((f) => f.name);
@@ -484,10 +485,11 @@ test("chai with sugar, biscuits, bread and more Indian gym and home workouts are
 });
 test("more Indian dishes and snacks: South Indian tiffin, parathas, rice plates, Indo-Chinese, chaat and namkeen are listed", () => {
   const dish = FOODS.filter((f) => f.cat === "dish"), snack = FOODS.filter((f) => f.cat === "snack");
-  assert(dish.length >= 140 && snack.length >= 105, dish.length + " dishes, " + snack.length + " snacks");
+  assert(dish.length >= 55 && snack.length >= 105, dish.length + " dishes, " + snack.length + " snacks");
   const has = (list, names) => names.forEach((n) => assert(list.some((f) => f.name === n), n));
   has(FOODS.filter((f) => f.cat === "breakfast"), ["Idli sambar (3 idli with sambar)", "Mysore masala dosa", "Gobi paratha"]);
-  has(dish, ["Kerala parotta", "Garlic naan", "Rajma chawal", "Dal chawal", "Kolkata chicken biryani", "Chicken malai tikka", "Chilli paneer, dry", "Schezwan fried rice", "Veg thukpa", "Gujarati thali", "Dabeli", "Dal dhokli"]);
+  has(FOODS.filter((f) => f.cat === "meal"), ["Kerala parotta", "Garlic naan", "Rajma chawal", "Dal chawal", "Kolkata chicken biryani", "Gujarati thali", "Dal dhokli"]);
+  has(dish, ["Chicken malai tikka", "Chilli paneer, dry", "Schezwan fried rice", "Veg thukpa", "Dabeli"]);
   has(snack, ["Sabudana vada", "Aloo chaat", "Hara bhara kebab", "Fafda", "Khandvi", "Poha chivda", "Aloo bhujia", "Jhalmuri", "Masala makhana (roasted)", "Roasted corn on the cob (bhutta)", "Raj kachori", "Energy ladoo (dates and nuts)"]);
   const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
   for (const f of FOODS.filter((x) => !x.alc)) assert(Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25 || Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) / Math.max(f.kcal, 1) <= 0.2, f.name);
@@ -697,3 +699,15 @@ test("more Indian breakfast: tiffin, parathas, eggs, regional plates and cereals
   for (const f of bf) assert(f.kcal > 20 && f.kcal < 900 && f.p >= 0 && f.g > 0, f.name);
 });
 ;
+test("more Indian lunch and dinner: dals, sabzis, non-veg gravies, rice, rotis, thalis and combo plates are listed", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n);
+  const meal = FOODS.filter((f) => f.cat === "meal"), curry = FOODS.filter((f) => f.cat === "curry"); assert(meal.length >= 170, String(meal.length)); assert(curry.length >= 200, String(curry.length));
+  for (const n of ["Maa ki dal", "Dalma", "Gongura pappu", "Aloo posto", "Kathal sabzi", "Paneer pasanda", "Chicken chettinad", "Mutton nihari", "Laal maas", "Meen curry (Kerala fish curry)", "Macher jhol", "Chingri malai curry", "Egg roast, Kerala"]) assert.equal((byName(n) || {}).cat, "curry", n);
+  for (const n of ["Hyderabadi chicken dum biryani", "Thalassery biryani", "Moong dal khichdi", "Matta rice with fish curry", "Whole wheat naan", "Paneer kulcha", "Kothu parotta", "Punjabi thali", "Kerala sadya (veg)", "Home lunch: 2 roti, dal, sabzi, salad", "Roti with chicken curry (2 roti)", "Sarson saag with makki roti", "Tandoori chicken with salad", "Roti / chapati, plain", "Jeera rice", "Rajma chawal"]) assert.equal((byName(n) || {}).cat, "meal", n);
+  assert.equal((byName("Moong dal soup") || {}).cat, "dish");
+  const hit = (q) => FOODS.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.toLowerCase().split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); }).map((f) => f.name);
+  for (const [q, min] of [["biryani", 14], ["thali", 15], ["dal", 25], ["khichdi", 10], ["naan", 7], ["kulcha", 4], ["parotta", 6], ["chicken curry", 5], ["mutton", 10], ["fish curry", 5], ["pulao", 8], ["soup", 8]]) assert(hit(q).length >= min, q + " " + hit(q).length);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
+  for (const f of meal.concat(curry)) assert(f.kcal > 20 && f.kcal < 1200 && f.g > 0, f.name);
+});
+
