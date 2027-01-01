@@ -481,6 +481,17 @@ test("chai with sugar, biscuits, bread and more Indian gym and home workouts are
   assert(Calc.ACTIVITIES.filter((a) => Calc.actInGroup("Gym workouts", a)).length >= 150); assert(Calc.ACTIVITIES.filter((a) => Calc.actInGroup("Home workouts", a)).length >= 110);
   for (const a of Calc.ACTIVITIES) assert(Calc.ACT_CATS.includes(a.cat) && a.met > 0, a.id);
 });
+test("more Indian dishes and snacks: South Indian tiffin, parathas, rice plates, Indo-Chinese, chaat and namkeen are listed", () => {
+  const dish = FOODS.filter((f) => f.cat === "dish"), snack = FOODS.filter((f) => f.cat === "snack");
+  assert(dish.length >= 180 && snack.length >= 105, dish.length + " dishes, " + snack.length + " snacks");
+  const has = (list, names) => names.forEach((n) => assert(list.some((f) => f.name === n), n));
+  has(dish, ["Idli sambar (3 idli with sambar)", "Kerala parotta", "Mysore masala dosa", "Gobi paratha", "Garlic naan", "Rajma chawal", "Dal chawal", "Kolkata chicken biryani", "Chicken malai tikka", "Chilli paneer, dry", "Schezwan fried rice", "Veg thukpa", "Gujarati thali", "Dabeli", "Dal dhokli"]);
+  has(snack, ["Sabudana vada", "Aloo chaat", "Hara bhara kebab", "Fafda", "Khandvi", "Poha chivda", "Aloo bhujia", "Jhalmuri", "Masala makhana (roasted)", "Roasted corn on the cob (bhutta)", "Raj kachori", "Energy ladoo (dates and nuts)"]);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
+  for (const f of FOODS.filter((x) => !x.alc)) assert(Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25 || Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) / Math.max(f.kcal, 1) <= 0.2, f.name);
+  const hit = (q) => FOODS.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.toLowerCase().split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); }).map((f) => f.name);
+  for (const [q, n] of [["parotta", 1], ["thali", 3], ["chaat", 5], ["manchurian", 2], ["fried rice", 4], ["kebab", 6], ["chivda", 1], ["paratha", 12]]) assert(hit(q).length >= n, q + " " + hit(q).length);
+});
 test("burn ways: outdoor and at-home options, minutes grow with the calories, rep moves come with rep counts", () => {
   const a = Calc.burnWays(150, 80), b = Calc.burnWays(300, 80);
   assert(a.some((w) => w.where === "out") && a.filter((w) => w.where === "home").length >= 4);
