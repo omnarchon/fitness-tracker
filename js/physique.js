@@ -147,34 +147,42 @@
       vegan: [[["Poha", 1.5], ["Peanuts, roasted", 1], ["Banana", 1]], [["Besan chilla", 3], ["Banana", 1], ["Almonds", 1]], [["Vegetable oats upma", 1.5], ["Almonds", 1]], [["Tofu bhurji", 1], [R, 2], ["Banana", 1]], [["Sattu chilla", 3], ["Banana", 1], ["Peanuts, roasted", 1]]],
       veg: [[["Paneer bhurji, low oil", 1], [R, 2], ["Banana", 1]], [["Protein pancakes", 2], [CUR, 1], ["Banana", 1]], [["Paneer bhurji", 1], [R, 2], ["Banana", 1]], [["Oats porridge with milk", 1.5], ["Almonds", 1], ["Banana", 1]], [["Paneer paratha", 1], [CUR, 1]], [["Idli sambar (3 idli with sambar)", 1.5], [CUR, 1]], [["Moong dal chilla", 3], [CUR, 1], ["Banana", 1]]],
       egg: [[["Egg bhurji (2 eggs)", 1], [R, 2], ["Banana", 1]], [["Omelette (2 eggs)", 1], ["Bread, brown / whole wheat", 2], ["Banana", 1]], [["Egg, boiled", 3], ["Poha", 1]], [["Egg bhurji, high protein (3 eggs, 2 whites)", 1], [R, 2], ["Banana", 1]], [["Egg and paneer bhurji", 1], [R, 2]]],
-      nonveg: [],
+      nonveg: [[["Keema paratha", 1], [CUR, 1]], [["Chicken sausage", 2], ["Egg bhurji (2 eggs)", 1], ["Bread, brown / whole wheat", 2]], [["Grilled chicken sandwich", 1], ["Banana", 1]], [["Egg bhurji, high protein (3 eggs, 2 whites)", 1], ["Chicken sausage", 2], [R, 1]]],
     },
     "Mid-morning": {
       vegan: [[["Roasted chana", 1], ["Banana", 1], ["Almonds", 1]], [["Peanuts, roasted", 1], ["Dates", 1], ["Apple", 1]], [["Sprouts salad (moong)", 1], ["Banana", 1]], [["Roasted chana dal, salted", 1], ["Peanuts, roasted", 1], ["Banana", 1]]],
       veg: [[["Whey protein", 1], ["Milk, toned", 1], ["Banana", 1]], [[CUR, 1], ["Roasted chana", 1], ["Almonds", 1]], [["Milk, toned", 1], ["Banana", 1], ["Peanut butter", 1]], [["Whey protein", 1], ["Banana", 1]]],
-      egg: [[["Egg, boiled", 3], ["Banana", 1]], [["Egg white omelette (3 whites)", 1], ["Apple", 1], ["Almonds", 1]]],
-      nonveg: [],
+      egg: [[["Egg, boiled", 3], ["Banana", 1]], [["Egg white omelette (3 whites)", 1], ["Apple", 1], ["Almonds", 1]], [["Egg, boiled", 2], ["Milk, toned", 1], ["Banana", 1]]],
+      nonveg: [[["Chicken tikka", 1.5], ["Banana", 1]], [["Chicken salad (grilled, vegetables)", 1], ["Banana", 1]], [["Chicken soup, thick (desi)", 1], ["Egg, boiled", 2], ["Almonds", 1]]],
     },
     Lunch: {
       vegan: [[[WR, 2], ["Rajma masala", 1], [DAL, 1], [SAL, 1]], [[R, 3], ["Chole / chana masala", 1], ["Kachumber salad", 1]], [[WR, 2], ["Soya chunks curry", 1], [DAL, 1]], [["Brown rice, cooked", 2], ["Tofu curry", 1], [STV, 1]]],
       veg: [[[R, 3], ["Soya chunks curry", 1], ["Dal tadka", 1], [CUR, 1]], [[R, 2], ["Paneer tikka", 1], ["Dal tadka", 1], [SAL, 1]], [[R, 3], ["Palak paneer", 1], ["Dal tadka", 1], [CUR, 1]], [[WR, 2], ["Rajma masala", 1], [CUR, 1], [SAL, 1]], [[R, 3], ["Chole / chana masala", 1], [CUR, 1]]],
-      egg: [[[R, 3], ["Egg curry (2 eggs)", 1], ["Dal tadka", 1]], [[R, 2], ["Egg bhurji, high protein (3 eggs, 2 whites)", 1], ["Dal tadka", 1], [SAL, 1]]],
-      nonveg: [[[WR, 2], ["Chicken curry", 1], [DAL, 1], ["Kachumber salad", 1]], [[R, 3], ["Chicken curry", 1], ["Mixed vegetable curry", 1]], [["Brown rice, cooked", 2], ["Chicken breast, grilled (100 g)", 1.5], [STV, 1]], [[WR, 2], ["Fish curry", 1], [DAL, 1]]],
+      egg: [[[R, 3], ["Egg curry (2 eggs)", 1], ["Dal tadka", 1]], [[R, 2], ["Egg bhurji, high protein (3 eggs, 2 whites)", 1], ["Dal tadka", 1], [SAL, 1]], [[WR, 2], ["Egg curry (2 eggs)", 1], [DAL, 1], [SAL, 1]], [[R, 3], ["Egg bhurji (2 eggs)", 1], ["Dal tadka", 1]]],
+      nonveg: [[[WR, 2], ["Chicken curry", 1], [DAL, 1], ["Kachumber salad", 1]], [[R, 3], ["Chicken curry", 1], ["Mixed vegetable curry", 1]], [["Brown rice, cooked", 2], ["Chicken breast, grilled (100 g)", 1.5], [STV, 1]], [[WR, 2], ["Fish curry", 1], [DAL, 1]], [["Chicken biryani", 1], [SAL, 1]], [[R, 3], ["Mutton keema", 1], [SAL, 1]], [[WR, 2], ["Prawn masala", 1], [DAL, 1]], [[WR, 2], ["Chicken tikka masala", 1], [DAL, 1]]],
     },
     Evening: {
       vegan: [[["Sprouts salad (moong)", 1], ["Banana", 1]], [["Makhana (fox nuts)", 1], ["Dates", 1]], [["Banana", 2], ["Peanut butter", 1]], [["Tofu tikka", 1], ["Banana", 1]]],
       veg: [[["Paneer tikka", 1], ["Banana", 1]], [["Sprouts and paneer bowl", 1], ["Banana", 1]], [["Whey protein", 1], ["Milk, toned", 1]], [["Peanut butter toast", 2], ["Banana", 1]], [["Protein bar", 1], ["Banana", 1]], [["Sprouts bhel", 1], ["Milk, toned", 1]]],
-      egg: [[["Egg white omelette (3 whites)", 1], ["Bread, brown / whole wheat", 2]]],
-      nonveg: [[["Tandoori chicken breast", 1], ["Banana", 1]]],
+      egg: [[["Egg white omelette (3 whites)", 1], ["Bread, brown / whole wheat", 2]], [["Egg, boiled", 2], ["Banana", 1], ["Roasted chana", 1]], [["Egg sandwich", 1], ["Milk, toned", 1]]],
+      nonveg: [[["Tandoori chicken breast", 1], ["Banana", 1]], [["Chicken tikka", 1.5], ["Banana", 1]], [["Grilled chicken sandwich", 1]], [["Chicken sausage", 2], ["Egg, boiled", 1], ["Banana", 1]]],
     },
     Dinner: {
       vegan: [[[R, 3], ["Soya chunks curry", 1], [DAL, 1], ["Kachumber salad", 1]], [[R, 3], ["Tofu bhurji", 1], [STV, 1]], [["Quinoa khichdi", 1.5], [SAL, 1]]],
       veg: [[[R, 2], ["Paneer tikka", 1], ["Dal tadka", 1], [SAL, 1]], [[R, 3], ["Soya chunks curry", 1], [CUR, 1], [SAL, 1]], [[R, 3], ["Kadai paneer", 1], ["Dal tadka", 1]], [[R, 3], ["Palak paneer", 1], [CUR, 1]], [["Moong dal khichdi", 1.5], [CUR, 1], [SAL, 1]]],
-      egg: [[[R, 3], ["Egg curry (2 eggs)", 1], [SAL, 1]], [[R, 2], ["Egg white scramble with vegetables", 2], ["Dal tadka", 1]]],
-      nonveg: [[[R, 3], ["Tandoori chicken breast", 1], ["Aloo gobi", 1]], [[WR, 2], ["Fish curry", 1], [STV, 1]], [[R, 3], ["Chicken curry", 1], [SAL, 1]]],
+      egg: [[[R, 3], ["Egg curry (2 eggs)", 1], [SAL, 1]], [[R, 2], ["Egg white scramble with vegetables", 2], ["Dal tadka", 1]], [["Rice with egg curry", 1], [SAL, 1]], [[R, 3], ["Egg bhurji (2 eggs)", 1], [STV, 1]]],
+      nonveg: [[[R, 3], ["Tandoori chicken breast", 1], ["Aloo gobi", 1]], [[WR, 2], ["Fish curry", 1], [STV, 1]], [[R, 3], ["Chicken curry", 1], [SAL, 1]], [[R, 3], ["Chicken keema", 1], [SAL, 1]], [[R, 3], ["Chicken tikka masala", 1], [SAL, 1]], [[R, 3], ["Prawn masala", 1], ["Mixed vegetable curry", 1]], [[R, 2], ["Chicken salad (grilled, vegetables)", 1.5]]],
     },
   };
-  const POOLS = { vegan: ["vegan"], veg: ["veg", "vegan"], egg: ["egg", "veg", "vegan"], nonveg: ["nonveg", "egg", "veg"] };
+  // Which combos a diet draws from, in order of preference. A diet only widens to the next group while the slot has fewer than two dishes,
+  // so Egg and Non-veg users get egg and meat dishes, not the veg ones. Non-veg lunch and dinner are meat or fish only.
+  const PREFER = { vegan: [["vegan"]], veg: [["veg", "vegan"]], egg: [["egg"], ["veg"]], nonveg: [["nonveg", "egg"], ["veg"]] };
+  const pool = (diet, slot) => {
+    const groups = diet === "nonveg" && (slot === "Lunch" || slot === "Dinner") ? [["nonveg"], ["egg"], ["veg"]] : PREFER[diet] || PREFER.veg;
+    let out = [];
+    for (const g of groups) { out = out.concat(...g.map((d) => COMBOS[slot][d] || [])); if (out.length >= 2) break; }
+    return out;
+  };
   let byName = null;
   const food = (n) => { if (!byName) { byName = new Map(); Foods.FOODS.forEach((f) => byName.set(f.name, f)); } return byName.get(n) || null; };
   const WHOLE = /piece|medium|large|slice|nuts|scoop|bar|egg|white|small|omelette/i;
@@ -194,10 +202,10 @@
     return best.items;
   }
   function mealPlan(pl, diet, seed) {
-    const pool = POOLS[POOLS[diet] ? diet : "veg"];
-    const dens = (c) => c.reduce((a, [n, q]) => a + food(n).p * q, 0) / c.reduce((a, [n, q]) => a + food(n).kcal * q, 0);
-    // rotate through the higher-protein half of the dishes for the slot, so the day can reach the protein target
-    const picks = SLOTS.map(([slot, share], si) => { const all = [].concat(...pool.map((d) => COMBOS[slot][d] || [])).sort((a, b) => dens(b) - dens(a)), combos = all.slice(0, Math.max(2, Math.ceil(all.length * 0.6))); return { slot, share, combo: combos[(Math.abs(seed | 0) + si * 2) % combos.length] }; });
+    const want = (pl.protein * 4 * 1.05) / pl.kcal; // the protein share to aim for, a little above the target
+    const dens = (c) => (4 * c.reduce((a, [n, q]) => a + food(n).p * q, 0)) / c.reduce((a, [n, q]) => a + food(n).kcal * q, 0); // share of calories from protein
+    // rotate through the dishes whose protein share is closest to the target, so the day reaches it without overshooting
+    const picks = SLOTS.map(([slot, share], si) => { const raw = pool(diet, slot), lean = raw.filter((c) => dens(c) <= 1.6 * want), all = (lean.length >= 2 ? lean : raw).sort((a, b) => Math.abs(dens(a) - want) - Math.abs(dens(b) - want)), combos = all.slice(0, Math.max(2, Math.ceil(all.length * 0.6))); return { slot, share, combo: combos[(Math.abs(seed | 0) + si * 2) % combos.length] }; });
     const build = (adj) => {
       const meals = picks.map((m) => { const items = fitCombo(m.combo, pl.kcal * m.share * adj); return { slot: m.slot, items, kcal: items.reduce((a, i) => a + i.kcal, 0), p: Math.round(items.reduce((a, i) => a + i.p, 0)), c: Math.round(items.reduce((a, i) => a + i.c, 0)), f: Math.round(items.reduce((a, i) => a + i.f, 0)) }; });
       const sum = (k) => meals.reduce((a, m) => a + m[k], 0);

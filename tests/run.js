@@ -1005,3 +1005,20 @@ test("build my body: a build plan works with the existing journey (gaining towar
   const j = Calc.journey(d, t); assert.equal(j.dir, -1); assert(j.progress > 0.05 && j.progress < 0.4, String(j.progress)); assert(j.currentKg > 62 && j.remainingKg > 0);
   assert(p.deficit < 0 && p.weeklyKg < 0, "gain: deficit and weeklyKg are negative like other gain plans");
 });
+test("build my body: an Egg or Non-veg diet gets egg and meat dishes all week, never paneer or tofu swaps in their place", () => {
+  const meat = /chicken|fish|prawn|mutton|keema|sausage|meen/i, egg = /egg|omelette/i, dairyVeg = /paneer|tofu|soya/i;
+  for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 }), Object.assign({}, BUILD, { weightKg: 90, heightCm: 180, to: "muscular" })]) {
+    const pl = Physique.plan(w);
+    for (let seed = 0; seed < 14; seed++) {
+      const nv = Physique.mealPlan(pl, "nonveg", seed).meals.map((m) => m.items.map((i) => i.name)), eg = Physique.mealPlan(pl, "egg", seed).meals.map((m) => m.items.map((i) => i.name));
+      assert(nv.filter((a) => a.some((n) => meat.test(n))).length >= 2, "non-veg day " + seed + " has meat or fish in at least two meals");
+      assert(nv[2].some((n) => meat.test(n)) && nv[4].some((n) => meat.test(n)), "non-veg lunch and dinner are meat or fish: " + nv[2] + " / " + nv[4]);
+      assert(eg.filter((a) => a.some((n) => egg.test(n))).length >= 4, "egg day " + seed + " has eggs in most meals");
+      assert(!eg.flat().some((n) => meat.test(n)), "egg days have no meat");
+      assert(!nv.flat().some((n) => dairyVeg.test(n) && /tikka/i.test(n) && !/chicken/i.test(n)), "non-veg days do not use paneer or tofu tikka");
+    }
+    const day = (diet) => Physique.mealPlan(pl, diet, 5).meals.map((m) => m.items.map((i) => i.name).join("|")).join("~");
+    assert.notEqual(day("nonveg"), day("veg")); assert.notEqual(day("egg"), day("veg")); assert.notEqual(day("nonveg"), day("egg"));
+    for (const diet of ["veg", "egg", "nonveg", "vegan"]) for (let seed = 0; seed < 14; seed++) { const m = Physique.mealPlan(pl, diet, seed), r = m.p / pl.protein; assert(r > 0.45 && r < 1.4, diet + " protein " + r.toFixed(2)); }
+  }
+});
