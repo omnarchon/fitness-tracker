@@ -1,6 +1,6 @@
 /* Fitness Tracker: screens and interactions. */
 (function () {
-  const FT = self.FT, Calc = FT, Store = FT.Store, Charts = FT.Charts, Backup = FT.Backup;
+  const FT = self.FT, Calc = FT, Store = FT.Store, Charts = FT.Charts, Backup = FT.Backup, Physique = FT.Physique;
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const n0 = (n) => Math.round(n).toLocaleString("en-US");
@@ -253,19 +253,20 @@
     // 3. one tap to the four things you do most
     h += quickActions();
     // 4. alerts that depend on the day: overeating, streak, same-as-yesterday
-    if (isToday) h += burnPlanCard(s);
+    if (isBuild()) { /* a surplus is the plan, so there is no burn-it-off card */ }
+    else if (isToday) h += burnPlanCard(s);
     else if (s.eaten > s.budget) h += burnCard(s);
     h += streakCard() + copyYesterdayCard();
     // 5. food: macros, meals, usual foods
     h += '<section class="card"><h2>Macros</h2>' + macroBar("Protein", s.p, pl.protein, "var(--protein)") + macroBar("Carbs", s.c, pl.carbs, "var(--carbs)") + macroBar("Fat", s.f, pl.fat, "var(--fat)") + "</section>";
-    h += mealsCard(s);
+    h += mealsCard(s) + (isBuild() ? mealPlanCard(ui.date) : "");
     const qa = recentFoods().slice(0, 6);
     if (qa.length) h += '<section class="card qa-card"><h2>Quick add</h2><p class="qa-hint">Tap to log one serving of what you eat most</p><div class="qadd">' + qa.map((f) => '<button class="qa" data-act="quickAdd" data-name="' + esc(f.name) + '"><span><i class="qa-plus" aria-hidden="true">+</i>' + esc(f.name) + "</span><small>" + n0(f.kcal) + " kcal</small></button>").join("") + "</div></section>";
     // 6. water and steps side by side, then the workout goal, weight and journey
     h += pairCard(s);
-    if (isToday) { const j = Calc.journey(S, today()); h += workoutCard(Calc.workoutToday(S, today(), j)) + weightCard() + journeyCard(j); }
-    else h += weightCard();
-    h = foldify(h, "today", ["Macros", "Quick add", "Weight", "Goal journey", "Today's workout goal"]);
+    if (isToday) { const j = Calc.journey(S, today()); h += (isBuild() ? buildDayCard(ui.date) : workoutCard(Calc.workoutToday(S, today(), j))) + weightCard() + journeyCard(j); }
+    else h += (isBuild() ? buildDayCard(ui.date) : "") + weightCard();
+    h = foldify(h, "today", ["Macros", "Quick add", "Weight", "Goal journey", "Today's workout goal", "Today's meal plan"]);
     h += '<button class="fab" data-act="addFood" data-meal="' + guessMeal() + '" aria-label="Add food">+</button>';
     return h;
   }
@@ -427,7 +428,7 @@
   // ---------- overeating: burn it off today ----------
   /* One line in the hero when extra calories from earlier days are still to be burned. */
   function carryNote(isToday) {
-    if (!isToday) return "";
+    if (!isToday || isBuild()) return "";
     const ci = Calc.carryIn(S, today()); if (ci.kcal < 5) return "";
     return '<p class="hero-note hero-carry"><b>+' + n0(ci.kcal) + " kcal</b> from " + (ci.since === Calc.addDays(today(), -1) ? "yesterday" : "earlier") + ' still to burn off. See "Burn it off" below.</p>';
   }
@@ -642,7 +643,7 @@
     openSheet("Weekly check-in", '<div id="ciBody"></div>', renderCheckIn);
   }
   function renderCheckIn() {
-    const t = today(), pr = S.profile, pl = S.plan, st = ui.sheet, w = Calc.weekSummary(S, t), j = Calc.journey(S, t), ci = Calc.checkInPlan(S, t, st.feeling), np = ci.plan, due = Calc.checkInDue(S, t);
+    const t = today(), pr = S.profile, pl = S.plan, st = ui.sheet, w = Calc.weekSummary(S, t), j = Calc.journey(S, t), ci = ciPlanOf(t, st.feeling), np = ci.plan, due = Calc.checkInDue(S, t);
     const oldMin = (pl.workout && pl.workout.minutes) || pr.exerciseGoalMin, newMin = np.workout.minutes;
     const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + n0(Math.abs(v));
     const row = (label, a, b, unit) => '<div class="kv"><span>' + label + "</span><b>" + n0(a) + " → " + n0(b) + (unit || "") + ' <em class="' + (b === a ? "" : b > a ? "up" : "down") + '">' + (b === a ? "no change" : sgn(b - a)) + "</em></b></div>";
@@ -652,7 +653,7 @@
     let h = '<p class="muted">Week ' + due.weekNo + " · " + esc(shortDate(Calc.addDays(t, -6))) + " to " + esc(shortDate(t)) + "</p>" +
       '<div class="tiles four"><div class="tile"><span>Calories</span><b>' + (w.avgEaten !== null ? n0(w.avgEaten) : "—") + '</b><small>average · target ' + n0(w.avgTarget) + '</small></div><div class="tile"><span>Within budget</span><b>' + w.within + " / " + w.loggedDays + '</b><small>days logged</small></div>' +
       '<div class="tile"><span>Workouts</span><b>' + w.workoutDays + " / 7</b><small>" + n0(w.workoutMinutes) + ' min in total</small></div><div class="tile"><span>Weight</span><b>' + (w.weightChange === null ? "—" : (w.weightChange > 0 ? "+" : w.weightChange < 0 ? "−" : "") + n1(Math.abs(wDisp(w.weightChange))) + " " + wUnit()) + "</b><small>now " + wFmt(ci.weightKg) + "</small></div></div>" +
-      '<p class="verdict">' + esc(verdict) + (w.loggedDays < 4 ? " Log more days for a sharper read." : "") + "</p>" +
+      '<p class="verdict">' + esc(verdict + (ci.adj ? " " + ci.adj.note : "")) + (w.loggedDays < 4 ? " Log more days for a sharper read." : "") + "</p>" +
       '<label class="lbl">How did this week feel?</label><div class="seg" id="feelSeg">' + [["easy", "Too easy"], ["ok", "About right"], ["hard", "Too hard"]].map((f) => '<button type="button" class="' + (st.feeling === f[0] ? "on" : "") + '" data-act="ciFeel" data-f="' + f[0] + '">' + f[1] + "</button>").join("") + "</div>" +
       '<label class="lbl">Your updated plan</label><div class="cmp">' + row("Calories", pl.kcal, np.kcal) + row("Protein", pl.protein, np.protein, " g") + row("Carbs", pl.carbs, np.carbs, " g") + row("Fat", pl.fat, np.fat, " g") + row("Daily workout", oldMin, newMin, " min") +
       '<div class="kv"><span>Reach your goal</span><b>' + (np.finishDays ? esc(shortDate(Calc.addDays(t, np.finishDays))) : "Already there") + '</b></div><div class="kv"><span>Target date</span><b>' + esc(shortDate(ci.target)) + "</b></div></div>";
@@ -663,9 +664,9 @@
     $("#ciBody").innerHTML = h;
   }
   function recordCheckIn(applied) {
-    const t = today(), st = ui.sheet, pl = S.plan, ci = Calc.checkInPlan(S, t, st.feeling), kcalBefore = pl.kcal, minBefore = (pl.workout && pl.workout.minutes) || S.profile.exerciseGoalMin;
+    const t = today(), st = ui.sheet, pl = S.plan, ci = ciPlanOf(t, st.feeling), kcalBefore = pl.kcal, minBefore = (pl.workout && pl.workout.minutes) || S.profile.exerciseGoalMin;
     let undo = null;
-    if (applied) undo = Calc.applyCheckIn(S, ci, t, true);
+    if (applied) { undo = Calc.applyCheckIn(S, ci, t, true); if (ci.build) Object.assign(S.plan, buildFields(ci.plan)); }
     else { const was = S.profile.lastCheckIn; S.profile.lastCheckIn = t; undo = () => { S.profile.lastCheckIn = was; }; }
     delete S.profile.checkInSnooze;
     const snap = S.checkIns.length;
@@ -792,15 +793,62 @@
     if (x.mode === "count" && x.count) return n0(x.count) + " " + (x.unit || "reps") + " · about " + n0(x.min) + " min";
     return n0(x.min) + " min" + (x.intensity && x.intensity !== "moderate" ? " · " + (Calc.INTENSITY[x.intensity] || {}).label.toLowerCase() : "");
   }
+  // ---------- Build my body: training plan, today's session, meal plan ----------
+  const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  function buildProg() { const ph = S.profile.physique || {}; return Physique.program(ph.to || S.plan.to, ph.where || "gym", S.profile.sex); }
+  const sessionKcal = (d, kg) => (d.aid && d.min ? Calc.activityKcal(Calc.ACT_BY_ID[d.aid].met, kg, d.min) : 0);
+  function buildDone(d, date) { const es = S.exercise.filter((x) => x.date === date); return !!d.min && (es.some((x) => x.aid === d.aid) || es.reduce((a, x) => a + x.min, 0) >= d.min * 0.8); }
+  const exRows = (d) => d.items.map((it, i) => '<div class="ex"><i>' + (i + 1) + '</i><span class="nm">' + esc(it.name) + "</span><b>" + (it.sets > 1 ? it.sets + " × " + esc(it.reps) : esc(it.reps)) + "</b></div>").join("");
+  function buildDayCard(date) {
+    const prog = buildProg(), d = Physique.dayOf(prog, date), kg = Calc.latestWeightKg(S, date), done = buildDone(d, date), ph = Physique.byKey(S.plan.to);
+    const head = '<div class="meal-h"><h2>Today\'s workout goal</h2>' + (d.kind === "off" ? '<span class="pill">Rest day</span>' : done ? '<span class="pill ok">Done</span>' : "<span>" + esc(ph.label[S.profile.sex === "female" ? "female" : "male"]) + " plan</span>") + "</div>";
+    if (d.kind === "off") return '<section class="card wk build-day">' + head + '<p class="bd-t">Rest day</p><p class="muted">Muscles grow while you rest. Eat your calories, sleep well, and go for an easy 20 minute walk if you feel like it.</p><div class="row-btns"><button class="btn sm ghost" data-act="buildDay" data-d="' + d.dow + '">See the week</button><button class="btn sm ghost" data-act="addActivity">Log a walk</button></div></section>';
+    return '<section class="card wk build-day">' + head + '<p class="bd-t">' + esc(d.name) + '</p><p class="muted">' + esc(d.focus) + " · " + d.items.length + " exercises · about " + n0(d.min) + " min · " + n0(sessionKcal(d, kg)) + ' kcal</p><div class="row-btns"><button class="btn sm" data-act="buildDay" data-d="' + d.dow + '">See exercises</button>' +
+      (done ? '<span class="pill ok">Logged ✓</span>' : '<button class="btn sm ghost" data-act="buildLog" data-d="' + d.dow + '">Log workout</button>') + "</div></section>";
+  }
+  function buildDaySheet(dow) {
+    const prog = buildProg(), d = prog.days[dow], kg = Calc.latestWeightKg(S, ui.date); ui.sheetDow = dow;
+    const seg = '<div class="seg">' + [["gym", "Gym"], ["home", "Home"]].map((o) => '<button type="button" class="' + (prog.where === o[0] ? "on" : "") + '" data-act="buildWhere" data-w="' + o[0] + '">' + o[1] + "</button>").join("") + "</div>";
+    openSheet(d.name, '<p class="muted">' + esc(d.focus) + (d.min ? " · about " + n0(d.min) + " min · " + n0(sessionKcal(d, kg)) + " kcal" : "") + "</p>" + (d.kind === "off" ? "" : seg) +
+      (d.items.length ? '<div class="exs">' + exRows(d) + "</div>" : '<p class="muted">Nothing to do today. Rest is part of the plan.</p>') +
+      (d.kind === "strength" ? '<p class="note">Rest about 60 to 90 seconds between sets. When every set feels easy, add 2.5 kg or 1 rep.' + (prog.where === "home" ? " At home, use a loaded backpack or water bottles." : "") + "</p>" : "") +
+      (d.min ? '<button type="button" class="btn block" data-act="buildLog" data-d="' + dow + '">Log this workout for ' + esc(dayLabel(ui.date)) + "</button>" : ""));
+  }
+  function trainingCard() {
+    const prog = buildProg(), now = Physique.dowOf(ui.date), sel = ui.planDay != null ? ui.planDay : now, d = prog.days[sel], kg = Calc.latestWeightKg(S, ui.date), sex = S.profile.sex === "female" ? "female" : "male";
+    const strip = '<div class="days7 tap" role="group" aria-label="Training week">' + prog.days.map((x) => '<button type="button" class="d7 ' + x.kind + (x.dow === sel ? " sel" : "") + (x.dow === now ? " now" : "") + '" data-act="planDay" data-d="' + x.dow + '" aria-pressed="' + (x.dow === sel) + '"><b>' + DOW[x.dow][0] + "</b><small>" + esc(x.kind === "off" ? "Rest" : x.name.split(" ")[0]) + "</small></button>").join("") + "</div>";
+    const seg = '<div class="seg">' + [["gym", "Gym"], ["home", "Home"]].map((o) => '<button type="button" class="' + (prog.where === o[0] ? "on" : "") + '" data-act="buildWhere" data-w="' + o[0] + '">' + o[1] + "</button>").join("") + "</div>";
+    return '<section class="card train"><div class="meal-h"><h2>Training plan</h2><span class="pill ok">' + esc(Physique.label(S.plan.to, sex)) + " · " + prog.trainDays + ' days</span></div>' + strip + seg +
+      '<p class="bd-t">' + esc(DOW[sel]) + ": " + esc(d.name) + '</p><p class="muted">' + esc(d.focus) + (d.min ? " · about " + n0(d.min) + " min · " + n0(sessionKcal(d, kg)) + " kcal" : "") + "</p>" +
+      (d.items.length ? '<div class="exs">' + exRows(d) + "</div>" : "") +
+      (d.min ? '<div class="row-btns"><button class="btn sm" data-act="buildLog" data-d="' + sel + '">Log this workout</button></div>' : "") + "</section>";
+  }
+  function mealPlanCard(date) {
+    const ph = S.profile.physique; if (!ph) return "";
+    const mp = Physique.mealPlan(S.plan, ph.diet || "veg", Calc.daysBetween("2027-01-01", date) + 7), label = (i) => (i.qty === 1 ? "" : n1(i.qty) + " × ") + i.name;
+    const rows = mp.meals.map((m, idx) => '<div class="mp-row"><div><b>' + esc(m.slot) + "</b><small>" + m.items.map((i) => esc(label(i))).join(" + ") + '</small></div><div class="mp-r"><b>' + n0(m.kcal) + "</b><small>" + n0(m.p) + ' g protein</small></div><button type="button" class="btn sm ghost" data-act="mealPlanAdd" data-i="' + idx + '" aria-label="Add ' + esc(m.slot) + ' to my log">Add</button></div>').join("");
+    return '<section class="card mplan"><div class="meal-h"><h2>Today\'s meal plan</h2><span>' + n0(mp.kcal) + " kcal</span></div>" + rows +
+      '<p class="muted">About ' + n0(mp.p) + " g protein, " + n0(mp.c) + " g carbs and " + n0(mp.f) + " g fat. Portions are scaled to your target, so swap dishes to suit you.</p>" +
+      '<div class="row-btns"><button class="btn sm" data-act="mealPlanAdd" data-i="all">Add the whole day to my log</button></div></section>';
+  }
+  // the weekly check-in for a build plan keeps the build fields and nudges calories from the scale
+  function ciPlanOf(t, feeling) {
+    if (!isBuild()) return Calc.checkInPlan(S, t, feeling);
+    const pr = S.profile, pl = S.plan, j = Calc.journey(S, t), kg = j.maintain ? Calc.latestWeightKg(S, t) : j.currentKg, adj = Physique.adjust(pl, S.weights, t);
+    const tune = Calc.clamp((pl.tune || 0) + adj.delta, -450, 450);
+    const np = Physique.plan({ sex: pr.sex, age: pr.age, heightCm: pr.heightCm, weightKg: kg, activity: pr.activity, to: pl.to, where: (pr.physique || {}).where, tune });
+    return { plan: np, weightKg: kg, days: np.days, target: Calc.addDays(t, np.days), moved: false, cap: pr.workoutCapMin || 60, feeling: feeling || "ok", reached: !!j.reached || !!j.maintain, journey: j, adj, build: true };
+  }
   function viewMove() {
     const s = Calc.daySummary(S, ui.date), pr = S.profile, isToday = ui.date === today(), t = today();
-    const acts = S.exercise.filter((x) => x.date === ui.date), goalMin = pr.exerciseGoalMin || 30, kcalGoal = Math.max(100, s.planned || 0);
-    let h = isToday ? burnPlanCard(s) : "";
+    const acts = S.exercise.filter((x) => x.date === ui.date), goalMin = (isBuild() && Physique.dayOf(buildProg(), ui.date).min) || pr.exerciseGoalMin || 30, kcalGoal = Math.max(100, s.planned || 0);
+    let h = isToday && !isBuild() ? burnPlanCard(s) : "";
     const rings = [{ frac: s.actMin / goalMin, color: "var(--protein)", label: n0(s.actMin) + " of " + n0(goalMin) + " exercise minutes" }, { frac: s.burned / kcalGoal, color: "var(--carbs)", label: n0(s.burned) + " kcal burned" }, { frac: pr.stepsGoal ? s.steps / pr.stepsGoal : 0, color: "var(--fat)", label: n0(s.steps) + " of " + n0(pr.stepsGoal) + " steps" }];
     const rl = (act, color, name, val, done) => '<button type="button" class="rl' + (done ? " done" : "") + '" data-act="' + act + '"><i style="background:' + color + '"></i><span>' + name + "</span><b>" + val + "</b></button>";
     h += '<section class="card rings-card"><div class="rings-wrap">' + Charts.rings(rings, 132) + '</div><div class="rings-legend">' +
       rl("addActivity", "var(--protein)", "Exercise", n0(s.actMin) + " / " + n0(goalMin) + " min", s.actMin >= goalMin) + rl("addActivity", "var(--carbs)", "Burned", n0(s.burned) + " kcal", s.burned >= kcalGoal) + rl("editSteps", "var(--fat)", "Steps", n0(s.steps) + " / " + n0(pr.stepsGoal), pr.stepsGoal && s.steps >= pr.stepsGoal) + "</div></section>";
-    if (isToday) h += workoutCard(Calc.workoutToday(S, today(), Calc.journey(S, today())));
+    if (isBuild()) h += trainingCard();
+    else if (isToday) h += workoutCard(Calc.workoutToday(S, today(), Calc.journey(S, today())));
     h += '<section class="card"><div class="meal-h"><h2>Workouts</h2><span>' + n0(s.actMin) + " / " + n0(goalMin) + " min</span></div>" +
       '<button type="button" class="searchbar" data-act="actSearch"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search ' + Calc.ACTIVITIES.length + ' workouts: chin tucks, bench press…</span></button>' +
       '<div class="cats quick-cats">' + [["Neck & shoulders", "Neck & shoulders"], ["Home workouts", "Home"], ["Gym workouts", "Gym"], ["Indian workouts", "Indian"], ["Yoga", "Yoga"]].map((c) => '<button type="button" class="cat" data-act="actOpenCat" data-c="' + esc(c[0]) + '">' + esc(c[1]) + "</button>").join("") + "</div>";
@@ -952,6 +1000,12 @@
     }
     return '<div class="cal-wrap"><div class="cal-days"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span></span></div><div class="cal" id="cal">' + cells + '</div></div>' +
       '<p class="legend-line"><i class="sw on"></i> On target <i class="sw near"></i> Slightly over <i class="sw over"></i> Over <i class="sw none"></i> Not logged <i class="sdot"></i> Workout</p>';
+  }
+  function physiqueCard(j) {
+    if (!isBuild() || !j || j.maintain) return "";
+    const pr = S.profile, ph = pr.physique || {}, sex = pr.sex === "female" ? "female" : "male", pct = Math.round((j.progress || 0) * 100), fig = (k, cap, kg) => '<figure><div class="studio">' + physImg(k, sex) + "</div><figcaption>" + cap + "<b>" + wFmt(kg) + "</b></figcaption></figure>";
+    return '<section class="card phys-card"><h2>Your body goal</h2><div class="pc-row">' + fig(ph.from || "slim", "Start", pr.startWeightKg) +
+      '<div class="pc-mid"><b>' + pct + '%</b><small>of the way</small><div class="pbar"><i style="width:' + pct + '%;background:var(--accent)"></i></div><small>' + wFmt(j.currentKg) + " now</small></div>" + fig(S.plan.to, esc(Physique.label(S.plan.to, sex)), S.plan.goalKg || pr.goalWeightKg) + "</div></section>";
   }
   function goalHero(j) {
     if (!j || j.maintain) return "";
@@ -1172,7 +1226,7 @@
     C.meal = '<section class="card"><h2>Calories by meal</h2><div id="chMeal"></div></section>';
     const subs = [["overview", "Overview"], ["trends", "Trends"], ["habits", "Habits"], ["photos", "Photos"]], ps = ui.ps || "overview";
     h = '<div class="seg psub" role="tablist" aria-label="Progress sections">' + subs.map((x) => '<button type="button" role="tab" aria-selected="' + (ps === x[0]) + '" class="' + (ps === x[0] ? "on" : "") + '" data-act="psub" data-s="' + x[0] + '">' + x[1] + "</button>").join("") + "</div>";
-    if (ps === "overview") h += goalHero(Calc.journey(S, t)) + rangeSeg + C.tiles + C.stands + C.timeline;
+    if (ps === "overview") h += physiqueCard(Calc.journey(S, t)) + goalHero(Calc.journey(S, t)) + rangeSeg + C.tiles + C.stands + C.timeline;
     else if (ps === "trends") h += rangeSeg + C.trend + C.macro + C.meal;
     else if (ps === "photos") h += photosView();
     else h += weekCard() + C.streaks + C.cal;
@@ -1238,19 +1292,25 @@
   }
 
   // ---------- Settings ----------
+  function trainSettingsCard() {
+    const pr = S.profile, ph = pr.physique || {}, pl = S.plan, sex = pr.sex === "female" ? "female" : "male", d = Physique.DIETS.find((x) => x[0] === ph.diet) || ["veg", "Veg"];
+    return '<section class="card"><h2>Body goal</h2><div class="kv"><span>Physique</span><b>' + esc(Physique.label(pl.to, sex)) + '</b></div><div class="kv"><span>Goal weight</span><b>' + wFmt(pl.goalKg || pr.goalWeightKg) + '</b></div><div class="kv"><span>Training</span><b>' + (pl.program ? pl.program.trainDays : "") + ' days a week</b></div>' +
+      '<label class="lbl">Where I train</label><div class="seg">' + [["gym", "Gym"], ["home", "Home"]].map((o) => '<button type="button" class="' + (ph.where === o[0] ? "on" : "") + '" data-act="buildWhere" data-w="' + o[0] + '">' + o[1] + "</button>").join("") + '</div>' +
+      '<label class="lbl">What I eat</label><div class="opt-chips">' + Physique.DIETS.map((x) => '<button type="button" class="opt-chip' + (ph.diet === x[0] ? " on" : "") + '" data-act="physDiet" data-d="' + x[0] + '">' + x[1] + "</button>").join("") + '</div><p class="muted">Diet: ' + esc(d[1]) + '. The meal plan on Today follows it. To pick a different physique, use Change goal or profile above.</p></section>';
+  }
   function viewSettings() {
     const pr = S.profile, pl = S.plan;
     let h = '<section class="card"><h2>Your daily plan</h2><div class="tiles four">' + tile("Calories", n0(pl.kcal)) + tile("Protein", n0(pl.protein) + " g") + tile("Carbs", n0(pl.carbs) + " g") + tile("Fat", n0(pl.fat) + " g") + "</div>" +
       (pl.finishDate ? '<div class="kv"><span>Projected goal date</span><b>' + esc(shortDate(pl.finishDate)) + " (" + Math.max(0, Calc.daysBetween(today(), pl.finishDate)) + " days)</b></div>" : "") +
       (pl.workoutKcal ? '<div class="kv"><span>Daily exercise in plan</span><b>' + n0(pr.exerciseGoalMin) + " min (about " + n0(pl.workoutKcal) + " kcal)</b></div>" : "") +
       '<p class="muted">Goal: ' + wFmt(pr.startWeightKg) + " to " + wFmt(pr.goalWeightKg) + " by " + esc(shortDate(pr.targetDate)) + (pl.manual ? ". Targets set by hand." : ".") + "</p>" +
-      '<div class="row-btns"><button class="btn sm" data-act="recalc">Recalculate from latest weight</button><button class="btn sm ghost" data-act="editProfile">Change goal or profile</button><button class="btn sm ghost" data-act="editTargets">Set targets by hand</button></div></section>';
+      '<div class="row-btns"><button class="btn sm" data-act="recalc">Recalculate from latest weight</button><button class="btn sm ghost" data-act="editProfile">Change goal or profile</button><button class="btn sm ghost" data-act="changeMode">Lose weight or build body</button><button class="btn sm ghost" data-act="editTargets">Set targets by hand</button></div></section>';
     const cid = Calc.checkInDue(S, today()), last = S.checkIns.slice(-3).reverse();
     h += '<section class="card"><h2>Weekly check-in</h2><div class="kv"><span>Last check-in</span><b>' + (pr.lastCheckIn ? esc(dayLabel(pr.lastCheckIn)) : "Not yet") + '</b></div><div class="kv"><span>Next one</span><b>' + (cid.due ? "Due now" : esc(shortDate(Calc.addDays(pr.lastCheckIn || pr.startDate, 7)))) + "</b></div>" +
       last.map((c) => '<div class="kv"><span>' + esc(shortDate(c.date)) + " · " + (c.applied ? "updated" : "kept") + "</span><b>" + n0(c.kcalBefore) + (c.applied && c.kcalAfter !== c.kcalBefore ? " → " + n0(c.kcalAfter) : "") + " kcal</b></div>").join("") +
       '<p class="muted">Every week, check in to see how it went and re-work your calories and workout minimum from your latest weight. Your journey and history stay as they are.</p><div class="row-btns"><button class="btn sm" data-act="checkIn">Check in now</button></div></section>';
     h += remindersCard();
-    h += '<section class="card"><h2>Workout plan</h2><div class="kv"><span>Your workouts</span><b>' + esc(prefsLine({ prefs: pr.workoutPrefs })) + '</b></div><div class="kv"><span>Most time a day</span><b>' + n0(pr.workoutCapMin || 45) + ' min</b></div><p class="muted">Your daily minimum is re-worked every day from your weight, your goal date and what you have done so far.</p><div class="row-btns"><button class="btn sm" data-act="editWorkouts">Change workouts</button></div></section>';
+    h += isBuild() ? trainSettingsCard() : '<section class="card"><h2>Workout plan</h2><div class="kv"><span>Your workouts</span><b>' + esc(prefsLine({ prefs: pr.workoutPrefs })) + '</b></div><div class="kv"><span>Most time a day</span><b>' + n0(pr.workoutCapMin || 45) + ' min</b></div><p class="muted">Your daily minimum is re-worked every day from your weight, your goal date and what you have done so far.</p><div class="row-btns"><button class="btn sm" data-act="editWorkouts">Change workouts</button></div></section>';
     h += '<section class="card"><h2>Daily goals</h2><div class="kv"><span>Daily workout minimum</span><b>' + n0(pr.exerciseGoalMin) + ' min</b></div><div class="kv"><span>Steps</span><b>' + n0(pr.stepsGoal) + '</b></div><div class="kv"><span>Water</span><b>' + n0(Calc.waterGoalMl(S)) + " ml" + (pr.countOtherFluids ? " (incl. other drinks)" : "") + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="editGoals">Change goals</button></div></section>';
     h += '<section class="card"><h2>My foods and meals</h2><div class="kv"><span>Custom foods</span><b>' + S.myFoods.length + '</b></div><div class="kv"><span>Saved meals</span><b>' + S.savedMeals.length + '</b></div><div class="row-btns"><button class="btn sm ghost" data-act="myFoodsOpen">Manage my foods</button><button class="btn sm ghost" data-act="savedOpen">Saved meals</button></div></section>';
     h += '<section class="card"><h2>Progress photos</h2><div class="kv"><span>Photos on this phone</span><b>' + S.photos.length + '</b></div><label class="lbl">Weekly photo card on Today</label><div class="seg">' + [["on", "On"], ["off", "Off"]].map((o) => '<button class="' + ((o[0] === "off") === !!S.photoOff ? "on" : "") + '" data-act="photoNudgeSet" data-v="' + o[0] + '">' + o[1] + "</button>").join("") + '</div><p class="muted">One photo a week shows change the scale can miss. Photos stay on this phone and are never uploaded.</p><div class="row-btns"><button class="btn sm" data-act="photosOpen">Open photo log</button></div></section>';
@@ -1566,7 +1626,10 @@
   }
 
   // ---------- Setup wizard ----------
-  const STEPS = ["about", "body", "activity", "workouts", "goal"];
+  const STEPS_LOSE = ["about", "body", "activity", "workouts", "goal"], STEPS_BUILD = ["about", "body", "activity", "physique"];
+  // new users (and "Change goal type") start with the goal choice; everyone else goes straight to the questions
+  const stepsOf = (st) => (st.withMode ? ["mode"] : []).concat(st.form.mode === "build" ? STEPS_BUILD : STEPS_LOSE);
+  const isBuild = () => Physique.isBuild(S);
   const CAP_CHIPS = [20, 30, 45, 60, 90];
 
   function defaultForm() {
@@ -1575,9 +1638,14 @@
       units: pr ? pr.units : "metric", sex: pr ? pr.sex : "", age: pr ? pr.age : 30, heightCm: pr ? pr.heightCm : 170,
       weightKg: cur || 70, goalKg: pr ? pr.goalWeightKg : 65, target: pr ? pr.targetDate : (t < "2027-03-20" ? "2027-03-20" : Calc.addDays(t, 84)),
       activity: pr ? pr.activity : "light", prefs: pr && pr.workoutPrefs && pr.workoutPrefs.length ? pr.workoutPrefs.slice() : ["brisk"], capMin: pr && pr.workoutCapMin ? pr.workoutCapMin : 45, steps: pr ? pr.stepsGoal : 8000,
+      mode: pr && pr.goalMode === "build" ? "build" : "lose", from: pr && pr.physique ? pr.physique.from : "", to: pr && pr.physique ? pr.physique.to : "athletic", where: pr && pr.physique ? pr.physique.where : "gym", diet: pr && pr.physique ? pr.physique.diet : "veg",
     };
   }
   function planFromForm(f) {
+    if (f.mode === "build") {
+      const p = Physique.plan({ sex: f.sex || "male", age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, activity: f.activity, to: f.to, where: f.where });
+      f.goalKg = p.goalKg; f.target = Calc.addDays(today(), p.days); return p;
+    }
     return Calc.buildPlan({ sex: f.sex, age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, goalKg: f.goalKg, activity: f.activity, prefs: f.prefs, capMin: f.capMin, days: Calc.daysBetween(today(), f.target) });
   }
   const fmtKg = (f) => (kg) => n1(f.units === "imperial" ? Calc.kgToLb(kg) : kg) + (f.units === "imperial" ? " lb" : " kg");
@@ -1662,7 +1730,7 @@
   function refreshLive() {
     const st = ui.setup; if (!st) return; const f = st.form;
     const set = (id, html) => { const el = $("#" + id); if (el) el.innerHTML = html; };
-    set("bmiBox", bmiBox(f, f.weightKg)); set("goalBmi", bmiBox(f, f.goalKg)); set("prefCount", prefCount(f)); document.querySelectorAll(".grp .cnt").forEach((c) => { const list = Calc.ACTIVITIES.filter((a) => a.cat === c.dataset.cat), n = list.filter((a) => f.prefs.includes(a.id)).length; c.textContent = n ? n + " picked" : list.length; c.classList.toggle("has", n > 0); });  set("goalLive", goalLive(f)); set("dateChips", dateChips(f));
+    set("bmiBox", bmiBox(f, f.weightKg)); set("goalBmi", bmiBox(f, f.goalKg)); set("prefCount", prefCount(f)); document.querySelectorAll(".grp .cnt").forEach((c) => { const list = Calc.ACTIVITIES.filter((a) => a.cat === c.dataset.cat), n = list.filter((a) => f.prefs.includes(a.id)).length; c.textContent = n ? n + " picked" : list.length; c.classList.toggle("has", n > 0); });  set("goalLive", goalLive(f)); set("dateChips", dateChips(f)); refreshPhys();
   }
 
   // steps
@@ -1698,6 +1766,36 @@
       '<label class="lbl">Reach it by</label><div class="opt-chips" id="dateChips"></div><input id="su_t" class="date-in" type="date" value="' + esc(f.target) + '" min="' + Calc.addDays(today(), 7) + '" aria-label="Target date">' +
       '<div id="goalLive" class="card gl"></div>';
   }
+  function stepMode(f) {
+    const card = (m, ic, t, sub) => '<button type="button" class="mode-card' + (f.mode === m ? " on" : "") + '" data-act="setMode" data-m="' + m + '"><span class="mode-ic" aria-hidden="true">' + ic + '</span><span class="mode-tx"><b>' + t + "</b><small>" + sub + "</small></span></button>";
+    return stepHead("What do you want to do?", "Pick one. You can change it later in Settings.") + '<div class="modes">' +
+      card("lose", "🔥", "Lose weight", "Set a goal weight and a date. You get daily calories, macros and a daily exercise minimum.") +
+      card("build", "💪", "Build my body", "Choose the physique you want. You get a calorie surplus, a meal plan and a weekly training plan.") + "</div>" +
+      '<p class="muted">Lose weight is the same as before. Build my body is new.</p>';
+  }
+  const physImg = (key, sex, cls) => { const fem = sex === "female"; return '<img class="' + (cls || "") + '" src="img/physique/' + (fem ? "female-" : "male-") + key + (fem ? ".svg" : ".webp") + '" alt="' + esc(Physique.label(key, sex) + " physique") + '" width="360" height="720" decoding="async">'; };
+  const physDots = (n) => '<span class="dots" aria-label="Difficulty ' + n + ' of 5">' + [1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= n ? "f" : "") + '"></i>').join("") + "</span>";
+  function stepPhysique(f) {
+    return stepHead("Your body goal", "Pick where you are now and the body you want. I will work out the food and the training.") +
+      '<label class="lbl">Closest to how I look today</label><div class="phys-from" id="physFrom"></div>' +
+      '<label class="lbl">The body I want</label><div id="physTo"></div>' +
+      '<label class="lbl">Where I train</label><div class="seg" id="physWhere"></div>' +
+      '<label class="lbl">What I eat</label><div class="opt-chips" id="dietChips"></div>' +
+      '<p class="muted">General guidance, not medical advice. Results depend on sleep, consistency and genetics.</p>';
+  }
+  function refreshPhys() {
+    const st = ui.setup; if (!st || st.step !== "physique") return; const f = st.form, sex = f.sex || "male", set = (id, html) => { const el = $("#" + id); if (el) el.innerHTML = html; };
+    if (!f.from) f.from = Physique.guessFrom(sex, f.heightCm, f.weightKg);
+    const opts = Physique.targetsFor(f.age); if (!opts.some((o) => o.key === f.to)) f.to = opts[Math.min(1, opts.length - 1)].key;
+    set("physFrom", ["slim", "lean", "athletic", "muscular"].map((k) => '<button type="button" class="pf' + (f.from === k ? " on" : "") + '" data-act="setFrom" data-k="' + k + '" aria-pressed="' + (f.from === k) + '"><span class="studio">' + physImg(k, sex) + "</span><b>" + esc(Physique.label(k, sex)) + "</b></button>").join(""));
+    const p = Physique.plan({ sex, age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, activity: f.activity, to: f.to, where: f.where }), ph = Physique.byKey(f.to), W = fmtKg(f);
+    const time = p.buildMode === "recomp" ? "about " + p.months + " months" : p.months >= 12 ? (Math.round((p.months / 12) * 10) / 10) + " years" : p.months + " months";
+    set("physTo", '<div class="phys-to"><div class="studio tall">' + physImg(f.to, sex) + '</div><div class="phys-stats"><div class="chips-h">' + opts.map((o) => '<button type="button" class="pch' + (o.key === f.to ? " on" : "") + '" data-act="setTo" data-k="' + o.key + '" aria-pressed="' + (o.key === f.to) + '">' + esc(o.label[sex]) + "</button>").join("") + "</div>" +
+      '<h3>' + esc(ph.label[sex]) + '</h3><p class="muted">' + esc(ph.blurb) + '</p><div class="pstat"><small>Goal weight</small><b>' + W(p.goalKg) + '</b></div><div class="pstat"><small>Body fat</small><b>about ' + Math.round(ph.bf[sex] * 100) + '%</b></div><div class="pstat"><small>Time</small><b>' + time + '</b></div><div class="pstat"><small>Training</small><b>' + p.program.trainDays + ' days a week</b></div><div class="pstat"><small>Effort</small>' + physDots(ph.level) + "</div></div></div>" +
+      p.notes.map((n) => '<p class="note">' + esc(n) + "</p>").join("") + (f.age < 18 ? '<p class="note">Under 18, the biggest two physiques are hidden. Talk to a coach or doctor before heavy lifting.</p>' : ""));
+    set("physWhere", [["gym", "Gym"], ["home", "Home"]].map((o) => '<button type="button" class="' + (f.where === o[0] ? "on" : "") + '" data-act="setWhere" data-w="' + o[0] + '">' + o[1] + "</button>").join(""));
+    set("dietChips", Physique.DIETS.map((d) => '<button type="button" class="opt-chip' + (f.diet === d[0] ? " on" : "") + '" data-act="setDiet" data-d="' + d[0] + '">' + d[1] + "</button>").join(""));
+  }
   function renderWelcome() {
     const feat = (k, t, s) => '<li><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">' + ICON[k] + "</svg><span><b>" + t + "</b><small>" + s + "</small></span></li>";
     return '<div class="welcome enter"><img class="logo" src="icons/icon-192.png" width="88" height="88" alt=""><h1>Fitness Tracker</h1><p class="lead">Set your goal and get daily calories, protein, carbs and fat. Then log meals, drinks and workouts in a few taps.</p>' +
@@ -1708,14 +1806,34 @@
     const st = ui.setup;
     if (st.step === "welcome") return renderWelcome();
     if (st.step === "plan") return renderPlan(st);
-    const f = st.form, i = STEPS.indexOf(st.step), edit = !!S.profile;
-    const body = { about: stepAbout, body: stepBody, activity: stepActivity, workouts: stepWorkouts, goal: stepGoal }[st.step](f), cls = st.dir ? " slide-" + st.dir : "";
+    const f = st.form, L = stepsOf(st), i = L.indexOf(st.step), edit = !!S.profile;
+    const body = { mode: stepMode, about: stepAbout, body: stepBody, activity: stepActivity, workouts: stepWorkouts, goal: stepGoal, physique: stepPhysique }[st.step](f), cls = st.dir ? " slide-" + st.dir : "";
     st.dir = null;
     return '<div class="wiz"><div class="wiz-head"><button type="button" class="icon-btn" data-act="' + (i === 0 ? (edit ? "cancelSetup" : "toWelcome") : "back") + '" aria-label="' + (i === 0 && edit ? "Cancel" : "Back") + '">' + (i === 0 && edit ? "Cancel" : "‹") + "</button>" +
-      '<div class="wiz-progress" role="progressbar" aria-valuemin="1" aria-valuemax="' + STEPS.length + '" aria-valuenow="' + (i + 1) + '" aria-label="Step ' + (i + 1) + " of " + STEPS.length + '"><i style="width:' + ((i + 1) / STEPS.length) * 100 + '%"></i></div><span class="wiz-step">' + (i + 1) + " / " + STEPS.length + "</span></div>" +
-      '<div class="wiz-body' + cls + '">' + body + '</div><div class="wiz-foot"><p id="wizErr" class="err" hidden></p><button type="button" class="btn block" data-act="next">' + (st.step === "goal" ? "Build my plan" : "Continue") + "</button></div></div>";
+      '<div class="wiz-progress" role="progressbar" aria-valuemin="1" aria-valuemax="' + L.length + '" aria-valuenow="' + (i + 1) + '" aria-label="Step ' + (i + 1) + " of " + L.length + '"><i style="width:' + ((i + 1) / L.length) * 100 + '%"></i></div><span class="wiz-step">' + (i + 1) + " / " + L.length + "</span></div>" +
+      '<div class="wiz-body' + cls + '">' + body + '</div><div class="wiz-foot"><p id="wizErr" class="err" hidden></p><button type="button" class="btn block" data-act="next">' + (i === L.length - 1 ? (f.mode === "build" ? "See my plan" : "Build my plan") : "Continue") + "</button></div></div>";
+  }
+  function renderBuildPlan(st) {
+    const f = st.form, p = st.plan, W = fmtKg(f), sex = f.sex || "male", ph = Physique.byKey(p.to), prog = Physique.program(p.to, f.where, sex), L = stepsOf(st);
+    const dow = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], sgn = p.surplus >= 0 ? "+" : "−";
+    const week = '<div class="days7">' + prog.days.map((d) => '<div class="d7 ' + d.kind + '"><b>' + dow[d.dow][0] + "</b><small>" + esc(d.kind === "off" ? "Rest" : d.name.split(" ")[0]) + "</small></div>").join("") + "</div>";
+    const road = p.buildMode === "recomp" ? "" : '<div class="tl" aria-hidden="false">' + [{ kg: f.weightKg, m: 0 }].concat(p.milestones.map((m) => ({ kg: m.kg, m: m.month }))).map((m, i) => '<div class="' + (i === 0 ? "now" : "") + '"><i></i><b>' + n1(wDisp(m.kg)) + "</b>" + (i === 0 ? "Now" : "Mo " + m.m) + "</div>").join("") + "</div>";
+    const how = "<li>Your body burns about <b>" + n0(p.bmr) + "</b> kcal at rest and about <b>" + n0(p.maintenance) + "</b> kcal on a normal day with your training.</li>" +
+      (p.buildMode === "gain" ? "<li>You eat about <b>" + n0(p.surplus) + "</b> kcal above that, a slow surplus that builds muscle with little extra fat.</li>" : p.buildMode === "cut" ? "<li>You eat about <b>" + n0(-p.surplus) + "</b> kcal below that to lose fat first, with extra protein to keep your muscle.</li>" : "<li>You eat close to what you burn, and slowly build muscle while your weight holds steady.</li>") +
+      "<li>Protein is about " + n1(p.protein / f.weightKg) + " g per kg, fat about 25% of calories, and carbs fill the rest.</li>" +
+      "<li>Every week the check-in looks at your scale and moves calories by 150 when your weight is off the planned pace.</li>";
+    return '<div class="wiz"><div class="wiz-head"><button type="button" class="icon-btn" data-act="back" aria-label="Back">‹</button><div class="wiz-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-label="Setup complete"><i style="width:100%"></i></div><span class="wiz-step">Done</span></div>' +
+      '<div class="wiz-body slide-fwd"><h1>Your ' + esc(ph.label[sex]) + ' plan</h1><p class="muted lead">Here is what to eat and how to train. You can change anything later in Settings.</p>' +
+      '<section class="card plan build-hero"><div class="bh-fig studio">' + physImg(p.to, sex) + '</div><div class="bh-tx"><small>Eat every day</small><div class="plan-kcal"><b class="cu" data-to="' + p.kcal + '">' + n0(p.kcal) + "</b><span>calories</span></div><p class=\"muted\">" + (p.buildMode === "recomp" ? "About what you burn" : sgn + n0(Math.abs(p.surplus)) + " kcal " + (p.surplus >= 0 ? "above" : "below") + " your " + n0(p.maintenance) + " kcal maintenance") + "</p></div></section>" +
+      '<section class="card"><h2>Daily macros</h2><div id="planDonut"></div></section>' +
+      (p.buildMode === "recomp" ? "" : '<section class="card"><h2>Your road to ' + W(p.goalKg) + '</h2><div id="planLine"></div>' + road + '<p class="finish">About <b>' + p.months + (p.months === 1 ? " month" : " months") + "</b> at a steady pace (by " + esc(shortDate(f.target)) + ").</p></section>") +
+      '<section class="card"><h2>Your training week</h2>' + week + '<p class="muted">' + prog.trainDays + " training days, about " + n0(prog.weeklyMin) + " minutes a week, at the " + (f.where === "home" ? "home (bodyweight and a backpack)" : "gym") + ". Exercises for every day are on the Activity tab.</p></section>" +
+      '<section class="card"><h2>Your meals</h2><p class="muted">A daily menu from the Indian food list (' + esc((Physique.DIETS.find((d) => d[0] === f.diet) || ["", "Veg"])[1]) + "), scaled to " + n0(p.kcal) + ' kcal and about ' + n0(p.protein) + " g protein. It shows on the Today tab.</p></section>" +
+      '<section class="card"><details><summary>How this is worked out</summary><ul class="how">' + how + "</ul></details>" + p.notes.map((w) => '<p class="note">' + esc(w) + "</p>").join("") + '<p class="muted">General guidance, not medical advice. Talk to a doctor before big changes, especially with a health condition.</p></section></div>' +
+      '<div class="wiz-foot"><button type="button" class="btn block" data-act="startTracking">' + (S.profile ? "Save this plan" : "Start this plan") + "</button></div></div>";
   }
   function renderPlan(st) {
+    if (st.form.mode === "build") return renderBuildPlan(st);
     const f = st.form, p = st.plan, W = fmtKg(f), warns = [];
     if (p.goal === "lose" && p.capped) warns.push("Reaching " + W(f.goalKg) + " by " + shortDate(f.target) + " would need a bigger daily deficit than is safe, so your calories are held at the safe limit and moving this date earlier will not change them. At this pace you would get there around <b>" + esc(shortDate(Calc.addDays(today(), p.finishDays))) + "</b>.");
     if (p.workout.short) warns.push("Your date needs more exercise than the " + n0(f.capMin) + " minutes a day you can give, so the finish is later. Go back to raise your time limit or pick a later date.");
@@ -1756,11 +1874,19 @@
     animateIn();
   }
 
+  // the extra plan fields that mark a Build my body plan
+  const buildFields = (p) => ({ mode: "build", buildMode: p.buildMode, to: p.to, goalKg: p.goalKg, months: p.months, days: p.days, surplus: p.surplus, maintenance: p.maintenance, program: p.program, milestones: p.milestones, tune: p.tune || 0 });
   function applyPlan(st) {
     const f = st.form, p = st.plan, t = today();
     const was = S.profile;
     S.profile = { units: f.units, sex: f.sex, age: f.age, heightCm: f.heightCm, activity: f.activity, startWeightKg: f.weightKg, goalWeightKg: f.goalKg, startDate: t, targetDate: f.target, exerciseGoalMin: p.workout.minutes, stepsGoal: f.steps, workoutPrefs: p.workout.prefs, workoutCapMin: f.capMin, waterGoalMl: was ? was.waterGoalMl : undefined, countOtherFluids: was ? was.countOtherFluids : undefined };
     S.plan = { ver: 2, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, bmr: p.bmr, tdee: p.tdee, baseTdee: p.baseTdee, workoutKcal: p.workoutKcal, workout: p.workout, deficit: p.deficit, weeklyKg: p.weeklyKg, finishDays: p.finishDays, finishDate: p.finishDays ? Calc.addDays(t, p.finishDays) : null, manual: false, createdAt: t };
+    S.profile.goalMode = f.mode === "build" ? "build" : "lose";
+    if (f.mode === "build") {
+      S.profile.physique = { from: f.from || Physique.guessFrom(f.sex, f.heightCm, f.weightKg), to: f.to, where: f.where, diet: f.diet };
+      S.profile.workoutCapMin = 60; S.profile.goalWeightKg = p.goalKg; S.profile.targetDate = f.target;
+      Object.assign(S.plan, buildFields(p));
+    } else delete S.profile.physique;
     if (!st.recalc || S.weights[t] == null) S.weights[t] = Calc.round(f.weightKg, 1);
     commit(); ui.setup = null; ui.tab = "today"; ui.date = t; render();
     toast(was ? "Plan updated" : "You are set. Add your first meal.");
@@ -2025,7 +2151,13 @@
     },
     units(el) { S.profile.units = el.dataset.u; commit(); render(); },
     // setup wizard
-    begin() { ui.setup.step = "about"; ui.setup.dir = "fwd"; render(); },
+    begin() { ui.setup.step = "mode"; ui.setup.withMode = true; ui.setup.dir = "fwd"; render(); },
+    changeMode() { ui.setup = { step: "mode", withMode: true, form: defaultForm() }; render(); },
+    setMode(el) { ui.setup.form.mode = el.dataset.m; document.querySelectorAll(".mode-card").forEach((b) => b.classList.toggle("on", b === el)); },
+    setFrom(el) { ui.setup.form.from = el.dataset.k; refreshPhys(); },
+    setTo(el) { ui.setup.form.to = el.dataset.k; refreshPhys(); },
+    setWhere(el) { ui.setup.form.where = el.dataset.w; refreshPhys(); },
+    setDiet(el) { ui.setup.form.diet = el.dataset.d; refreshPhys(); },
     toWelcome() { ui.setup.step = "welcome"; render(); },
     setUnits(el) { ui.setup.form.units = el.dataset.u; render(); },
     setSex(el) { ui.setup.form.sex = el.dataset.s; document.querySelectorAll(".opt").forEach((b) => b.classList.toggle("on", b === el)); const e = $("#wizErr"); if (e) e.hidden = true; },
@@ -2037,6 +2169,21 @@
     },
     setCap(el) { ui.setup.form.capMin = +el.dataset.m; document.querySelectorAll("#capChips .opt-chip").forEach((b) => b.classList.toggle("on", b === el)); refreshLive(); },
     editWorkouts() { ui.setup = { step: "workouts", form: defaultForm() }; render(); },
+    planDay(el) { ui.planDay = +el.dataset.d; render(); },
+    buildDay(el) { buildDaySheet(+el.dataset.d); },
+    buildWhere(el) { if (!S.profile.physique) return; S.profile.physique.where = el.dataset.w; commit(); const open = ui.sheetDow; render(); if (open != null && $(".sheet")) buildDaySheet(open); },
+    buildLog(el) {
+      const d = buildProg().days[+el.dataset.d]; if (!d || !d.aid) return; closeSheet(); ui.sheetDow = null;
+      activityDetail(Calc.ACT_BY_ID[d.aid], null, { mode: "min", amount: d.min });
+    },
+    physDiet(el) { S.profile.physique.diet = el.dataset.d; commit(); render(); },
+    mealPlanAdd(el) {
+      const ph = S.profile.physique; if (!ph) return;
+      const mp = Physique.mealPlan(S.plan, ph.diet || "veg", Calc.daysBetween("2027-01-01", ui.date) + 7), pick = el.dataset.i === "all" ? mp.meals : [mp.meals[+el.dataset.i]], added = [];
+      pick.forEach((m) => m && m.items.forEach((it) => { const f = Physique.food(it.name); if (f) { const e = Store.makeEntry({ date: ui.date, meal: Physique.MEAL_SLOT[m.slot] || "Snack", food: f, mode: "srv", qty: it.qty }); S.foods.push(e); added.push(e.id); } }));
+      if (!added.length) return; commit(); render();
+      toast("Added " + added.length + (added.length === 1 ? " item" : " items") + " to your log", () => { S.foods = S.foods.filter((x) => !added.includes(x.id)); commit(); render(); });
+    },
     planLog(el) {
       const j = Calc.journey(S, today()), w = Calc.workoutToday(S, today(), j), it = w && w.items.find((x) => x.aid === el.dataset.id), a = Calc.ACT_BY_ID[el.dataset.id]; if (!it || !a) return;
       const left = Math.max(0.2, 1 - it.pct); ui.date = today();
@@ -2057,11 +2204,11 @@
         Calc.goalProblems({ age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, goalKg: f.goalKg }, fmtKg(f)).forEach((m) => errs.push(m));
       }
       if (errs.length) { const box = $("#wizErr"); box.innerHTML = errs.map(esc).join("<br>"); box.hidden = false; box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake"); return; }
-      const i = STEPS.indexOf(st.step);
-      if (i < STEPS.length - 1) st.step = STEPS[i + 1]; else { st.plan = planFromForm(f); st.step = "plan"; }
+      const L = stepsOf(st), i = L.indexOf(st.step);
+      if (i < L.length - 1) st.step = L[i + 1]; else { st.plan = planFromForm(f); st.step = "plan"; }
       st.dir = "fwd"; render();
     },
-    back() { const st = ui.setup; st.step = st.step === "plan" ? "goal" : STEPS[Math.max(0, STEPS.indexOf(st.step) - 1)]; st.dir = "back"; render(); },
+    back() { const st = ui.setup, L = stepsOf(st); st.step = st.step === "plan" ? L[L.length - 1] : L[Math.max(0, L.indexOf(st.step) - 1)]; st.dir = "back"; render(); },
     useRealistic() { const f = ui.setup.form; f.target = Calc.addDays(today(), ui.setup.plan.finishDays); ui.setup.plan = planFromForm(f); render(); },
     startTracking() { applyPlan(ui.setup); },
     cancelSetup() { ui.setup = null; render(); },

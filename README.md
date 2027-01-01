@@ -60,6 +60,25 @@ Your data lives on the phone. Settings > **Backup** gives you three ways to keep
 | --- | --- |
 | <img src="docs/screenshots/backup-auto-dark.png" alt="Automatic backup card with restore points, dark theme" width="360"> | <img src="docs/screenshots/backup-auto-light.png" alt="Automatic backup card with restore points, light theme" width="360"> |
 
+## Build my body
+
+New users choose **Lose weight** (the original flow: goal weight, date, calories, macros and a daily exercise minimum) or **Build my body**. Existing users stay on Lose weight, and *Settings > Change goal type* switches.
+
+Build my body asks where you are now and which physique you want: **Slim** is a starting point, and the targets are **Lean**, **Athletic**, **Muscular** and **Bodybuilder** (shown as **Toned**, **Athletic**, **Strong** and **Bodybuilder** for women). Bodybuilder is an advanced goal and is hidden under 18, as is Muscular. Men see photo figures and women see illustrated figures (placeholders until a photo set is added). From your height, weight, age and activity it works out:
+
+- a **goal weight** for the physique (fat-free mass index and body fat for your height) and a time estimate: about 1 kg a month at first, slower later, and slower again for women
+- **calories** at a slow surplus (or a deficit if you weigh more than the physique would), protein about 1.9 g per kg (2.2 g when losing fat), fat about 25% of calories, carbs for the rest
+- a **weekly training plan** for Gym or Home, 4 days for Lean up to 6 for Muscular and Bodybuilder, with rest and yoga days, shown on the Activity tab. *Log this workout* saves the session with its calories
+- a **daily meal plan** from the Indian food list for Veg, Egg + veg, Non-veg or Vegan, scaled to your calories and protein, on the Today tab with *Add* buttons that put the meals in your log (with Undo)
+- a **weekly check-in** that moves calories by 150 kcal when the scale is off the planned pace
+- a **Your body goal** card on Progress that shows your start and goal figures with your progress between them
+
+| Goal | Physique | Plan | Training | Meals | Progress |
+| --- | --- | --- | --- | --- | --- |
+| <img src="docs/screenshots/build-goal-choice.png" alt="Goal choice" width="150"> | <img src="docs/screenshots/build-physique-picker.png" alt="Physique picker" width="150"> | <img src="docs/screenshots/build-plan.png" alt="Build plan" width="150"> | <img src="docs/screenshots/build-training-plan.png" alt="Training plan on the Activity tab" width="150"> | <img src="docs/screenshots/build-meal-plan.png" alt="Meal plan on Today" width="150"> | <img src="docs/screenshots/build-progress.png" alt="Your body goal on Progress" width="150"> |
+
+General guidance, not medical advice. Goal weights and timelines are estimates for natural training.
+
 ## Finding foods, drinks and workouts
 
 - **Workouts (Activity tab):** a search bar above your workout list searches all 680+ workouts. Type a word like `chin`, `neck`, `bench press`, `treadmill`, `abs` or `yoga`. Quick filters open **Indian** (mudgar and jori swings, nal lifts, kushti and akhada work, dand, baithak, gada, mallakhamb, kabaddi, yoga asanas and pranayama, folk dance, and household work like pocha and jhadu), **Neck & shoulders** (chin tucks, neck rotations, shoulder rolls, wall angels, lateral raises, face pulls and more), **Home** or **Gym**. The gym lists cover chest, back, shoulders, arms, legs, core and cardio machines; indoor classes include yoga types, barre, kickboxing and group classes.

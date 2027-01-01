@@ -1,0 +1,223 @@
+/* Build-my-body feature: physiques, goal weight, calorie and macro plan for a surplus, weekly training programs and a daily meal plan.
+   Pure functions; the screens live in app.js. Needs calc.js and foods.js. */
+(function (root) {
+  "use strict";
+  const isNode = typeof module !== "undefined" && module.exports;
+  const Calc = isNode ? require("./calc.js") : root.FT;
+  const Foods = isNode ? require("./foods.js") : root.FT;
+
+  // ---------- physiques ----------
+  // ffmi = fat-free mass per height squared, bf = body fat share. Together they give a goal weight for any height.
+  const PHYSIQUES = [
+    { key: "slim", label: { male: "Slim", female: "Slim" }, ffmi: { male: 17.5, female: 14.5 }, bf: { male: 0.14, female: 0.24 }, start: true, days: 0, level: 1, blurb: "Light frame, little muscle yet." },
+    { key: "lean", label: { male: "Lean", female: "Toned" }, ffmi: { male: 19, female: 15.5 }, bf: { male: 0.15, female: 0.24 }, days: 4, level: 2, blurb: "Slim and firm with light definition." },
+    { key: "athletic", label: { male: "Athletic", female: "Athletic" }, ffmi: { male: 21, female: 17 }, bf: { male: 0.12, female: 0.21 }, days: 5, level: 3, blurb: "Visible shoulders, chest and abs." },
+    { key: "muscular", label: { male: "Muscular", female: "Strong" }, ffmi: { male: 22.5, female: 18.5 }, bf: { male: 0.13, female: 0.21 }, days: 6, level: 4, blurb: "Big, full muscles and a strong build." },
+    { key: "bodybuilder", label: { male: "Bodybuilder", female: "Bodybuilder" }, ffmi: { male: 24.5, female: 20 }, bf: { male: 0.14, female: 0.2 }, days: 6, level: 5, adv: true, blurb: "Maximum size. An advanced goal that takes years." },
+  ];
+  const byKey = (k) => PHYSIQUES.find((p) => p.key === k) || null;
+  const sexKey = (s) => (s === "female" ? "female" : "male");
+  const label = (key, sex) => { const p = byKey(key); return p ? p.label[sexKey(sex)] : key; };
+  const TARGETS = PHYSIQUES.filter((p) => !p.start);
+  /* Targets offered to someone: the two biggest are held back under 18. */
+  const targetsFor = (age) => TARGETS.filter((p) => !(age < 18 && p.level >= 4));
+  /* Where a person probably is now, from height and weight. It is only a starting guess. */
+  function guessFrom(sex, cm, kg) { const b = kg / Math.pow(cm / 100, 2); return b < (sex === "female" ? 19.5 : 21) ? "slim" : "lean"; }
+
+  function goalWeightKg(sex, heightCm, key) {
+    const p = byKey(key), s = sexKey(sex), h = heightCm / 100;
+    if (!p) return null;
+    return Math.round(((p.ffmi[s] * h * h) / (1 - p.bf[s])) * 2) / 2;
+  }
+  /* Months to add `gain` kg naturally: about 1 kg a month at first, then slower. Women gain lean mass more slowly. */
+  function monthsToGain(gainKg, sex) {
+    const f = sexKey(sex) === "female" ? 0.7 : 1, fast = Math.min(8 * f, gainKg), slow = Math.max(0, gainKg - 8 * f);
+    return Math.max(2, Math.ceil(fast / (1.0 * f) + slow / (0.6 * f)));
+  }
+
+  // ---------- training sessions ----------
+  // Exercise rows: [activity id, sets, reps]. Reps can be text ("45 s"). Gym rows then home rows for each session.
+  const SESSIONS = {
+    fullA: { name: "Full body A", focus: "Whole body, steady and simple", min: 50, gym: ["fullbody", [["gobletsquat", 3, "10"], ["dbbench", 3, "10"], ["onearmrow", 3, "10"], ["press", 3, "10"], ["rdl", 3, "10"], ["plank", 3, "30 s"]]], home: ["calisthenics", [["squat", 3, "15"], ["pushup", 3, "10"], ["tablerow", 3, "12"], ["reverselunge", 3, "10"], ["glute", 3, "15"], ["plank", 3, "30 s"]]] },
+    fullB: { name: "Full body B", focus: "Whole body, different lifts", min: 50, gym: ["fullbody", [["legpress", 3, "12"], ["pulldown", 3, "10"], ["incdbpress", 3, "10"], ["lateralraise", 3, "12"], ["hipthrust", 3, "10"], ["hangknee", 3, "12"]]], home: ["calisthenics", [["backpacksquat", 3, "12"], ["pikepushup", 3, "8"], ["superman", 3, "12"], ["stepup", 3, "10"], ["chairdip", 3, "10"], ["bicyclecrunch", 3, "20"]]] },
+    push: { name: "Push day", focus: "Chest, shoulders, triceps", min: 55, gym: ["pushday", [["bench", 4, "8"], ["incdbpress", 3, "10"], ["press", 3, "10"], ["lateralraise", 3, "15"], ["tripushdown", 3, "12"], ["plank", 3, "45 s"]]], home: ["calisthenics", [["pushup", 4, "12"], ["pikepushup", 3, "8"], ["diamondpushup", 3, "10"], ["chairdip", 3, "12"], ["inclinepushup", 3, "12"], ["plank", 3, "45 s"]]] },
+    pull: { name: "Pull day", focus: "Back and biceps", min: 55, gym: ["pullday", [["pullup", 4, "6-8"], ["rows", 4, "8"], ["seatedrow", 3, "10"], ["facepull", 3, "15"], ["barbellcurl", 3, "10"], ["hammer", 3, "12"]]], home: ["calisthenics", [["tablerow", 4, "10"], ["towelrow", 3, "12"], ["superman", 3, "15"], ["reversesnow", 3, "12"], ["bottlecurl", 3, "15"], ["pullapart", 3, "15"]]] },
+    legs: { name: "Leg day", focus: "Quads, hamstrings, calves", min: 60, gym: ["legday", [["backsquat", 4, "8"], ["rdl", 3, "10"], ["legpress", 3, "12"], ["legcurl", 3, "12"], ["standcalf", 4, "15"], ["hangknee", 3, "12"]]], home: ["homecircuit", [["squat", 4, "20"], ["reverselunge", 3, "12"], ["splitsquat", 3, "10"], ["singlebridge", 3, "12"], ["calfraise", 4, "20"], ["wallsit", 3, "45 s"]]] },
+    upper: { name: "Upper body", focus: "Chest, back, shoulders, arms", min: 55, gym: ["strength", [["dbbench", 3, "10"], ["onearmrow", 3, "10"], ["arnold", 3, "10"], ["pulldown", 3, "12"], ["cablecurl", 2, "12"], ["tripushdown", 2, "12"]]], home: ["calisthenics", [["pushup", 3, "15"], ["tablerow", 3, "12"], ["pikepushup", 3, "8"], ["chairdip", 3, "12"], ["bottlecurl", 3, "15"], ["scapsqueeze", 3, "15"]]] },
+    lower: { name: "Lower body", focus: "Legs and glutes", min: 55, gym: ["legday", [["gobletsquat", 3, "10"], ["walkinglunge", 3, "12"], ["hipthrust", 4, "10"], ["legext", 3, "12"], ["stiffdl", 3, "10"], ["seatedcalf", 3, "15"], ["abwheel", 3, "10"]]], home: ["homecircuit", [["backpacksquat", 4, "15"], ["sidelunge", 3, "12"], ["stepup", 3, "12"], ["glute", 4, "15"], ["curtsy", 3, "12"], ["calfraise", 3, "20"]]] },
+    arms: { name: "Arms and core", focus: "Biceps, triceps, abs", min: 45, gym: ["armday", [["barbellcurl", 4, "10"], ["skull", 4, "10"], ["hammer", 3, "12"], ["ohtriceps", 3, "12"], ["preacher", 3, "12"], ["cablecrunch", 3, "15"]]], home: ["calisthenics", [["diamondpushup", 3, "10"], ["chairdip", 3, "15"], ["bottlecurl", 4, "15"], ["bottlepress", 3, "15"], ["tricepspushup", 3, "10"], ["bicyclecrunch", 3, "20"]]] },
+    shoulders: { name: "Shoulders and traps", focus: "Shoulders, upper back", min: 45, gym: ["shoulday", [["arnold", 4, "10"], ["lateralraise", 4, "15"], ["reardelt", 3, "15"], ["shrugs", 4, "12"], ["facepull", 3, "15"]]], home: ["calisthenics", [["pikepushup", 4, "8"], ["bottlepress", 4, "15"], ["reversesnow", 3, "12"], ["plankshoulder", 3, "20"], ["armcircle", 3, "20"]]] },
+    chest: { name: "Chest and triceps", focus: "Chest, triceps", min: 55, gym: ["chesttri", [["bench", 4, "8"], ["inclinebench", 4, "8"], ["dbfly", 3, "12"], ["cablefly", 3, "12"], ["dips", 3, "10"], ["tripushdown", 3, "12"]]], home: ["calisthenics", [["pushup", 4, "15"], ["declinepushup", 3, "10"], ["archerpushup", 3, "6"], ["diamondpushup", 3, "10"], ["chairdip", 3, "12"]]] },
+    back: { name: "Back and biceps", focus: "Back, biceps", min: 55, gym: ["backbi", [["deadlift", 3, "5"], ["pullup", 4, "8"], ["rows", 4, "8"], ["seatedrow", 3, "10"], ["straightarm", 3, "12"], ["barbellcurl", 3, "10"]]], home: ["calisthenics", [["tablerow", 4, "12"], ["towelrow", 3, "12"], ["superman", 3, "15"], ["ytw", 3, "10"], ["bottlecurl", 3, "15"]]] },
+    glutes: { name: "Glutes and legs", focus: "Glutes, hamstrings", min: 55, gym: ["legday", [["hipthrust", 4, "10"], ["rdl", 3, "10"], ["dbsplit", 3, "10"], ["cablekick", 3, "12"], ["hipabductm", 3, "15"], ["legcurl", 3, "12"]]], home: ["homecircuit", [["glute", 4, "15"], ["singlebridge", 3, "12"], ["donkeykick", 3, "15"], ["hydrant", 3, "15"], ["sumosquat", 3, "15"], ["sidelegraise", 3, "15"]]] },
+    cardio: { name: "Cardio", focus: "Steady cardio, 40 minutes", min: 40, kind: "cardio", gym: ["brisk", [["brisk", 1, "40 min"]]], home: ["brisk", [["brisk", 1, "40 min"]]] },
+    hiit: { name: "HIIT and core", focus: "Short, hard intervals and abs", min: 25, kind: "cardio", gym: ["hiit", [["squatthrust", 3, "10"], ["mc", 3, "30"], ["jumpsquat", 3, "12"], ["plankjack", 3, "20"], ["hollow", 3, "30 s"]]], home: ["hiit", [["squatthrust", 3, "10"], ["mc", 3, "30"], ["jumpsquat", 3, "12"], ["plankjack", 3, "20"], ["hollow", 3, "30 s"]]] },
+    walk: { name: "Active rest", focus: "Easy walk and stretching", min: 30, kind: "rest", gym: ["brisk", [["brisk", 1, "30 min"], ["catcow", 2, "10"]]], home: ["brisk", [["brisk", 1, "30 min"], ["catcow", 2, "10"]]] },
+    yoga: { name: "Yoga and recovery", focus: "Mobility, breathing, recovery", min: 30, kind: "rest", gym: ["yoga", [["surya", 1, "6 rounds"], ["warrior", 1, "5 min"], ["downdog", 1, "3 min"], ["childpose", 1, "3 min"], ["pranayama", 1, "5 min"]]], home: ["yoga", [["surya", 1, "6 rounds"], ["warrior", 1, "5 min"], ["downdog", 1, "3 min"], ["childpose", 1, "3 min"], ["pranayama", 1, "5 min"]]] },
+    rest: { name: "Rest day", focus: "Let your muscles grow", min: 0, kind: "off", gym: [null, []], home: [null, []] },
+  };
+  // Monday to Sunday for each target
+  const SCHEDULE = {
+    lean: ["fullA", "cardio", "rest", "fullB", "hiit", "walk", "rest"],
+    athletic: ["push", "pull", "legs", "rest", "upper", "lower", "yoga"],
+    muscular: ["push", "pull", "legs", "upper", "lower", "arms", "yoga"],
+    bodybuilder: ["chest", "back", "legs", "shoulders", "arms", "lower", "yoga"],
+  };
+  const FEMALE_SWAP = { athletic: { 4: "glutes" }, muscular: { 3: "glutes" }, bodybuilder: { 3: "glutes", 5: "legs" }, lean: { 4: "glutes" } };
+
+  const act = (id) => Calc.ACT_BY_ID[id];
+  /* The 7-day program for a target, where you train ("gym" or "home") and sex. Bigger targets add a set to the first lifts. */
+  function program(key, where, sex) {
+    const sched = (SCHEDULE[key] || SCHEDULE.athletic).slice(), swap = sexKey(sex) === "female" ? FEMALE_SWAP[key] || {} : {};
+    Object.keys(swap).forEach((i) => { sched[i] = swap[i]; });
+    const venue = where === "home" ? "home" : "gym", extra = key === "bodybuilder" ? 3 : key === "muscular" ? 2 : 0;
+    const days = sched.map((id, dow) => {
+      const s = SESSIONS[id], v = s[venue], kind = s.kind || (id === "rest" ? "off" : "strength");
+      const items = v[1].map((r, i) => ({ aid: r[0], name: act(r[0]).name, sets: r[1] + (kind === "strength" && i < extra && r[1] >= 3 ? 1 : 0), reps: r[2] }));
+      const min = s.min ? s.min + (kind === "strength" && extra ? 5 * Math.min(2, extra - 1) : 0) : 0;
+      return { dow, id, name: s.name, focus: s.focus, kind, min, aid: v[0], items };
+    });
+    return { key, where: venue, days, trainDays: days.filter((d) => d.kind === "strength" || d.kind === "cardio").length, weeklyMin: days.reduce((a, d) => a + d.min, 0) };
+  }
+  /* Average daily minutes and net calories a program adds, for someone of weight kg. */
+  function programLoad(prog, kg) {
+    let kcal = 0, min = 0;
+    for (const d of prog.days) if (d.min && d.aid) { min += d.min; kcal += Calc.activityKcal(act(d.aid).met, kg, d.min); }
+    return { minPerDay: min / 7, kcalPerDay: kcal / 7, ratePerMin: min ? kcal / min : 0 };
+  }
+  const dowOf = (iso) => (Calc.parseISO(iso).getDay() + 6) % 7;
+  const dayOf = (prog, iso) => prog.days[dowOf(iso)];
+
+  // ---------- plan ----------
+  /* f: { sex, age, heightCm, weightKg, activity, to, where } -> calories, macros, timeline and program stats. */
+  function plan(f) {
+    const ph = byKey(f.to) || byKey("athletic"), goal = goalWeightKg(f.sex, f.heightCm, ph.key), diff = goal - f.weightKg;
+    const mode = diff > 1 ? "gain" : diff < -1.5 ? "cut" : "recomp";
+    const prog = program(ph.key, f.where, f.sex), load = programLoad(prog, f.weightKg);
+    let goalKg = goal, days;
+    if (mode === "gain") days = Math.round(monthsToGain(diff, f.sex) * 30.4);
+    else if (mode === "cut") days = Math.max(28, Math.ceil((-diff / (0.005 * f.weightKg)) * 7));
+    else { goalKg = Math.round(f.weightKg * 2) / 2; days = 90; }
+    const base = Calc.makePlan({ sex: f.sex, age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, goalKg, days, activity: f.activity || "light", exerciseMin: load.minPerDay, workoutRate: load.ratePerMin });
+    const perKg = mode === "cut" ? 2.2 : mode === "gain" ? 1.9 : 2.0, tune = f.tune || 0, kcal = Math.round((base.kcal + tune) / 10) * 10;
+    const protein = Math.round(Math.min(perKg * f.weightKg, (0.35 * kcal) / 4));
+    let fat = Math.round(Math.max((0.25 * kcal) / 9, 0.7 * f.weightKg)), carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
+    if (carbs < 100) { carbs = 100; fat = Math.round((kcal - protein * 4 - carbs * 4) / 9); }
+    const notes = [];
+    if (ph.adv) notes.push("Bodybuilder is an advanced goal. Natural training takes several years to get close, and the plan only asks for a steady pace.");
+    if (mode === "cut") notes.push("You weigh more than this physique would. The plan loses fat first at a safe pace, then builds.");
+    if (mode === "recomp") notes.push("You are close to this physique's weight, so the plan eats at about maintenance and builds muscle slowly.");
+    if (base.floored) notes.push("Calories are held at a minimum. Going lower is not recommended without a doctor.");
+    const out = Object.assign({}, base, { kcal, protein, fat, carbs, deficit: Math.round(base.tdee - kcal), weeklyKg: Calc.round(((base.tdee - kcal) * 7) / 7700, 2) });
+    out.tune = tune;
+    out.mode = "build"; out.buildMode = mode; out.to = ph.key; out.goalKg = goalKg; out.days = days; out.months = Math.max(1, Math.round(days / 30.4));
+    out.surplus = Math.round(kcal - base.tdee); out.maintenance = Math.round(base.tdee);
+    out.program = { trainDays: prog.trainDays, weeklyMin: prog.weeklyMin, kcalPerDay: Math.round(load.kcalPerDay) };
+    out.workout = { minutes: Math.round(load.minPerDay), rate: load.ratePerMin, kcal: base.workoutKcal, short: false, prefs: Array.from(new Set(prog.days.filter((d) => d.aid).map((d) => d.aid))) };
+    out.notes = notes;
+    out.milestones = [0.25, 0.5, 0.75, 1].map((t) => ({ t, month: Math.max(1, Math.round((days * t) / 30.4)), kg: Math.round((f.weightKg + (goalKg - f.weightKg) * t) * 2) / 2 }));
+    return out;
+  }
+  /* Weekly check-in for a build plan: nudge calories by 150 when the scale is off the planned pace for a while.
+     weights: {date: kg}; returns { delta, weeklyKg, wanted, note } with delta of -150, 0 or 150. */
+  function adjust(pl, weights, today) {
+    const ds = Object.keys(weights).filter((d) => d <= today && Calc.daysBetween(d, today) <= 21).sort();
+    if (ds.length < 3 || Calc.daysBetween(ds[0], ds[ds.length - 1]) < 10) return { delta: 0, weeklyKg: null, wanted: null, note: "Weigh in a few times over two weeks and the app can tune your calories." };
+    const first = ds.slice(0, 2).reduce((a, d) => a + weights[d], 0) / 2, last = ds.slice(-2).reduce((a, d) => a + weights[d], 0) / 2;
+    const span = Calc.daysBetween(ds[0], ds[ds.length - 1]) / 7, weeklyKg = (last - first) / Math.max(1, span - 0.5);
+    const wanted = pl.buildMode === "cut" ? -0.005 * last : pl.buildMode === "gain" ? Math.max(0.05, ((pl.goalKg - weights[ds[0]]) / Math.max(1, pl.days || pl.months * 30.4 || 180)) * 7) : 0;
+    let delta = 0, note = "You are on pace. Keep eating the same.";
+    if (pl.buildMode === "gain") {
+      if (weeklyKg < wanted * 0.4) { delta = 150; note = "You are gaining slower than planned, so eat 150 kcal more."; }
+      else if (weeklyKg > Math.max(wanted * 1.8, 0.45)) { delta = -150; note = "You are gaining faster than muscle grows, so eat 150 kcal less."; }
+    } else if (pl.buildMode === "cut") {
+      if (weeklyKg > wanted * 0.4) { delta = -150; note = "Weight is not dropping as planned, so eat 150 kcal less."; }
+      else if (weeklyKg < wanted * 1.8) { delta = 150; note = "Weight is dropping too fast, so eat 150 kcal more."; }
+    } else if (Math.abs(weeklyKg) > 0.25) { delta = weeklyKg > 0 ? -150 : 150; note = weeklyKg > 0 ? "Weight is creeping up, so eat 150 kcal less." : "Weight is dropping, so eat 150 kcal more."; }
+    return { delta, weeklyKg: Calc.round(weeklyKg, 2), wanted: Calc.round(wanted, 2), note };
+  }
+
+  // ---------- meal plan ----------
+  const DIETS = [["veg", "Veg"], ["egg", "Egg + veg"], ["nonveg", "Non-veg"], ["vegan", "Vegan"]];
+  const R = "Roti / chapati, plain", CUR = "Curd / dahi, full fat", DAL = "Dal, plain (toor / moong)", SAL = "Mixed vegetable salad", STV = "Steamed mixed vegetables", WR = "White rice, cooked";
+  // slot -> diet -> combos of [food name, servings]. Vegan combos are allowed for everyone, veg for veg, egg and non-veg, and so on.
+  const SLOTS = [["Breakfast", 0.25], ["Mid-morning", 0.12], ["Lunch", 0.3], ["Evening", 0.11], ["Dinner", 0.22]];
+  const COMBOS = {
+    Breakfast: {
+      vegan: [[["Poha", 1.5], ["Peanuts, roasted", 1], ["Banana", 1]], [["Besan chilla", 3], ["Banana", 1], ["Almonds", 1]], [["Vegetable oats upma", 1.5], ["Almonds", 1]], [["Tofu bhurji", 1], [R, 2], ["Banana", 1]], [["Sattu chilla", 3], ["Banana", 1], ["Peanuts, roasted", 1]]],
+      veg: [[["Paneer bhurji, low oil", 1], [R, 2], ["Banana", 1]], [["Protein pancakes", 2], [CUR, 1], ["Banana", 1]], [["Paneer bhurji", 1], [R, 2], ["Banana", 1]], [["Oats porridge with milk", 1.5], ["Almonds", 1], ["Banana", 1]], [["Paneer paratha", 1], [CUR, 1]], [["Idli sambar (3 idli with sambar)", 1.5], [CUR, 1]], [["Moong dal chilla", 3], [CUR, 1], ["Banana", 1]]],
+      egg: [[["Egg bhurji (2 eggs)", 1], [R, 2], ["Banana", 1]], [["Omelette (2 eggs)", 1], ["Bread, brown / whole wheat", 2], ["Banana", 1]], [["Egg, boiled", 3], ["Poha", 1]], [["Egg bhurji, high protein (3 eggs, 2 whites)", 1], [R, 2], ["Banana", 1]], [["Egg and paneer bhurji", 1], [R, 2]]],
+      nonveg: [],
+    },
+    "Mid-morning": {
+      vegan: [[["Roasted chana", 1], ["Banana", 1], ["Almonds", 1]], [["Peanuts, roasted", 1], ["Dates", 1], ["Apple", 1]], [["Sprouts salad (moong)", 1], ["Banana", 1]], [["Roasted chana dal, salted", 1], ["Peanuts, roasted", 1], ["Banana", 1]]],
+      veg: [[["Whey protein", 1], ["Milk, toned", 1], ["Banana", 1]], [[CUR, 1], ["Roasted chana", 1], ["Almonds", 1]], [["Milk, toned", 1], ["Banana", 1], ["Peanut butter", 1]], [["Whey protein", 1], ["Banana", 1]]],
+      egg: [[["Egg, boiled", 3], ["Banana", 1]], [["Egg white omelette (3 whites)", 1], ["Apple", 1], ["Almonds", 1]]],
+      nonveg: [],
+    },
+    Lunch: {
+      vegan: [[[WR, 2], ["Rajma masala", 1], [DAL, 1], [SAL, 1]], [[R, 3], ["Chole / chana masala", 1], ["Kachumber salad", 1]], [[WR, 2], ["Soya chunks curry", 1], [DAL, 1]], [["Brown rice, cooked", 2], ["Tofu curry", 1], [STV, 1]]],
+      veg: [[[R, 3], ["Soya chunks curry", 1], ["Dal tadka", 1], [CUR, 1]], [[R, 2], ["Paneer tikka", 1], ["Dal tadka", 1], [SAL, 1]], [[R, 3], ["Palak paneer", 1], ["Dal tadka", 1], [CUR, 1]], [[WR, 2], ["Rajma masala", 1], [CUR, 1], [SAL, 1]], [[R, 3], ["Chole / chana masala", 1], [CUR, 1]]],
+      egg: [[[R, 3], ["Egg curry (2 eggs)", 1], ["Dal tadka", 1]], [[R, 2], ["Egg bhurji, high protein (3 eggs, 2 whites)", 1], ["Dal tadka", 1], [SAL, 1]]],
+      nonveg: [[[WR, 2], ["Chicken curry", 1], [DAL, 1], ["Kachumber salad", 1]], [[R, 3], ["Chicken curry", 1], ["Mixed vegetable curry", 1]], [["Brown rice, cooked", 2], ["Chicken breast, grilled (100 g)", 1.5], [STV, 1]], [[WR, 2], ["Fish curry", 1], [DAL, 1]]],
+    },
+    Evening: {
+      vegan: [[["Sprouts salad (moong)", 1], ["Banana", 1]], [["Makhana (fox nuts)", 1], ["Dates", 1]], [["Banana", 2], ["Peanut butter", 1]], [["Tofu tikka", 1], ["Banana", 1]]],
+      veg: [[["Paneer tikka", 1], ["Banana", 1]], [["Sprouts and paneer bowl", 1], ["Banana", 1]], [["Whey protein", 1], ["Milk, toned", 1]], [["Peanut butter toast", 2], ["Banana", 1]], [["Protein bar", 1], ["Banana", 1]], [["Sprouts bhel", 1], ["Milk, toned", 1]]],
+      egg: [[["Egg white omelette (3 whites)", 1], ["Bread, brown / whole wheat", 2]]],
+      nonveg: [[["Tandoori chicken breast", 1], ["Banana", 1]]],
+    },
+    Dinner: {
+      vegan: [[[R, 3], ["Soya chunks curry", 1], [DAL, 1], ["Kachumber salad", 1]], [[R, 3], ["Tofu bhurji", 1], [STV, 1]], [["Quinoa khichdi", 1.5], [SAL, 1]]],
+      veg: [[[R, 2], ["Paneer tikka", 1], ["Dal tadka", 1], [SAL, 1]], [[R, 3], ["Soya chunks curry", 1], [CUR, 1], [SAL, 1]], [[R, 3], ["Kadai paneer", 1], ["Dal tadka", 1]], [[R, 3], ["Palak paneer", 1], [CUR, 1]], [["Moong dal khichdi", 1.5], [CUR, 1], [SAL, 1]]],
+      egg: [[[R, 3], ["Egg curry (2 eggs)", 1], [SAL, 1]], [[R, 2], ["Egg white scramble with vegetables", 2], ["Dal tadka", 1]]],
+      nonveg: [[[R, 3], ["Tandoori chicken breast", 1], ["Aloo gobi", 1]], [[WR, 2], ["Fish curry", 1], [STV, 1]], [[R, 3], ["Chicken curry", 1], [SAL, 1]]],
+    },
+  };
+  const POOLS = { vegan: ["vegan"], veg: ["veg", "vegan"], egg: ["egg", "veg", "vegan"], nonveg: ["nonveg", "egg", "veg"] };
+  let byName = null;
+  const food = (n) => { if (!byName) { byName = new Map(); Foods.FOODS.forEach((f) => byName.set(f.name, f)); } return byName.get(n) || null; };
+  const WHOLE = /piece|medium|large|slice|nuts|scoop|bar|egg|white|small|omelette/i;
+  const entryOf = (f, qty) => ({ name: f.name, qty, unit: f.unit, kcal: Math.round(f.kcal * qty), p: Math.round(f.p * qty * 10) / 10, c: Math.round(f.c * qty * 10) / 10, f: Math.round(f.f * qty * 10) / 10 });
+  /* The meals for one day: dishes from the Indian food list, scaled to your calories. `seed` shifts the menu so days differ. */
+  const portion = (f, q, k) => { const x = q * k; return WHOLE.test(f.unit) && q >= 1 ? Math.max(1, Math.round(x)) : Math.max(0.5, Math.round(x * 2) / 2); };
+  // the portion scale, in small steps, whose rounded dishes land closest to the calories wanted for the meal
+  function fitCombo(combo, want) {
+    let best = null;
+    // a long dish list can be too much for a small meal, so the last side is also tried left out
+    for (const list of combo.length > 2 ? [combo, combo.slice(0, -1)] : [combo]) {
+      for (let k = 0.5; k <= 1.8001; k += 0.02) {
+        const items = list.map(([n, q]) => entryOf(food(n), portion(food(n), q, k))), kcal = items.reduce((a, i) => a + i.kcal, 0), err = Math.abs(kcal - want) + Math.abs(k - 1) * 2 + (list === combo ? 0 : 6);
+        if (!best || err < best.err) best = { items, kcal, err };
+      }
+    }
+    return best.items;
+  }
+  function mealPlan(pl, diet, seed) {
+    const pool = POOLS[POOLS[diet] ? diet : "veg"];
+    const dens = (c) => c.reduce((a, [n, q]) => a + food(n).p * q, 0) / c.reduce((a, [n, q]) => a + food(n).kcal * q, 0);
+    // rotate through the higher-protein half of the dishes for the slot, so the day can reach the protein target
+    const picks = SLOTS.map(([slot, share], si) => { const all = [].concat(...pool.map((d) => COMBOS[slot][d] || [])).sort((a, b) => dens(b) - dens(a)), combos = all.slice(0, Math.max(2, Math.ceil(all.length * 0.6))); return { slot, share, combo: combos[(Math.abs(seed | 0) + si * 2) % combos.length] }; });
+    const build = (adj) => {
+      const meals = picks.map((m) => { const items = fitCombo(m.combo, pl.kcal * m.share * adj); return { slot: m.slot, items, kcal: items.reduce((a, i) => a + i.kcal, 0), p: Math.round(items.reduce((a, i) => a + i.p, 0)), c: Math.round(items.reduce((a, i) => a + i.c, 0)), f: Math.round(items.reduce((a, i) => a + i.f, 0)) }; });
+      const sum = (k) => meals.reduce((a, m) => a + m[k], 0);
+      return { meals, kcal: sum("kcal"), p: sum("p"), c: sum("c"), f: sum("f") };
+    };
+    // whole dishes round up and down, so a second pass nudges the meal targets toward the daily target
+    const one = build(1), adj2 = pl.kcal / one.kcal, one2 = build(adj2), useTwo = Math.abs(one2.kcal - pl.kcal) < Math.abs(one.kcal - pl.kcal);
+    let out = useTwo ? one2 : one; const used = useTwo ? adj2 : 1;
+    // food is short on protein for big targets: add scoops of whey (or tofu for vegans) to the evening snack, up to two
+    const gap = pl.protein - out.p, top = food(diet === "vegan" ? "Tofu, firm" : "Whey protein"), n = gap >= 15 ? Math.min(2, Math.round(gap / top.p)) : 0;
+    if (n > 0) {
+      const it = entryOf(top, n); it.topUp = true;
+      out = build((used * (pl.kcal - it.kcal)) / out.kcal); const ev = out.meals[3];
+      ev.items.push(it); ev.kcal += it.kcal; ev.p += Math.round(it.p); ev.c += Math.round(it.c); ev.f += Math.round(it.f); out.kcal += it.kcal; out.p += Math.round(it.p); out.c += Math.round(it.c); out.f += Math.round(it.f);
+    }
+    return out;
+  }
+  const MEAL_SLOT = { Breakfast: "Breakfast", "Mid-morning": "Snack", Lunch: "Lunch", Evening: "Snack", Dinner: "Dinner" };
+  const isBuild = (data) => !!(data && data.plan && data.plan.mode === "build");
+
+  const api = { PHYSIQUES, TARGETS, SESSIONS, SCHEDULE, DIETS, SLOTS, COMBOS, MEAL_SLOT, byKey, label, targetsFor, guessFrom, goalWeightKg, monthsToGain, program, programLoad, dowOf, dayOf, plan, adjust, mealPlan, food, isBuild };
+  if (isNode) module.exports = api; else root.FT = Object.assign(root.FT || {}, { Physique: api });
+})(typeof self !== "undefined" ? self : this);

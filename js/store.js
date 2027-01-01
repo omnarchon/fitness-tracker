@@ -129,6 +129,8 @@
       ["exerciseGoalMin", pr.exerciseGoalMin], ["stepsGoal", pr.stepsGoal], ["waterGoalMl", pr.waterGoalMl], ["countOtherFluids", pr.countOtherFluids ? 1 : 0], ["workoutPrefs", (pr.workoutPrefs || []).join(",")], ["workoutCapMin", pr.workoutCapMin], ["lastCheckIn", pr.lastCheckIn], ["reminders", pr.reminders ? JSON.stringify(Calc.remindersOf(pr)) : undefined],
       ["planKcal", pl.kcal], ["planProtein", pl.protein], ["planCarbs", pl.carbs], ["planFat", pl.fat],
       ["planManual", pl.manual ? 1 : 0], ["planVer", pl.ver], ["planBaseTdee", pl.baseTdee], ["planWorkoutKcal", pl.workoutKcal], ["planWorkoutMin", pl.workout && pl.workout.minutes], ["planWorkoutRate", pl.workout && pl.workout.rate], ["planFinishDate", pl.finishDate], ["planFinishDays", pl.finishDays], ["bmr", pl.bmr], ["tdee", pl.tdee], ["deficit", pl.deficit], ["weeklyKg", pl.weeklyKg], ["planCreated", pl.createdAt],
+      ["goalMode", pr.goalMode || "lose"], ["physique", pr.physique ? JSON.stringify(pr.physique) : ""],
+      ["planBuild", pl.mode === "build" ? JSON.stringify({ mode: "build", buildMode: pl.buildMode, to: pl.to, goalKg: pl.goalKg, months: pl.months, days: pl.days, surplus: pl.surplus, maintenance: pl.maintenance, program: pl.program, milestones: pl.milestones, tune: pl.tune || 0 }) : ""],
       ["exportedOn", today]];
     return [
       { name: "Daily Summary", widths: [12, 12, 12, 16, 12, 11, 11, 9, 12, 9, 12, 11, 14, 12, 12], numFmt: [0, 3, 3, 3, 3, 2, 2, 2, 3, 3, 2, 3, 3, 3, 3], rows: summary },
@@ -193,6 +195,7 @@
         manual: num(prof.planManual) === 1, ver: num(prof.planVer) || undefined, baseTdee: num(prof.planBaseTdee) || undefined, workout: prof.planWorkoutMin ? { minutes: num(prof.planWorkoutMin), rate: num(prof.planWorkoutRate), kcal: num(prof.planWorkoutKcal), short: false, prefs: prof.workoutPrefs ? String(prof.workoutPrefs).split(",") : ["brisk"] } : undefined, workoutKcal: num(prof.planWorkoutKcal), finishDate: normDate(prof.planFinishDate), finishDays: num(prof.planFinishDays) || null, bmr: num(prof.bmr), tdee: num(prof.tdee), deficit: num(prof.deficit), weeklyKg: num(prof.weeklyKg),
         createdAt: normDate(prof.planCreated) || d.profile.startDate,
       };
+      if (prof.goalMode === "build" && prof.physique && prof.planBuild) { try { const ph = JSON.parse(prof.physique), pb = JSON.parse(prof.planBuild); d.profile.goalMode = "build"; d.profile.physique = ph; Object.assign(d.plan, pb); } catch (e) { /* a bad value: keep the plain plan */ } }
     }
     for (const r of rowsToObjects(sheets["Food Log"])) {
       const date = normDate(r["Date"]);

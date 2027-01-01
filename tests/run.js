@@ -2,6 +2,7 @@
 const assert = require("assert");
 const zlib = require("zlib");
 const Calc = require("../js/calc.js");
+const Physique = require("../js/physique.js");
 const Store = require("../js/store.js");
 const X = require("../js/xlsx.js");
 const Backup = require("../js/backup.js");
@@ -916,4 +917,91 @@ test("even more Indian workouts and yoga: rarer asanas, mudras and bandhas, more
   for (const a of A) assert(a.met > 0 && a.met < 16 && (!a.unit || a.sec > 0), a.name);
   const kg = 70, calm = Calc.activityKcal(byName("Mindfulness meditation").met, kg, 30), hard = Calc.activityKcal(byName("Kedarkantha trek").met, kg, 30); assert(hard > calm * 4, "effort differs");
   assert.equal(byName("Surya namaskar, 24 rounds").unit, "rounds");
+});
+
+const BUILD = { sex: "male", age: 27, heightCm: 175, weightKg: 62, activity: "light", to: "athletic", where: "gym" };
+test("build my body: physiques give a goal weight from height, the order is slim < lean < athletic < muscular < bodybuilder, and under 18s do not get the biggest two", () => {
+  const ks = ["slim", "lean", "athletic", "muscular", "bodybuilder"], w = ks.map((k) => Physique.goalWeightKg("male", 175, k));
+  for (let i = 1; i < w.length; i++) assert(w[i] > w[i - 1], w.join());
+  assert(Math.abs(w[2] - 73) <= 1.5, "athletic at 175 cm is about 73 kg: " + w[2]);
+  const f = ks.map((k) => Physique.goalWeightKg("female", 162, k)); for (let i = 1; i < f.length; i++) assert(f[i] > f[i - 1]);
+  assert(Physique.goalWeightKg("female", 162, "athletic") < Physique.goalWeightKg("male", 162, "athletic"));
+  assert.equal(Physique.label("athletic", "male"), "Athletic"); assert.equal(Physique.label("lean", "female"), "Toned"); assert.equal(Physique.label("muscular", "female"), "Strong");
+  assert.deepEqual(Physique.targetsFor(30).map((p) => p.key), ["lean", "athletic", "muscular", "bodybuilder"]);
+  assert.deepEqual(Physique.targetsFor(16).map((p) => p.key), ["lean", "athletic"]);
+  assert.equal(Physique.guessFrom("male", 175, 55), "slim"); assert.equal(Physique.guessFrom("male", 175, 62), "slim"); assert.equal(Physique.guessFrom("male", 175, 75), "lean"); assert.equal(Physique.guessFrom("female", 162, 50), "slim");
+});
+test("build my body: the plan eats a steady surplus, macros add up, protein is near 1.9 g per kg and bigger goals take longer", () => {
+  const out = {};
+  for (const k of ["lean", "athletic", "muscular", "bodybuilder"]) {
+    const p = Physique.plan(Object.assign({}, BUILD, { to: k })); out[k] = p;
+    assert.equal(p.mode, "build"); assert.equal(p.buildMode, "gain"); assert(p.surplus >= 100 && p.surplus <= 400, k + " surplus " + p.surplus); assert(p.kcal > p.maintenance);
+    assert(Math.abs(p.protein * 4 + p.carbs * 4 + p.fat * 9 - p.kcal) <= 12, "macros add up " + k);
+    assert(Math.abs(p.protein / 62 - 1.9) < 0.1 && p.carbs > p.protein && p.fat >= 0.7 * 62 - 1);
+    assert.equal(p.milestones.length, 4); assert.equal(p.milestones[3].kg, p.goalKg); assert(p.milestones[0].kg > 62 && p.milestones[0].kg < p.goalKg);
+  }
+  assert(out.lean.months < out.athletic.months && out.athletic.months < out.muscular.months && out.muscular.months < out.bodybuilder.months);
+  assert(out.bodybuilder.notes.some((n) => /advanced/i.test(n)));
+  assert.equal([out.lean, out.athletic, out.muscular, out.bodybuilder].map((p) => p.program.trainDays).join(), "4,5,6,6");
+  const fem = Physique.plan({ sex: "female", age: 28, heightCm: 162, weightKg: 50, activity: "light", to: "athletic", where: "home" }); assert(fem.kcal > 1500 && fem.kcal < 2400 && fem.buildMode === "gain" && fem.months >= 8, JSON.stringify([fem.kcal, fem.months]));
+  const heavy = Physique.plan({ sex: "male", age: 35, heightCm: 175, weightKg: 92, activity: "light", to: "lean", where: "gym" }); assert.equal(heavy.buildMode, "cut"); assert(heavy.surplus < 0 && heavy.kcal >= 1500 && heavy.protein / 92 > 1.9);
+  const near = Physique.plan(Object.assign({}, BUILD, { weightKg: 73 })); assert.equal(near.buildMode, "recomp"); assert(Math.abs(near.surplus) < 60);
+});
+test("build my body: every program has 7 days, uses real activities, matches the training days, and gym and home both work", () => {
+  for (const k of ["lean", "athletic", "muscular", "bodybuilder"]) for (const where of ["gym", "home"]) for (const sex of ["male", "female"]) {
+    const pr = Physique.program(k, where, sex); assert.equal(pr.days.length, 7);
+    assert.equal(pr.trainDays, Physique.PHYSIQUES.find((p) => p.key === k).days, k + where + sex);
+    for (const d of pr.days) { if (d.kind === "off") { assert.equal(d.items.length, 0); continue; } assert(Calc.ACT_BY_ID[d.aid], d.aid); assert(d.items.length >= 1 && d.min > 0, d.name); for (const it of d.items) { assert(Calc.ACT_BY_ID[it.aid], it.aid + " in " + d.name); assert(it.sets >= 1 && it.reps, d.name); } }
+    assert(pr.days.some((d) => d.kind === "off" || d.kind === "rest"), "a rest day in " + k);
+  }
+  const a = Physique.program("athletic", "gym", "male"), m = Physique.program("muscular", "gym", "male");
+  assert.equal(a.days[0].name, "Push day"); assert(m.days[0].items[0].sets === a.days[0].items[0].sets + 1 && m.days[0].min > a.days[0].min, "bigger goals add volume");
+  assert(Physique.program("athletic", "gym", "female").days.some((d) => d.id === "glutes")); assert(!Physique.program("athletic", "gym", "male").days.some((d) => d.id === "glutes"));
+  assert.equal(Physique.dowOf("2027-01-04"), 0); assert.equal(Physique.dowOf("2027-01-10"), 6); assert.equal(Physique.dayOf(a, "2027-01-05").name, "Pull day");
+  assert(Physique.program("athletic", "home", "male").days[0].items.some((i) => i.aid === "pushup"));
+});
+test("build my body: meal plans use real foods, follow the diet, and land close to the calorie target", () => {
+  for (const slot of Object.keys(Physique.COMBOS)) for (const d of Object.keys(Physique.COMBOS[slot])) for (const combo of Physique.COMBOS[slot][d]) for (const [n, q] of combo) assert(Physique.food(n) && q > 0, n);
+  const veg = (n) => !/chicken|fish|egg|omelette|tandoori/i.test(n), pl = Physique.plan(BUILD);
+  let sum = 0, cnt = 0, worst = 0;
+  for (const diet of ["veg", "egg", "nonveg", "vegan"]) for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 })]) for (let s = 0; s < 7; s++) {
+    const q = Physique.plan(w), m = Physique.mealPlan(q, diet, s); assert.equal(m.meals.length, 5);
+    const names = [].concat(...m.meals.map((x) => x.items.map((i) => i.name)));
+    if (diet === "veg" || diet === "vegan") assert(names.every(veg), diet + ": " + names.join());
+    if (diet === "vegan") assert(!names.some((n) => /paneer|curd|milk|whey|dahi|ghee|egg/i.test(n)), "vegan: " + names.join());
+    if (diet === "egg") assert(!names.some((n) => /chicken|fish/i.test(n)));
+    const e = Math.abs(m.kcal - q.kcal) / q.kcal; sum += e; cnt++; worst = Math.max(worst, e);
+    assert.equal(m.kcal, m.meals.reduce((a, x) => a + x.kcal, 0)); assert(m.p > 0.8 * q.protein, diet + " protein " + m.p + " of " + q.protein);
+  }
+  assert(sum / cnt < 0.07 && worst < 0.14, "mean " + (sum / cnt) + " worst " + worst);
+  assert.notDeepEqual(Physique.mealPlan(pl, "veg", 0).meals.map((x) => x.items[0].name), Physique.mealPlan(pl, "veg", 1).meals.map((x) => x.items[0].name), "menu changes from day to day");
+});
+test("build my body: the weekly check-in nudges calories by 150 when the scale is off pace", () => {
+  const pl = Physique.plan(BUILD), d0 = "2027-02-01", wts = (step) => { const w = {}; for (let i = 0; i <= 14; i += 2) w[Calc.addDays(d0, i)] = 62 + (step * i) / 7; return w; };
+  const today = Calc.addDays(d0, 14);
+  assert.equal(Physique.adjust(pl, { [d0]: 62 }, today).delta, 0);
+  assert.equal(Physique.adjust(pl, wts(0.0), today).delta, 150, "not gaining");
+  assert.equal(Physique.adjust(pl, wts(0.25), today).delta, 0, "on pace");
+  assert.equal(Physique.adjust(pl, wts(0.8), today).delta, -150, "gaining too fast");
+  const cut = Physique.plan({ sex: "male", age: 35, heightCm: 175, weightKg: 92, activity: "light", to: "lean", where: "gym" }), w = {}; for (let i = 0; i <= 14; i += 2) w[Calc.addDays(d0, i)] = 92;
+  assert.equal(Physique.adjust(cut, w, today).delta, -150, "not losing");
+});
+test("build my body: the physique goal and plan survive an Excel export and import, and a lose plan stays a lose plan", async () => {
+  const { d, t } = sampleData(), p = Physique.plan(BUILD);
+  d.profile.goalMode = "build"; d.profile.physique = { from: "slim", to: "athletic", where: "home", diet: "egg" }; d.profile.goalWeightKg = p.goalKg;
+  Object.assign(d.plan, { mode: "build", buildMode: p.buildMode, to: p.to, goalKg: p.goalKg, months: p.months, days: p.days, surplus: p.surplus, maintenance: p.maintenance, program: p.program, milestones: p.milestones, tune: 150 });
+  const back = await Store.importBytes(Store.exportBytes(d, t));
+  assert.equal(back.profile.goalMode, "build"); assert.deepEqual(back.profile.physique, d.profile.physique);
+  assert.equal(back.plan.mode, "build"); assert.equal(back.plan.to, "athletic"); assert.equal(back.plan.tune, 150); assert.equal(back.plan.days, p.days); assert.deepEqual(back.plan.milestones, p.milestones);
+  assert(Physique.isBuild(back));
+  const lose = await Store.importBytes(Store.exportBytes(sampleData().d, t)); assert(!Physique.isBuild(lose)); assert.equal(lose.profile.physique, undefined);
+});
+test("build my body: a build plan works with the existing journey (gaining toward the goal) and tune moves calories", () => {
+  const p = Physique.plan(BUILD), tuned = Physique.plan(Object.assign({}, BUILD, { tune: 150 })), t = "2027-02-10";
+  assert.equal(tuned.kcal - p.kcal, 150); assert.equal(tuned.surplus - p.surplus, 150); assert(Math.abs(tuned.protein - p.protein) <= 1);
+  const d = Store.emptyData(); d.profile = { units: "metric", sex: "male", age: 27, heightCm: 175, activity: "light", startWeightKg: 62, goalWeightKg: p.goalKg, startDate: "2027-01-01", targetDate: Calc.addDays("2027-01-01", p.days), exerciseGoalMin: p.workout.minutes, stepsGoal: 8000, workoutPrefs: p.workout.prefs, workoutCapMin: 60 };
+  d.plan = { ver: 2, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, bmr: p.bmr, tdee: p.tdee, baseTdee: p.baseTdee, workoutKcal: p.workoutKcal, workout: p.workout, deficit: p.deficit, weeklyKg: p.weeklyKg, finishDays: p.finishDays, manual: false, createdAt: "2027-01-01" };
+  d.weights["2027-01-01"] = 62; d.weights[t] = 63.4;
+  const j = Calc.journey(d, t); assert.equal(j.dir, -1); assert(j.progress > 0.05 && j.progress < 0.4, String(j.progress)); assert(j.currentKg > 62 && j.remainingKg > 0);
+  assert(p.deficit < 0 && p.weeklyKg < 0, "gain: deficit and weeklyKg are negative like other gain plans");
 });
