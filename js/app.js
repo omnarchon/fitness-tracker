@@ -1796,11 +1796,11 @@
       '<div id="goalLive" class="card gl"></div>';
   }
   function stepMode(f) {
-    const card = (m, ic, t, sub) => '<button type="button" class="mode-card' + (f.mode === m ? " on" : "") + '" data-act="setMode" data-m="' + m + '"><span class="mode-ic" aria-hidden="true">' + ic + '</span><span class="mode-tx"><b>' + t + "</b><small>" + sub + "</small></span></button>";
+    const card = (m, ic, t, sub) => '<button type="button" class="mode-card' + (f.mode === m ? " on" : "") + '" data-act="setMode" data-m="' + m + '"><span class="mode-ic" aria-hidden="true">' + ic + '</span><span class="mode-tx"><b>' + t + "</b><small>" + sub + '</small></span><span class="mode-radio" aria-hidden="true"></span></button>';
     return stepHead("What do you want to do?", "Pick one. You can change it later in Settings.") + '<div class="modes">' +
       card("lose", "🔥", "Lose weight", "Set a goal weight and a date. You get daily calories, macros and a daily exercise minimum.") +
       card("build", "💪", "Build my body", "Choose the physique you want. You get a calorie surplus, a meal plan and a weekly training plan.") + "</div>" +
-      '<p class="muted">Lose weight is the same as before. Build my body is new.</p>';
+      '<p class="mode-foot">You can switch between them any time in Settings.</p>';
   }
   const physImg = (key, sex, cls) => { const fem = sex === "female"; return '<img class="' + (cls || "") + '" src="img/physique/' + (fem ? "female-" : "male-") + key + '.webp" alt="' + esc(Physique.label(key, sex) + " physique") + '" width="360" height="720" decoding="async">'; };
   const physDots = (n) => '<span class="dots" aria-label="Difficulty ' + n + ' of 5">' + [1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= n ? "f" : "") + '"></i>').join("") + "</span>";
@@ -1822,9 +1822,11 @@
     set("physFrom", ["slim", "lean", "athletic", "muscular"].map((k) => '<button type="button" class="pf' + (f.from === k ? " on" : "") + '" data-act="setFrom" data-k="' + k + '" aria-pressed="' + (f.from === k) + '"><span class="studio">' + physImg(k, sex) + "</span><b>" + esc(Physique.label(k, sex)) + "</b></button>").join(""));
     const p = Physique.plan({ sex, age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, activity: f.activity, to: f.to, where: f.where }), ph = Physique.byKey(f.to), W = fmtKg(f);
     const time = p.buildMode === "recomp" ? "about " + p.months + " months" : p.months >= 12 ? (Math.round((p.months / 12) * 10) / 10) + " years" : p.months + " months";
-    set("physTo", '<div class="phys-to"><div class="studio tall">' + physImg(f.to, sex) + '</div><div class="phys-stats"><div class="chips-h">' + opts.map((o) => '<button type="button" class="pch' + (o.key === f.to ? " on" : "") + '" data-act="setTo" data-k="' + o.key + '" aria-pressed="' + (o.key === f.to) + '">' + esc(o.label[sex]) + "</button>").join("") + "</div>" +
-      '<h3>' + esc(ph.label[sex]) + '</h3><p class="muted">' + esc(ph.blurb) + '</p><div class="pstat"><small>Goal weight</small><b>' + W(p.goalKg) + '</b></div><div class="pstat"><small>Body fat</small><b>about ' + Math.round(ph.bf[sex] * 100) + '%</b></div><div class="pstat"><small>Time</small><b>' + time + '</b></div><div class="pstat"><small>Training</small><b>' + p.program.trainDays + ' days a week</b></div><div class="pstat"><small>Effort</small>' + physDots(ph.level) + "</div></div></div>" +
-      p.notes.map((n) => '<p class="note">' + esc(n) + "</p>").join("") + (f.age < 18 ? '<p class="note">Under 18, the biggest two physiques are hidden. Talk to a coach or doctor before heavy lifting.</p>' : ""));
+    const effort = ["", "Very light", "Light", "Moderate", "Hard", "Very hard"][ph.level] || "";
+    set("physTo", '<div class="chips-h" role="group" aria-label="The body I want">' + opts.map((o) => '<button type="button" class="pch' + (o.key === f.to ? " on" : "") + '" data-act="setTo" data-k="' + o.key + '" aria-pressed="' + (o.key === f.to) + '">' + esc(o.label[sex]) + "</button>").join("") + "</div>" +
+      '<div class="phys-to"><div class="studio tall">' + physImg(f.to, sex) + '</div><div class="phys-info"><p class="phys-name">' + esc(ph.label[sex]) + '</p><p class="phys-blurb">' + esc(ph.blurb) + '</p><div class="phys-effort"><span>Effort</span>' + physDots(ph.level) + "<b>" + effort + "</b></div></div></div>" +
+      '<div class="phys-grid"><div class="pstat"><small>Goal weight</small><b>' + W(p.goalKg) + '</b></div><div class="pstat"><small>Time</small><b>' + time + '</b></div><div class="pstat"><small>Body fat</small><b>about ' + Math.round(ph.bf[sex] * 100) + '%</b></div><div class="pstat"><small>Training</small><b>' + p.program.trainDays + ' days a week</b></div></div>' +
+      p.notes.map((n) => '<p class="phys-note">' + esc(n) + "</p>").join("") + (f.age < 18 ? '<p class="phys-note">Under 18, the biggest two physiques are hidden. Talk to a coach or doctor before heavy lifting.</p>' : ""));
     set("physWhere", [["gym", "Gym"], ["home", "Home"]].map((o) => '<button type="button" class="' + (f.where === o[0] ? "on" : "") + '" data-act="setWhere" data-w="' + o[0] + '">' + o[1] + "</button>").join(""));
     set("dietChips", Physique.DIETS.map((d) => '<button type="button" class="opt-chip' + (f.diet === d[0] ? " on" : "") + '" data-act="setDiet" data-d="' + d[0] + '">' + d[1] + "</button>").join(""));
   }

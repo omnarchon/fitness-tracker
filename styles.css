@@ -936,3 +936,29 @@ body.fab-on .fab { opacity: 1; }
 .det { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 13px; margin-bottom: 6px; } .det b { display: block; font-size: 14.5px; } .det small { display: block; }
 @media (max-width: 340px) { .sw-two { grid-template-columns: 1fr; } }
 .sheet .row-btns + p.muted { margin-top: 12px; font-size: 13px; }
+
+/* ---- v68: clearer goal choice and body goal screens ---- */
+.wiz-body .muted, .wiz-body .lead { color: color-mix(in srgb, var(--ink) 74%, transparent); }
+.wiz-body .lbl { font-size: 13.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 80%, transparent); margin: 22px 0 9px; }
+.modes { gap: 14px; margin-top: 14px; }
+.mode-card { grid-template-columns: 64px 1fr 28px; padding: 18px 16px; }
+.mode-tx b { font-size: 21px; color: var(--ink); margin-bottom: 5px; } .mode-tx small { font-size: 15px; line-height: 1.4; color: color-mix(in srgb, var(--ink) 80%, transparent); }
+.mode-radio { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--edge-strong); display: grid; place-items: center; }
+.mode-card.on .mode-radio { background: var(--accent); border-color: var(--accent); } .mode-card.on .mode-radio:after { content: "✓"; color: var(--on-accent); font-size: 15px; font-weight: 800; line-height: 1; }
+.mode-foot { margin: 20px 2px 0; font-size: 15px; line-height: 1.45; color: color-mix(in srgb, var(--ink) 74%, transparent); }
+.pf { font-size: 13.5px; color: color-mix(in srgb, var(--ink) 70%, transparent); } .pf.on { color: var(--ink); } .pf.on:after { font-size: 12px; font-weight: 700; margin-top: 3px; }
+.chips-h { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.pch { min-height: 44px; padding: 8px 2px; font-size: 14.5px; text-align: center; border-radius: 12px; color: color-mix(in srgb, var(--ink) 78%, transparent); }
+.phys-to { display: grid; grid-template-columns: minmax(120px, 42%) 1fr; gap: 16px; align-items: start; }
+.phys-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.phys-name { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; color: var(--ink); }
+.phys-blurb { margin: 0; font-size: 16px; line-height: 1.4; color: color-mix(in srgb, var(--ink) 86%, transparent); }
+.phys-effort { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14.5px; } .phys-effort span { color: color-mix(in srgb, var(--ink) 68%, transparent); font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; } .phys-effort b { color: var(--ink); }
+.phys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.pstat { padding: 11px 13px; } .pstat small { font-size: 12px; color: color-mix(in srgb, var(--ink) 70%, transparent); } .pstat b { font-size: 18px; color: var(--ink); }
+.phys-note { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--warn) 16%, var(--card)); border-left: 4px solid var(--warn); font-size: 14.5px; line-height: 1.45; color: var(--ink); }
+.wiz-body .seg button, .wiz-body .opt-chip { font-size: 14.5px; }
+@media (max-width: 340px) { .chips-h { grid-template-columns: repeat(2, 1fr); } .phys-to { grid-template-columns: 1fr; } }
+.chips-h { display: flex; flex-wrap: wrap; } .pch { flex: 1 1 auto; min-width: 74px; padding: 8px 12px; }
+.phys-to { grid-template-columns: minmax(120px, 190px) 1fr; } .phys-to .studio.tall { max-width: 190px; }
+@media (max-width: 440px) { .chips-h { display: grid; grid-template-columns: repeat(2, 1fr); } }
