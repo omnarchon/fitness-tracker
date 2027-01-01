@@ -860,3 +860,21 @@ button.wday:active i { transform: scale(.88); } .wday i { transition: transform 
 .sheet-open #toast { bottom: auto; top: calc(env(safe-area-inset-top) + 10px); transform: translate(-50%, -16px); z-index: 40; }
 .sheet-open #toast.show { transform: translate(-50%, 0); }
 #toast { width: max-content; max-width: min(88vw, 460px); }
+
+/* v59 foldable cards, settings jump bar, compact add button */
+.fold-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: -6px 0 0; padding: 6px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fold-h h2 { margin: 0; }
+.fold-row { align-items: center; gap: 10px; }
+.fold-row .fold-h { width: auto; flex: 1; min-width: 0; justify-content: flex-start; }
+.fold-row .fold-h .chev { margin-left: auto; }
+.fold-card.folded .chev { transform: rotate(-45deg); margin-top: 0; }
+.fold-card.folded .mbody { grid-template-rows: 0fr; }
+.fold-card.folded { padding-bottom: 6px; }
+.fold-card.flash { animation: pulsecard 1.3s ease; }
+.fold-card { scroll-margin-top: 62px; }
+.jump { position: sticky; top: 0; z-index: 6; margin: 0 -16px 10px; padding: 6px 16px 2px; background: var(--bg); }
+.jump .cats { padding-bottom: 6px; }
+.jump .cat { min-height: 36px; font-size: 13.5px; }
+body.fab-on .fab { opacity: 1; }
+.fab { width: 56px; height: 56px; min-width: 0; padding: 0; border-radius: 50%; font-size: 32px; font-weight: 500; line-height: 1; display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .fold-card.flash { animation: none; } }

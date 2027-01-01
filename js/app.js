@@ -139,6 +139,20 @@
     setTimeout(() => { const j = S[key].findIndex((x) => x.id === e.id); if (j >= 0) S[key].splice(j, 1); commit(); render(); toast("Deleted " + label(e), () => { S[key].splice(Math.min(i, S[key].length), 0, e); commit(); render(); }); }, calm() ? 0 : 230);
   }
   // Swipe the page sideways to move between days (Today, Food, Drinks and Activity).
+  // On Settings, the jump bar follows the section you are reading.
+  (function jumpSpy() {
+    let busy = false;
+    window.addEventListener("scroll", () => {
+      if (busy || ui.tab !== "settings") return; busy = true;
+      requestAnimationFrame(() => {
+        busy = false; const cards = document.querySelectorAll(".fold-card"); if (!cards.length) return;
+        let cur = null; cards.forEach((c) => { if (c.getBoundingClientRect().top <= 120) cur = c; });
+        const key = cur ? cur.id.replace(/^f-/, "") : cards[0].id.replace(/^f-/, ""); if (key === ui.jumpK) return; ui.jumpK = key;
+        const chip = document.querySelector('.jump .cat[data-k="' + key + '"]'); if (!chip) return;
+        document.querySelectorAll(".jump .cat").forEach((b) => b.classList.toggle("on", b === chip)); centerChip(chip);
+      });
+    }, { passive: true });
+  })();
   (function daySwipe() {
     let st = null;
     const ok = (t) => ["today", "food", "drinks", "move"].includes(ui.tab) && !document.body.classList.contains("sheet-open") && !t.closest("input, textarea, select, svg, canvas, .cats, .swrow, .seg, .chart, .scroll-x, [data-noswipe]");
@@ -193,6 +207,32 @@
   }
 
   // ---------- Today ----------
+  // Cards you can fold away (and the app remembers which). Works on two card shapes:
+  //   <section class="card"><h2>Title</h2>...</section>   and   <section class="card x"><div class="meal-h"><h2>Title</h2>...</div>...</section>
+  const foldSaved = (function () { try { return JSON.parse(localStorage.getItem("ft.folds") || "{}") || {}; } catch (e) { return {}; } })();
+  const slug = (t) => String(t).toLowerCase().replace(/&amp;/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  function foldify(html, scope, only) {
+    const parts = html.split("<section "); const found = [];
+    const out = parts.map((part, i) => {
+      if (i === 0) return part;
+      const m = part.match(/^class="card((?: [a-z-]+)*)">(<h2>([^<]+)<\/h2>|<div class="meal-h"><h2>([^<]+)<\/h2>)/);
+      if (!m) return "<section " + part;
+      const title = m[3] || m[4]; if (only && !only.includes(title)) return "<section " + part;
+      const key = scope + "-" + slug(title), shut = !!foldSaved[key], end = part.lastIndexOf("</section>"); if (end < 0) return "<section " + part;
+      let head, body;
+      if (m[3]) { head = '<button type="button" class="fold-h" data-act="foldSet" data-k="' + key + '" aria-expanded="' + !shut + '"><h2>' + m[3] + '</h2><i class="chev"></i></button>'; body = part.slice(m[0].length, end); }
+      else { // header row: keep whatever sits to the right of the title, fold the rest
+        let depth = 1, j = m[0].length; const re = /<div\b|<\/div>/g; re.lastIndex = j; let mm;
+        while ((mm = re.exec(part))) { depth += mm[0] === "</div>" ? -1 : 1; if (!depth) { j = mm.index; break; } }
+        const right = part.slice(m[0].length, j);
+        head = '<div class="meal-h fold-row"><button type="button" class="fold-h" data-act="foldSet" data-k="' + key + '" aria-expanded="' + !shut + '"><h2>' + m[4] + '</h2><i class="chev"></i></button>' + right + "</div>";
+        body = part.slice(j + 6, end);
+      }
+      found.push({ key, title });
+      return '<section class="card' + m[1] + " fold-card" + (shut ? " folded" : "") + '" id="f-' + key + '">' + head + '<div class="mbody"><div class="mbody-in">' + body + "</div></div></section>" + part.slice(end + 10);
+    });
+    foldify.found = found; return out.join("");
+  }
   function viewToday() {
     const s = Calc.daySummary(S, ui.date), pl = S.plan, isToday = ui.date === today();
     const over = s.eaten > s.budget;
@@ -225,7 +265,8 @@
     h += pairCard(s);
     if (isToday) { const j = Calc.journey(S, today()); h += workoutCard(Calc.workoutToday(S, today(), j)) + weightCard() + journeyCard(j); }
     else h += weightCard();
-    h += '<button class="fab" data-act="addFood" data-meal="' + guessMeal() + '">+ Add food</button>';
+    h = foldify(h, "today", ["Macros", "Quick add", "Weight", "Goal journey", "Today's workout goal"]);
+    h += '<button class="fab" data-act="addFood" data-meal="' + guessMeal() + '" aria-label="Add food">+</button>';
     return h;
   }
   const MEAL_SPLIT = { Breakfast: 0.25, Lunch: 0.35, Dinner: 0.3, Snack: 0.1 };
@@ -1218,8 +1259,11 @@
     h += '<section class="card"><h2>Appearance</h2><div class="seg">' + [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map((t) => '<button class="' + (th === t[0] ? "on" : "") + '" data-act="setTheme" data-t="' + t[0] + '">' + t[1] + "</button>").join("") + '</div><p class="muted">Auto follows your iPhone setting.</p></section>';
     h += '<section class="card"><h2>Units</h2><div class="seg"><button class="' + (!imperial() ? "on" : "") + '" data-act="units" data-u="metric">kg</button><button class="' + (imperial() ? "on" : "") + '" data-act="units" data-u="imperial">lb</button></div></section>';
     h += '<section class="card"><h2>About the numbers</h2><p class="muted">Calories come from the Mifflin-St Jeor equation and your activity level. Weight change uses about 7,700 kcal per kg. Food values are typical estimates, so portions and recipes will differ. Activity burn uses MET values and your weight. This is general guidance, not medical advice.</p></section>';
-    h += '<section class="card"><button class="btn danger" data-act="reset">Erase all data on this phone</button></section>';
-    return h;
+    const reset = '<section class="card"><button class="btn danger" data-act="reset">Erase all data on this phone</button></section>';
+    h = foldify(h, "set");
+    const SHORT = { "your-daily-plan": "Plan", "weekly-check-in": "Check-in", reminders: "Reminders", "workout-plan": "Workouts", "daily-goals": "Goals", "my-foods-and-meals": "My foods", "progress-photos": "Photos", backup: "Backup", "automatic-backup": "Auto backup", appearance: "Look", units: "Units", "about-the-numbers": "About" };
+    const chips = foldify.found.map((f) => '<button type="button" class="cat' + (ui.jumpK === f.key ? " on" : "") + '" data-act="jumpSet" data-k="' + f.key + '">' + esc(SHORT[f.key.replace(/^set-/, "")] || f.title) + "</button>").join("");
+    return '<nav class="jump" aria-label="Jump to a section"><div class="cats">' + chips + "</div></nav>" + h + reset;
   }
 
   // ---------- Sheets ----------
@@ -1743,6 +1787,18 @@
     tab(el) { const to = el.dataset.tab; if (ui.tab !== to) { ui.enter = true; ui.dir = TABS.indexOf(to) - TABS.indexOf(ui.tab); if (to === "settings") ui.dir = 1; else if (ui.tab === "settings") ui.dir = -1; } ui.tab = to; window.scrollTo(0, 0); render(); },
     burnToggle(el) { ui.burnOpen = !ui.burnOpen; const c = el.closest(".burn-card"); c.classList.toggle("folded", !ui.burnOpen); el.setAttribute("aria-expanded", String(ui.burnOpen)); },
     mealOpen(el) { ui.enter = true; ui.dir = 1; ui.tab = "food"; ui.focusMeal = el.dataset.meal; window.scrollTo(0, 0); render(); },
+    foldSet(el) {
+      const sec = el.closest(".fold-card"), k = el.dataset.k, shut = !sec.classList.contains("folded");
+      sec.classList.toggle("folded", shut); el.setAttribute("aria-expanded", String(!shut)); foldSaved[k] = shut; if (!shut) delete foldSaved[k];
+      try { localStorage.setItem("ft.folds", JSON.stringify(foldSaved)); } catch (e) { /* ignore */ }
+    },
+    jumpSet(el) {
+      const sec = document.getElementById("f-" + el.dataset.k); if (!sec) return;
+      if (sec.classList.contains("folded")) { sec.classList.remove("folded"); const b = sec.querySelector(".fold-h"); if (b) b.setAttribute("aria-expanded", "true"); delete foldSaved[el.dataset.k]; try { localStorage.setItem("ft.folds", JSON.stringify(foldSaved)); } catch (e) { /* ignore */ } }
+      const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      sec.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }); sec.classList.remove("flash"); void sec.offsetWidth; sec.classList.add("flash");
+      ui.jumpK = el.dataset.k; document.querySelectorAll(".jump .cat").forEach((b) => b.classList.toggle("on", b === el)); centerChip(el);
+    },
     foldMeal(el) { const sec = el.closest(".meal"), m = el.dataset.meal; ui.fold = ui.fold || {}; ui.fold[m] = !ui.fold[m]; sec.classList.toggle("folded", ui.fold[m]); el.setAttribute("aria-expanded", String(!ui.fold[m])); },
     day(el) { const n = +el.dataset.d, d = Calc.addDays(ui.date, n); if (d <= today()) { ui.date = d; ui.enter = true; ui.dir = n; render(); } },
     addFood(el) { foodSheet(el.dataset.meal || guessMeal()); },
