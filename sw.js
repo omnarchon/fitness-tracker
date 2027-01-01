@@ -1,11 +1,11 @@
 /* Offline cache. Bump CACHE when any file changes so phones pick up the new version. */
-const CACHE = "fitness-tracker-v65";
+const CACHE = "fitness-tracker-v66";
 const FILES = [
   "./", "index.html", "styles.css", "manifest.webmanifest",
   "js/theme.js", "js/foods.js", "js/drinks.js", "js/calc.js", "js/physique.js", "js/xlsx.js", "js/store.js", "js/backup.js", "js/charts.js", "js/photos.js", "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   "img/physique/male-slim.webp", "img/physique/male-lean.webp", "img/physique/male-athletic.webp", "img/physique/male-muscular.webp", "img/physique/male-bodybuilder.webp",
-  "img/physique/female-slim.svg", "img/physique/female-lean.svg", "img/physique/female-athletic.svg", "img/physique/female-muscular.svg", "img/physique/female-bodybuilder.svg",
+  "img/physique/female-slim.webp", "img/physique/female-lean.webp", "img/physique/female-athletic.webp", "img/physique/female-muscular.webp", "img/physique/female-bodybuilder.webp",
 ];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {

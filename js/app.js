@@ -1773,7 +1773,7 @@
       card("build", "💪", "Build my body", "Choose the physique you want. You get a calorie surplus, a meal plan and a weekly training plan.") + "</div>" +
       '<p class="muted">Lose weight is the same as before. Build my body is new.</p>';
   }
-  const physImg = (key, sex, cls) => { const fem = sex === "female"; return '<img class="' + (cls || "") + '" src="img/physique/' + (fem ? "female-" : "male-") + key + (fem ? ".svg" : ".webp") + '" alt="' + esc(Physique.label(key, sex) + " physique") + '" width="360" height="720" decoding="async">'; };
+  const physImg = (key, sex, cls) => { const fem = sex === "female"; return '<img class="' + (cls || "") + '" src="img/physique/' + (fem ? "female-" : "male-") + key + '.webp" alt="' + esc(Physique.label(key, sex) + " physique") + '" width="360" height="720" decoding="async">'; };
   const physDots = (n) => '<span class="dots" aria-label="Difficulty ' + n + ' of 5">' + [1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= n ? "f" : "") + '"></i>').join("") + "</span>";
   function stepPhysique(f) {
     return stepHead("Your body goal", "Pick where you are now and the body you want. I will work out the food and the training.") +

@@ -64,7 +64,7 @@ Your data lives on the phone. Settings > **Backup** gives you three ways to keep
 
 New users choose **Lose weight** (the original flow: goal weight, date, calories, macros and a daily exercise minimum) or **Build my body**. Existing users stay on Lose weight, and *Settings > Change goal type* switches.
 
-Build my body asks where you are now and which physique you want: **Slim** is a starting point, and the targets are **Lean**, **Athletic**, **Muscular** and **Bodybuilder** (shown as **Toned**, **Athletic**, **Strong** and **Bodybuilder** for women). Bodybuilder is an advanced goal and is hidden under 18, as is Muscular. Men see photo figures and women see illustrated figures (placeholders until a photo set is added). From your height, weight, age and activity it works out:
+Build my body asks where you are now and which physique you want: **Slim** is a starting point, and the targets are **Lean**, **Athletic**, **Muscular** and **Bodybuilder** (shown as **Toned**, **Athletic**, **Strong** and **Bodybuilder** for women). Bodybuilder is an advanced goal and is hidden under 18, as is Muscular. There is a figure set for men and one for women. From your height, weight, age and activity it works out:
 
 - a **goal weight** for the physique (fat-free mass index and body fat for your height) and a time estimate: about 1 kg a month at first, slower later, and slower again for women
 - **calories** at a slow surplus (or a deficit if you weigh more than the physique would), protein about 1.9 g per kg (2.2 g when losing fat), fat about 25% of calories, carbs for the rest
