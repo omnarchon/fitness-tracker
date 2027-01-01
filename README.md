@@ -67,15 +67,16 @@ Your data lives on the phone. Settings > **Backup** gives you three ways to keep
 - **Tea:** plain **Chai with sugar** comes by the spoonful (1, 2 or 3 tsp) and by glass size, next to the masala, cutting, kulhad, Irani, doodh patti and jaggery versions.
 - **Bread & biscuits:** its own food filter lists Parle-G, Marie Gold, Good Day, Monaco, 50-50, Oreo, Bourbon, digestives, rusk and khari, plus bread slices (white, brown, multigrain, sourdough), pav, bun, brun maska, bread and butter, sandwiches, French toast, cakes and puffs.
 - **Indian dishes and snacks:** the **Indian dishes** filter (about 190) covers South Indian tiffin (idli sambar, dosa varieties, parotta, idiyappam, paniyaram), parathas and naans, Gujarati and Maharashtrian plates (dal dhokli, usal pav, dabeli, thalis), rice plates (dal chawal, rajma chawal, tawa pulao, more biryanis), tandoori and kebab starters, and Indo-Chinese (manchurian, chilli paneer, fried rice, noodles, momos, thukpa, soups). **Snacks** (about 110) adds pakoras, vadas, kebabs, Gujarati farsan (fafda, khandvi, patra), namkeen and chivda, chaat and street food (aloo chaat, raj kachori, jhalmuri, bhutta), and lighter picks (masala makhana, trail mix, energy ladoo).
+- **Sweets & desserts:** about 140 items. Ladoos (rava, coconut, atta, til, gond, ragi), Bengali sweets (chomchom, mishti doi, pantua, rasabali), halwas (besan, badam, beetroot, lauki, karachi), barfis and mithai (pista, badam, kalakand, petha, balushahi, gujiya, ghevar), payasams and kheers, Hyderabadi desserts (shahi tukda, double ka meetha), kulfi, falooda and ice cream by the scoop, cakes, brownies and chocolate bars.
 - **Food:** the filter row starts with **Curries & sabzi** (dal, veg curries, bhaji, paneer and non-veg curries) and **Chutneys & sides** (garlic, green, tamarind, tomato and peanut chutney, pickles, raita).
 
 | Neck & shoulders | Soft drinks | Curries & sabzi |
 | --- | --- | --- |
 | <img src="docs/screenshots/activity-neck-shoulders.png" alt="Workout picker filtered to Neck and shoulders, dark theme" width="240"> | <img src="docs/screenshots/drinks-soft.png" alt="Drink picker with the Soft drinks list, dark theme" width="240"> | <img src="docs/screenshots/food-curries.png" alt="Food picker with Curries and sabzi, dark theme" width="240"> |
 
-| Indian workouts | Bread & biscuits | Indian dishes | Snacks |
-| --- | --- | --- | --- |
-| <img src="docs/screenshots/activity-indian.png" alt="Workout picker filtered to Indian workouts, dark theme" width="240"> | <img src="docs/screenshots/food-bread-biscuits.png" alt="Food picker with Bread and biscuits, dark theme" width="240"> | <img src="docs/screenshots/food-dishes.png" alt="Food picker with Indian dishes, dark theme" width="240"> | <img src="docs/screenshots/food-snacks.png" alt="Food picker with Snacks, dark theme" width="240"> |
+| Indian workouts | Bread & biscuits | Indian dishes | Snacks | Sweets & desserts |
+| --- | --- | --- | --- | --- |
+| <img src="docs/screenshots/activity-indian.png" alt="Workout picker filtered to Indian workouts, dark theme" width="240"> | <img src="docs/screenshots/food-bread-biscuits.png" alt="Food picker with Bread and biscuits, dark theme" width="240"> | <img src="docs/screenshots/food-dishes.png" alt="Food picker with Indian dishes, dark theme" width="240"> | <img src="docs/screenshots/food-snacks.png" alt="Food picker with Snacks, dark theme" width="240"> | <img src="docs/screenshots/food-sweets.png" alt="Food picker with Sweets and desserts, dark theme" width="240"> |
 
 ## Weekly progress photos
 

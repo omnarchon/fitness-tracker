@@ -492,6 +492,15 @@ test("more Indian dishes and snacks: South Indian tiffin, parathas, rice plates,
   const hit = (q) => FOODS.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.toLowerCase().split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); }).map((f) => f.name);
   for (const [q, n] of [["parotta", 1], ["thali", 3], ["chaat", 5], ["manchurian", 2], ["fried rice", 4], ["kebab", 6], ["chivda", 1], ["paratha", 12]]) assert(hit(q).length >= n, q + " " + hit(q).length);
 });
+test("more Indian sweets and desserts: ladoos, halwas, barfis, payasams, ice creams, cakes and chocolates are listed under Sweets & desserts", () => {
+  assert.equal(FOOD_CATS.find((c) => c[0] === "sweet")[1], "Sweets & desserts");
+  const sw = FOODS.filter((f) => f.cat === "sweet"); assert(sw.length >= 130, String(sw.length));
+  for (const n of ["Rava ladoo", "Coconut ladoo", "Chomchom", "Mishti doi", "Besan halwa", "Beetroot halwa", "Besan barfi", "Petha", "Balushahi", "Gujiya", "Ghevar", "Paal payasam", "Basundi", "Shahi tukda", "Falooda", "Mango kulfi", "Ice cream, vanilla", "Chocolate brownie", "Black forest cake", "Cheesecake", "Dairy Milk chocolate (small bar)", "KitKat"]) assert(sw.some((f) => f.name === n), n);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length);
+  for (const f of sw) assert(Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name);
+  const hit = (q) => sw.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); });
+  for (const [q, n] of [["ladoo", 8], ["halwa", 8], ["barfi", 8], ["kheer", 6], ["payasam", 3], ["ice cream", 5], ["kulfi", 3], ["cake", 3], ["chocolate", 3]]) assert(hit(q).length >= n, q + " " + hit(q).length);
+});
 test("burn ways: outdoor and at-home options, minutes grow with the calories, rep moves come with rep counts", () => {
   const a = Calc.burnWays(150, 80), b = Calc.burnWays(300, 80);
   assert(a.some((w) => w.where === "out") && a.filter((w) => w.where === "home").length >= 4);
