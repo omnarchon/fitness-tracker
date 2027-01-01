@@ -1006,7 +1006,7 @@ test("build my body: a build plan works with the existing journey (gaining towar
   assert(p.deficit < 0 && p.weeklyKg < 0, "gain: deficit and weeklyKg are negative like other gain plans");
 });
 test("build my body: an Egg or Non-veg diet gets egg and meat dishes all week, never paneer or tofu swaps in their place", () => {
-  const meat = /chicken|fish|prawn|mutton|keema|sausage|meen/i, egg = /egg|omelette/i, dairyVeg = /paneer|tofu|soya/i;
+  const meat = /chicken|fish|prawn|mutton|keema|kheema|sausage|meen|macher|kosha|chingri|seekh|kebab|rogan|biryani|tandoori/i, egg = /egg|omelette/i, dairyVeg = /paneer|tofu|soya/i;
   for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 }), Object.assign({}, BUILD, { weightKg: 90, heightCm: 180, to: "muscular" })]) {
     const pl = Physique.plan(w);
     for (let seed = 0; seed < 14; seed++) {
@@ -1032,4 +1032,17 @@ test("more Indian non-veg breakfast options: egg, keema, kebab, Kerala, Goan, Be
   for (const [q, min] of [["kheema", 4], ["anda", 15], ["kothu", 2], ["haleem", 2], ["nihari", 1], ["appam", 6], ["kebab", 6], ["omelette", 6], ["sausage", 5]]) assert(hit(q).length >= min, q + " " + hit(q).length);
   const meat = /chicken|fish|prawn|mutton|keema|kheema|sausage|meen/i, nb = Physique.COMBOS.Breakfast.nonveg; assert(nb.length >= 12, "non-veg breakfast combos " + nb.length);
   for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 })]) { const pl = Physique.plan(w), firsts = new Set(); for (let s = 0; s < 21; s++) { const b = Physique.mealPlan(pl, "nonveg", s).meals[0]; assert(b.items.some((i) => meat.test(i.name)), "non-veg breakfast day " + s + ": " + b.items.map((i) => i.name)); firsts.add(b.items.map((i) => i.name).join("|")); } assert(firsts.size >= 8, "varied breakfasts: " + firsts.size); }
+});
+test("more Indian non-veg lunch and dinner options: regional curries, fish, mutton and pork dishes, full meals and thalis, biryanis and pulaos, and the Non-veg meal plan draws on them", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n), at = (n, c) => { const f = byName(n); assert(f, n); assert(c === "meal" ? ["meal", "rice", "roti"].includes(f.cat) : f.cat === c, n + " is " + f.cat); assert(Math.abs(f.kcal - (4 * f.p + 4 * f.c + 9 * f.f)) <= 1, n + " kcal matches its macros"); return f; };
+  for (const n of ["Chicken kosha (Bengali)", "Kodi kura (Andhra chicken curry)", "Saoji chicken curry", "Pandhra rassa (white chicken curry)", "Kosha mangsho (Bengali mutton)", "Safed maas", "Junglee maas", "Gushtaba (Kashmiri meatballs)", "Ilish (hilsa) curry", "Bhetki paturi", "Chingri malaikari", "Macha besara (Odia fish curry)", "Karimeen pollichathu".replace("Karimeen pollichathu", "Meen mulakittathu"), "Chemmeen roast (Kerala prawn roast)", "Pomfret tawa fry", "Masor tenga (Assamese sour fish curry)", "Duck curry (Assamese)", "Pork sorpotel", "Muttai kuzhambu (Tamil egg curry)"]) at(n, "nonveg");
+  for (const n of ["Butter chicken with 2 naan", "Laal maas with 2 bajra roti", "Macher jhol with rice", "Bengali mutton thali", "Kerala fish meal (rice, meen curry, thoran, fry)", "Chettinad non-veg meal (rice, chicken curry, rasam)", "Andhra non-veg meal (rice, chicken kodi kura, pappu, rasam)", "Kolhapuri mutton thali", "Chicken breast with 2 roti and sabzi (gym meal)", "Low-oil chicken curry with 2 roti", "Tandoori fish with salad and 2 roti"]) at(n, "meal");
+  for (const n of ["Thalassery chicken dum biryani", "Dindigul thalappakatti biryani", "Lucknowi mutton biryani", "Kolkata mutton biryani (with potato and egg)", "Chicken tehri"]) at(n, "rice");
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "names are unique");
+  assert(FOODS.filter((f) => f.cat === "nonveg").length >= 270 && FOODS.filter((f) => ["meal", "rice", "roti"].includes(f.cat)).length >= 490);
+  const hit = (q) => FOODS.filter((f) => normQuery(q).split(" ").every((w) => (f.name + " " + (f.alias || "")).toLowerCase().includes(w)));
+  for (const [q, min] of [["hilsa", 2], ["ilish", 3], ["laal maas", 2], ["saoji", 2], ["thalappakatti", 1], ["kosha", 4], ["sorpotel", 1], ["gym meal", 1], ["kolhapuri", 4], ["pollichathu", 2]]) assert(hit(q).length >= min, q + " " + hit(q).length);
+  const meat = /chicken|fish|prawn|mutton|keema|kheema|sausage|meen|macher|kosha|chingri|seekh|kebab|rogan|biryani|tandoori/i;
+  const nl = Physique.COMBOS.Lunch.nonveg, nd = Physique.COMBOS.Dinner.nonveg; assert(nl.length >= 18 && nd.length >= 18, nl.length + " / " + nd.length);
+  for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 })]) { const pl = Physique.plan(w), lunches = new Set(), dinners = new Set(); for (let s = 0; s < 28; s++) { const m = Physique.mealPlan(pl, "nonveg", s); assert(m.meals[2].items.some((i) => meat.test(i.name)) && m.meals[4].items.some((i) => meat.test(i.name)), "day " + s); lunches.add(m.meals[2].items.map((i) => i.name).join("|")); dinners.add(m.meals[4].items.map((i) => i.name).join("|")); } assert(lunches.size >= 10 && dinners.size >= 10, lunches.size + " lunches, " + dinners.size + " dinners"); }
 });
