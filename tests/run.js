@@ -854,3 +854,15 @@ test("more beverages and lassi: a Lassi & chaas kind with flavoured lassis and r
   const keys = DRINKS.map((d) => d.name + "|" + d.unit); assert.equal(new Set(keys).size, keys.length);
 });
 
+test("more Indian pickles and chutneys: regional achar, chutneys, podis, thokku, raita and simple sides sit under Pickles, chutneys & sides with small, sensible servings", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n);
+  const ch = FOODS.filter((f) => f.cat === "chutney"); assert(ch.length >= 140, String(ch.length));
+  assert.equal(FOOD_CATS.find((c) => c[0] === "chutney")[1], "Pickles, chutneys & sides");
+  for (const n of ["Mango pickle, Andhra (avakaya)", "Chhundo", "Methia keri", "Lime pickle, Kerala", "Gobhi gajar shalgam pickle", "Stuffed red chilli pickle", "Kair sangri pickle", "Fish pickle (meen achar)", "Chicken pickle, Andhra", "Coconut chutney, red", "Curry leaf chutney", "Gongura pachadi", "Allam pachadi (ginger chutney)", "Peanut garlic chutney", "Walnut chutney", "Tomato khejur chutney", "Amla murabba", "Curry leaf podi", "Moringa leaf podi", "Tomato thokku", "Inji puli", "Burani raita", "Mango pachadi, Kerala", "Laccha pyaaz with lemon", "Fried curd chillies (mor milagai)"]) assert.equal((byName(n) || {}).cat, "chutney", n);
+  const hit = (q) => FOODS.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.toLowerCase().split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); }).map((f) => f.name);
+  for (const [q, min] of [["pickle", 40], ["chutney", 35], ["podi", 8], ["thokku", 6], ["raita", 15], ["achar", 6], ["pachadi", 5], ["murabba", 3]]) assert(hit(q).length >= min, q + " " + hit(q).length);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
+  for (const f of ch) assert(f.kcal >= 0 && f.kcal < 400 && f.g > 0 && Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name);
+  for (const f of ch.filter((x) => /pickle|thokku|podi/i.test(x.name) && x.g <= 20 && !/with oil/.test(x.name))) assert(f.kcal < 70, f.name + " is a small serving");
+});
+
