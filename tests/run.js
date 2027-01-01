@@ -749,3 +749,17 @@ test("more Indian non-veg: chicken, mutton, pork, beef, fish, prawn and egg dish
   for (const f of nv) assert(f.kcal > 50 && f.kcal < 1200 && f.p > 5 && f.g > 0, f.name);
 });
 
+test("more Indian vegetarian dishes: paneer, kofta, mixed veg, potato, greens and regional sabzis and gravies are under Veg curries, and none of it is non-veg", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n);
+  const curry = FOODS.filter((f) => f.cat === "curry"); assert(curry.length >= 300, String(curry.length));
+  assert.equal(FOOD_CATS.find((c) => c[0] === "curry")[1], "Veg curries & sabzi");
+  for (const n of ["Paneer korma", "Chaman kaliya", "Hara paneer (green gravy)", "Palak kofta", "Veg kurma, hotel style", "Veg Diwani handi", "Banarasi dum aloo", "Gobi musallam", "Mushroom do pyaza", "Lal saag", "Vazhaipoo poriyal", "Gutti vankaya kura", "Mirchi ka salan", "Punjabi kadhi pakora", "Ringna batata nu shaak", "Bharli vangi", "Shukto", "Santula", "Erissery", "Gojju", "Dum olav", "Nadru yakhni", "Bhatt ki churkani", "Chamthong", "Bharwan karela"]) assert.equal((byName(n) || {}).cat, "curry", n);
+  for (const n of ["Veg Manchurian gravy", "Veg chowmein", "Manchurian rice", "Lemon coriander soup", "Veg kathi roll", "Masala pasta (Indian style, veg)"]) assert.equal((byName(n) || {}).cat, "dish", n);
+  const meat = /chicken|mutton|fish|prawn|\begg\b|keema|lamb|crab|pork|beef|gosht/i;
+  for (const f of curry.concat(FOODS.filter((x) => x.cat === "dish"))) assert(!meat.test(f.name) || /paneer|veg|soya|kofta/i.test(f.name), f.name + " looks non-veg but sits under a veg filter");
+  const hit = (q) => FOODS.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.toLowerCase().split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); }).map((f) => f.name);
+  for (const [q, min] of [["paneer", 55], ["kofta", 10], ["kurma", 5], ["brinjal", 8], ["gobi", 15], ["mushroom", 12], ["kadhi", 6], ["poriyal", 6], ["kootu", 4]]) assert(hit(q).length >= min, q + " " + hit(q).length);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
+  for (const f of curry) assert(f.kcal > 20 && f.kcal < 900 && f.g > 0, f.name);
+});
+
