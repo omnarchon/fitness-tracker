@@ -260,7 +260,7 @@
     h += '<section class="card"><h2>Macros</h2>' + macroBar("Protein", s.p, pl.protein, "var(--protein)") + macroBar("Carbs", s.c, pl.carbs, "var(--carbs)") + macroBar("Fat", s.f, pl.fat, "var(--fat)") + "</section>";
     h += mealsCard(s);
     const qa = recentFoods().slice(0, 6);
-    if (qa.length) h += '<section class="card"><h2>Quick add</h2><div class="qadd">' + qa.map((f) => '<button class="qa" data-act="quickAdd" data-name="' + esc(f.name) + '"><span>+ ' + esc(f.name) + "</span><small>" + n0(f.kcal) + " kcal</small></button>").join("") + "</div></section>";
+    if (qa.length) h += '<section class="card qa-card"><h2>Quick add</h2><p class="qa-hint">Tap to log one serving of what you eat most</p><div class="qadd">' + qa.map((f) => '<button class="qa" data-act="quickAdd" data-name="' + esc(f.name) + '"><span><i class="qa-plus" aria-hidden="true">+</i>' + esc(f.name) + "</span><small>" + n0(f.kcal) + " kcal</small></button>").join("") + "</div></section>";
     // 6. water and steps side by side, then the workout goal, weight and journey
     h += pairCard(s);
     if (isToday) { const j = Calc.journey(S, today()); h += workoutCard(Calc.workoutToday(S, today(), j)) + weightCard() + journeyCard(j); }
@@ -759,7 +759,7 @@
   }
   function listDrinks() {
     const k = ui.sheet.kind, q = (($("#ds") || {}).value || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    const row = (d) => '<div class="frow"><button class="item" data-act="pickDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + (q.length ? esc(KIND_LABEL[d.kind]) + " · " : "") + esc(d.unit) + " · " + d.ml + " ml" + (d.caf ? " · " + d.caf + " mg caffeine" : "") + "</small></span><b>" + n0(d.kcal) + '</b></button><button type="button" class="qadd" data-act="quickDrink" data-id="' + d.id + '" aria-label="Add 1 serving of ' + esc(d.name) + '">+</button></div>';
+    const row = (d) => '<div class="frow"><button class="item" data-act="pickDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + (q.length ? esc(KIND_LABEL[d.kind]) + " · " : "") + esc(d.unit) + " · " + d.ml + " ml" + (d.caf ? " · " + d.caf + " mg caffeine" : "") + "</small></span><b>" + n0(d.kcal) + '</b></button><button type="button" class="qplus" data-act="quickDrink" data-id="' + d.id + '" aria-label="Add 1 serving of ' + esc(d.name) + '">+</button></div>';
     if (q.length) {
       const list = FT.DRINKS.filter((d) => { const hw = (d.name + " " + KIND_LABEL[d.kind]).toLowerCase().split(/[^a-z0-9]+/); return q.every((w) => hw.some((h) => h.startsWith(w))); });
       $("#dres").innerHTML = list.length ? list.map(row).join("") : '<p class="muted pad">No match. Try another word.</p>'; return;
@@ -1333,7 +1333,7 @@
   function foodRow(f, tag) {
     const nm = esc(f.name);
     return '<div class="frow"><button class="item" data-act="pickFood" data-name="' + nm + '"><span class="nm">' + nm + "<small>" + (tag ? esc(tag) + " · " : "") + esc(f.unit) + " · P " + n0(f.p) + " C " + n0(f.c) + " F " + n0(f.f) + "</small></span><b>" + n0(f.kcal) + "</b></button>" +
-      (ui.swapId ? "" : '<button type="button" class="qadd" data-act="quickFood" data-name="' + nm + '" aria-label="Add 1 serving of ' + nm + '">+</button>') + "</div>";
+      (ui.swapId ? "" : '<button type="button" class="qplus" data-act="quickFood" data-name="' + nm + '" aria-label="Add 1 serving of ' + nm + '">+</button>') + "</div>";
   }
 
   function detailSheet(food, opts) {
