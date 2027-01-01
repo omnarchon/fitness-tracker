@@ -788,3 +788,13 @@ test("even more Indian fruits and vegetables: mango and banana varieties, region
   const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
 });
 
+test("even more Indian sweets: Bengali and Odia, Punjabi and Rajasthani, Maharashtrian and Gujarati, South Indian, frozen, restaurant and sugar-free desserts are listed under Sweets & desserts", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n);
+  const sw = FOODS.filter((f) => f.cat === "sweet"); assert(sw.length >= 250, String(sw.length));
+  for (const n of ["Nolen gur sandesh", "Langcha", "Patishapta", "Chhena gaja", "Kakara pitha", "Pinni", "Panjiri", "Aate ka halwa, Gurudwara prasad", "Mawa kachori", "Ghewar, plain", "Gajak", "Dink ladoo", "Laddu, Tirupati", "Puran poli, with ghee", "Modak, steamed (ukadiche)", "Bebinca", "Dharwad peda", "Holige (obbattu)", "Parippu pradhaman", "Adhirasam", "Bobbatlu", "Pootharekulu", "Matka kulfi", "Rabri falooda", "Sizzling brownie", "Gulab jamun cheesecake", "Stevia kheer", "Sugar-free rasgulla", "Dry fruit barfi, sugar-free", "Banana halwa"]) assert.equal((byName(n) || {}).cat, "sweet", n);
+  const hit = (q) => FOODS.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.toLowerCase().split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); }).map((f) => f.name);
+  for (const [q, min] of [["halwa", 20], ["ladoo", 25], ["barfi", 12], ["payasam", 5], ["kheer", 10], ["pitha", 6], ["kulfi", 4], ["sugar free", 5], ["pradhaman", 3], ["sandesh", 3]]) assert(hit(q).length >= min, q + " " + hit(q).length);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
+  for (const f of sw) assert(f.kcal > 20 && f.kcal < 900 && f.g > 0 && Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name);
+});
+
