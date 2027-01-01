@@ -523,15 +523,16 @@ test("more Indian fruits and vegetables: dry fruits, regional fruits, gourds, be
   for (const [q, n] of [["mango", 3], ["gourd", 6], ["beans", 3], ["salad", 5], ["leaves", 4], ["dates", 1], ["methi", 1], ["arbi", 2], ["mushroom", 1]]) assert(hit(q).length >= n, q + " " + hit(q).length);
 });
 test("more drinks: milk and shakes, desi coolers, cafe coffee, herbal tea and packaged sherbets are listed by kind", () => {
-  assert.deepEqual(DRINK_KINDS.map((k) => k[0]), ["water", "tea", "coffee", "juice", "soft", "milk", "desi", "other"]);
+  assert.deepEqual(DRINK_KINDS.map((k) => k[0]), ["water", "tea", "coffee", "juice", "soft", "milk", "lassi", "desi", "other"]);
   assert(DRINKS.length >= 240, String(DRINKS.length));
   const by = (k) => DRINKS.filter((d) => d.kind === k).map((d) => d.name);
   const has = (k, names) => names.forEach((n) => assert(by(k).includes(n), k + ": " + n));
   has("tea", ["Elaichi (cardamom) chai", "Noon chai (Kashmiri pink tea)", "Hibiscus tea", "Masala chai latte (cafe)", "Sulaimani chai"]);
   has("coffee", ["Filter coffee, no sugar", "Dalgona coffee", "Iced latte", "Cortado", "Decaf coffee"]);
   has("juice", ["Jamun juice", "Mixed vegetable juice", "ABC juice (apple, beetroot, carrot)", "Fresh lime soda, sweet", "Lemonade"]);
-  has("milk", ["Milk, toned", "Milk, full cream (gold)", "Kesar (saffron) milk", "Chikoo shake", "Oreo shake", "Lassi, plain (sada)", "Mango lassi", "Thandai", "Protein shake, ready to drink"]);
-  has("desi", ["Jaljeera", "Aam panna", "Nimbu shikanji (masala lemonade)", "Neer mor (spiced buttermilk)", "Jigarthanda", "Panakam", "Ragi malt (ragi ambali)", "Jeera water", "Goli soda", "Paper Boat Aam Panna"]);
+  has("milk", ["Milk, toned", "Milk, full cream (gold)", "Kesar (saffron) milk", "Chikoo shake", "Oreo shake", "Thandai", "Protein shake, ready to drink"]);
+  has("lassi", ["Lassi, plain (sada)", "Mango lassi", "Buttermilk / chaas", "Neer mor (spiced buttermilk)", "Masala chaas"]);
+  has("desi", ["Jaljeera", "Aam panna", "Nimbu shikanji (masala lemonade)", "Jigarthanda", "Panakam", "Ragi malt (ragi ambali)", "Jeera water", "Goli soda", "Paper Boat Aam Panna"]);
   has("soft", ["Sprite Zero", "Campa Cola", "Kombucha"]);
   assert(by("other").includes("Electrolyte / ORS"));
   const keys = DRINKS.map((d) => d.name + "|" + d.unit); assert.equal(new Set(keys).size, keys.length, "no drink is listed twice with the same serving");
@@ -835,5 +836,21 @@ test("more Indian rice dishes and biryani: regional biryanis, pulaos, flavoured 
   for (const [q, min] of [["biryani", 55], ["pulao", 25], ["khichdi", 20], ["rice", 60], ["sadam", 12], ["bhaat", 6], ["millet", 3]]) assert(hit(q).length >= min, q + " " + hit(q).length);
   const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
   for (const f of rice) assert(f.kcal > 20 && f.kcal < 1200 && f.g > 0 && Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name);
+});
+
+test("more beverages and lassi: a Lassi & chaas kind with flavoured lassis and regional buttermilks, plus more desi coolers, tea, coffee, juice and shakes", () => {
+  assert.equal(DRINK_KINDS.find((k) => k[0] === "lassi")[1], "Lassi & chaas");
+  const by = (k) => DRINKS.filter((d) => d.kind === k).map((d) => d.name);
+  const has = (k, names) => names.forEach((n) => assert(by(k).includes(n), k + ": " + n));
+  assert(by("lassi").length >= 55, String(by("lassi").length)); assert(DRINKS.length >= 390, String(DRINKS.length));
+  has("lassi", ["Banana lassi", "Amritsari sweet lassi with malai", "Jaipuri lassi (clay cup)", "Banarasi thandai lassi", "Paan lassi", "Protein lassi", "Sattu lassi", "Sugar-free lassi", "Chaas, Gujarati (thin)", "Majjige (Karnataka buttermilk)", "Sambaram (Kerala buttermilk)", "Taak (Maharashtrian buttermilk)", "Bengali ghol", "Bihari mattha", "Torani (Odia fermented rice water)"]);
+  has("desi", ["Lemon barley sherbet", "Panagam (Rama Navami)", "Pana (Odia sherbet)", "Kairi panna, Rajasthani", "Thandai, Banarasi", "Jeera soda", "Kala khatta soda"]);
+  has("tea", ["Kadak chai", "Tandoori chai (kulhad)", "Darjeeling tea, black", "Kangra tea (green)", "Lemongrass tea", "Karak chai"]);
+  has("coffee", ["Kumbakonam degree coffee", "Mysore filter coffee", "Karupatti coffee", "Chukku kaapi (dry ginger coffee)", "Bulletproof coffee"]);
+  has("juice", ["Karela juice (bitter gourd)", "Carrot ginger juice", "Green juice (spinach, cucumber, apple)", "Giloy juice", "Pomegranate juice, fresh"]);
+  has("milk", ["Pista milk", "Date milkshake", "Sattu protein shake", "Golden latte (turmeric latte)", "Royal falooda", "Mango mastani (Pune)"]);
+  for (const d of DRINKS.filter((x) => x.kind === "lassi")) assert(!/lassi|chaas/i.test(d.name) || d.ml >= 100, d.name);
+  for (const d of DRINKS.filter((x) => x.kind === "lassi" && /chaas|buttermilk|majjige|taak|ghol|mattha/i.test(x.name))) assert(d.kcal < 120, d.name + " should be a light drink");
+  const keys = DRINKS.map((d) => d.name + "|" + d.unit); assert.equal(new Set(keys).size, keys.length);
 });
 

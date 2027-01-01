@@ -511,7 +511,7 @@
   const qtyText = (x) => (x.mode === "g" ? n1(x.qty) + " g" : n1(x.qty) + " × " + x.unit);
 
   // ---------- Drinks ----------
-  const KIND_LABEL = { water: "Water", tea: "Tea", coffee: "Coffee", juice: "Juice", soft: "Soft drinks", milk: "Milk & shakes", desi: "Desi coolers", other: "Other" };
+  const KIND_LABEL = { water: "Water", tea: "Tea", coffee: "Coffee", juice: "Juice", soft: "Soft drinks", milk: "Milk & shakes", lassi: "Lassi & chaas", desi: "Desi coolers", other: "Other" };
   const drinkText = (d) => (d.kind === "water" ? "Water" : n1(d.qty) + " × " + d.unit + " · " + n0(d.kcal) + " kcal" + (d.caf ? " · " + n0(d.caf) + " mg caffeine" : ""));
   const WAVE = "M-120 0q15-8 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0V200H-120z";
   function waterGlass(pct, from) {
@@ -681,7 +681,7 @@
       (pr.countOtherFluids ? '<p class="muted">Includes tea, coffee and juice.</p>' : "") + paceNote(s) +
       '<div class="row-btns tight"><button class="btn sm" data-act="addWater" data-ml="250">+250</button><button class="btn sm" data-act="addWater" data-ml="500">+500</button><button class="btn sm" data-act="addWater" data-ml="1000">+1 L</button></div><button class="link" data-act="drinkAdd" data-kind="water">Enter another amount</button></div></section>';
     ui.lastWater = pct;
-    h += '<section class="card"><h2>Tea, coffee, soft drinks and more</h2>' + ["tea", "coffee", "juice", "soft", "milk", "desi", "other"].map((k) => {
+    h += '<section class="card"><h2>Tea, coffee, soft drinks and more</h2>' + ["tea", "coffee", "juice", "soft", "milk", "lassi", "desi", "other"].map((k) => {
       const list = s.drinks.filter((d) => d.kind === k), ml = list.reduce((a, d) => a + d.ml, 0), kc = list.reduce((a, d) => a + d.kcal, 0), n = list.reduce((a, d) => a + d.qty, 0), us = usualDrink(k);
       return '<div class="drow"><i class="dot k-' + k + '"></i><span class="nm">' + KIND_LABEL[k] + "<small>" + (list.length ? n1(n) + (n === 1 ? " serving" : " servings") + " · " + n0(ml) + " ml · " + n0(kc) + " kcal" : us ? "Nothing yet · usual: " + esc(us.name) : "Nothing yet") + "</small></span>" +
         (us ? '<button class="btn sm round" data-act="drinkAgain" data-kind="' + k + '" aria-label="Add one more ' + esc(us.name) + '">+1</button>' : "") + '<button class="btn sm ghost" data-act="drinkAdd" data-kind="' + k + '">+ Add</button></div>';
@@ -701,7 +701,7 @@
   function drinkPicker(kind) {
     if (kind === "water") { ui.sheet = { date: ui.date }; drinkDetail(FT.WATER, null); return; }
     ui.sheet = { kind, date: ui.date };
-    const chips = ["water", "tea", "coffee", "juice", "soft", "milk", "desi", "other"].map((k) => '<button type="button" class="cat' + (k === kind ? " on" : "") + '" data-act="dKind" data-k="' + k + '">' + KIND_LABEL[k] + "</button>").join("");
+    const chips = ["water", "tea", "coffee", "juice", "soft", "milk", "lassi", "desi", "other"].map((k) => '<button type="button" class="cat' + (k === kind ? " on" : "") + '" data-act="dKind" data-k="' + k + '">' + KIND_LABEL[k] + "</button>").join("");
     openSheet("Add a drink", '<input id="ds" class="search" type="search" placeholder="Search drinks: pepsi, maaza, chai, lassi" autocomplete="off" autocapitalize="off" enterkeyhint="search"><div class="cats" id="dcats">' + chips + '</div><div id="dres"></div>', () => { listDrinks(); $("#ds").addEventListener("input", listDrinks); });
   }
   function listDrinks() {
