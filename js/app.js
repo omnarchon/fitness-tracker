@@ -803,7 +803,7 @@
     if (isToday) h += workoutCard(Calc.workoutToday(S, today(), Calc.journey(S, today())));
     h += '<section class="card"><div class="meal-h"><h2>Workouts</h2><span>' + n0(s.actMin) + " / " + n0(goalMin) + " min</span></div>" +
       '<button type="button" class="searchbar" data-act="actSearch"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search ' + Calc.ACTIVITIES.length + ' workouts: chin tucks, bench press…</span></button>' +
-      '<div class="cats quick-cats">' + [["Neck & shoulders", "Neck & shoulders"], ["Home workouts", "Home"], ["Gym workouts", "Gym"], ["Indian workouts", "Indian"]].map((c) => '<button type="button" class="cat" data-act="actOpenCat" data-c="' + esc(c[0]) + '">' + esc(c[1]) + "</button>").join("") + "</div>";
+      '<div class="cats quick-cats">' + [["Neck & shoulders", "Neck & shoulders"], ["Home workouts", "Home"], ["Gym workouts", "Gym"], ["Indian workouts", "Indian"], ["Yoga", "Yoga"]].map((c) => '<button type="button" class="cat" data-act="actOpenCat" data-c="' + esc(c[0]) + '">' + esc(c[1]) + "</button>").join("") + "</div>";
     h += acts.length ? acts.map((x) => swRow("act", x.id, '<button class="item" data-act="editAct" data-id="' + x.id + '"><span class="nm">' + esc(x.type) + "<small>" + esc(actText(x)) + "</small></span><b>" + n0(x.kcal) + "</b></button>")).join("") + '<p class="hint">Swipe a row left to delete it.</p>' : '<p class="muted pad">No workouts logged for this day.</p>';
     h += '<button class="add-row" data-act="addActivity">+ Log a workout</button></section>';
     const stp = pr.stepsGoal ? Math.min(100, (s.steps / pr.stepsGoal) * 100) : 0;
@@ -1496,11 +1496,11 @@
   function activityPicker(entry, opts) {
     opts = opts || {};
     ui.sheet = { editing: entry || null, cat: opts.cat || "All" };
-    const body = '<input id="as" class="search" type="search" placeholder="Search: chin tucks, bench press, treadmill, yoga" autocomplete="off" autocapitalize="off" enterkeyhint="search">' +
-      '<div class="cats" id="acats">' + ["All"].concat(Calc.ACT_GROUPS, Calc.ACT_CATS).map((c) => '<button type="button" class="cat' + (c === ui.sheet.cat ? " on" : "") + '" data-act="actCat" data-c="' + esc(c) + '">' + esc(c) + "</button>").join("") + '</div><div id="ares"></div>';
+    const body = '<div class="pick-top"><input id="as" class="search" type="search" placeholder="Search: chin tucks, bench press, treadmill, yoga" autocomplete="off" autocapitalize="off" enterkeyhint="search">' +
+      '<div class="cats" id="acats">' + ["All"].concat(Calc.ACT_GROUPS, Calc.ACT_CATS).map((c) => '<button type="button" class="cat' + (c === ui.sheet.cat ? " on" : "") + '" data-act="actCat" data-c="' + esc(c) + '">' + esc(c) + "</button>").join("") + '</div></div><div id="ares"></div>';
     openSheet("Choose a workout", body, () => {
       listActs(); $("#as").addEventListener("input", listActs);
-      const on = document.querySelector("#acats .cat.on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" });
+      centerChip(document.querySelector("#acats .cat.on"), true);
       if (opts.focus) $("#as").focus();
     });
   }
@@ -1912,7 +1912,7 @@
     addActivity() { activityPicker(null); },
     actSearch() { activityPicker(null, { focus: true }); },
     actOpenCat(el) { activityPicker(null, { cat: el.dataset.c }); },
-    actCat(el) { ui.sheet.cat = el.dataset.c; document.querySelectorAll("#acats .cat").forEach((b) => b.classList.toggle("on", b === el)); listActs(); },
+    actCat(el) { ui.sheet.cat = el.dataset.c; document.querySelectorAll("#acats .cat").forEach((b) => b.classList.toggle("on", b === el)); listActs(); centerChip(el); const sb = document.querySelector(".sheet-b"); if (sb) sb.scrollTop = 0; },
     pickAct(el) { const a = Calc.ACT_BY_ID[el.dataset.id]; if (a) activityDetail(a, null); },
     editAct(el) { const e = S.exercise.find((x) => x.id === el.dataset.id); if (e) activityDetail(actFor(e), e); },
     amode(el) { const st = ui.sheet, m = el.dataset.m; if (st.mode === m) return; st.mode = m; $("#aq").value = m === "count" ? UNIT_DEFAULT[st.act.unit] : 30; refreshAct(); },
