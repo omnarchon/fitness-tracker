@@ -55,7 +55,7 @@
       const nm = f.name.toLowerCase();
       scored.push([(f.custom ? -2 : 0) + (nm.startsWith(toks[0]) ? 0 : nm.includes(toks[0]) ? 1 : 2), f]);
     }
-    return scored.sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length).slice(0, 40).map((x) => x[1]);
+    const sorted = scored.sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length), out = sorted.slice(0, 40).map((x) => x[1]); out.total = sorted.length; return out;
   }
   const num = (id) => { const el = $("#" + id); const v = el ? parseFloat(String(el.value).replace(",", ".")) : NaN; return isNaN(v) ? null : v; };
   const val = (id) => { const el = $("#" + id); return el ? el.value.trim() : ""; };
@@ -138,6 +138,18 @@
     const e = S[key][i], h = row.offsetHeight; row.style.height = h + "px"; void row.offsetHeight; row.classList.add("gone"); row.style.height = "0px";
     setTimeout(() => { const j = S[key].findIndex((x) => x.id === e.id); if (j >= 0) S[key].splice(j, 1); commit(); render(); toast("Deleted " + label(e), () => { S[key].splice(Math.min(i, S[key].length), 0, e); commit(); render(); }); }, calm() ? 0 : 230);
   }
+  // Swipe the page sideways to move between days (Today, Food, Drinks and Activity).
+  (function daySwipe() {
+    let st = null;
+    const ok = (t) => ["today", "food", "drinks", "move"].includes(ui.tab) && !document.body.classList.contains("sheet-open") && !t.closest("input, textarea, select, svg, canvas, .cats, .swrow, .seg, .chart, .scroll-x, [data-noswipe]");
+    document.addEventListener("touchstart", (e) => { if (e.touches.length !== 1 || !ok(e.target)) { st = null; return; } const t = e.touches[0]; st = { x: t.clientX, y: t.clientY, t: Date.now() }; }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      if (!st) return; const t = e.changedTouches[0], dx = t.clientX - st.x, dy = t.clientY - st.y, dt = Date.now() - st.t; st = null;
+      if (Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.5 || dt > 700) return;
+      const n = dx > 0 ? -1 : 1, d = Calc.addDays(ui.date, n); if (d > today()) return;
+      ui.date = d; ui.enter = true; ui.dir = n; window.scrollTo(0, 0); render();
+    }, { passive: true });
+  })();
   (function swipeSetup() {
     let st = null;
     document.addEventListener("pointerdown", (e) => {
@@ -484,7 +496,7 @@
   }
   function viewFood() {
     const s = Calc.daySummary(S, ui.date), pl = S.plan, over = s.eaten > s.budget, pct = s.budget ? Math.min(100, (s.eaten / s.budget) * 100) : 0, empty = !s.foods.length;
-    let h = '<section class="card fsum"><div class="fs-top"><p class="fs-k"><b class="cu" data-to="' + Math.round(s.eaten) + '">' + n0(s.eaten) + "</b><span> / " + n0(s.budget) + ' kcal</span></p><span class="pill ' + (over ? "over" : "ok") + '">' + (over ? n0(s.eaten - s.budget) + " over" : n0(Math.max(0, s.left)) + " left") + '</span></div><div class="pbar"><i style="width:' + pct + "%;background:" + (over ? "var(--over)" : fillOf("var(--accent)")) + '"></i></div><div class="fs-macros">' +
+    let h = '<section class="card fsum"><div class="fs-top"><p class="fs-k"><b class="cu" data-to="' + Math.round(s.eaten) + '">' + n0(s.eaten) + "</b><span> / " + n0(s.budget) + ' kcal</span></p><span class="pill ' + (over ? "over" : "ok") + '">' + (over ? n0(s.eaten - s.budget) + " over" : n0(Math.max(0, s.left)) + " left") + '</span></div>' + (s.extra > 0.5 ? '<p class="fs-note">Includes +' + n0(s.extra) + " kcal from extra exercise</p>" : "") + '<div class="pbar"><i style="width:' + pct + "%;background:" + (over ? "var(--over)" : fillOf("var(--accent)")) + '"></i></div><div class="fs-macros">' +
       [["Protein", s.p, pl.protein, "var(--protein)"], ["Carbs", s.c, pl.carbs, "var(--carbs)"], ["Fat", s.f, pl.fat, "var(--fat)"]].map((m) => '<div class="fsm"><span>' + m[0] + "</span><b>" + n0(m[1]) + "<small> / " + n0(m[2]) + ' g</small></b><span class="pbar thin"><i style="width:' + Math.min(100, m[2] ? (m[1] / m[2]) * 100 : 0) + "%;background:" + m[3] + '"></i></span></div>').join("") + "</div></section>";
     h += '<div class="ftools"><button class="btn sm' + (empty ? "" : " ghost") + '" data-act="copyOpen">' + (ui.date === today() ? "Copy yesterday's meals" : "Copy the day before") + '</button><button class="btn sm ghost" data-act="savedOpen">Saved meals' + (S.savedMeals.length ? " (" + S.savedMeals.length + ")" : "") + "</button></div>";
     const prevDay = Calc.addDays(ui.date, -1);
@@ -702,11 +714,11 @@
     if (kind === "water") { ui.sheet = { date: ui.date }; drinkDetail(FT.WATER, null); return; }
     ui.sheet = { kind, date: ui.date };
     const chips = ["water", "tea", "coffee", "juice", "soft", "milk", "lassi", "desi", "other"].map((k) => '<button type="button" class="cat' + (k === kind ? " on" : "") + '" data-act="dKind" data-k="' + k + '">' + KIND_LABEL[k] + "</button>").join("");
-    openSheet("Add a drink", '<input id="ds" class="search" type="search" placeholder="Search drinks: pepsi, maaza, chai, lassi" autocomplete="off" autocapitalize="off" enterkeyhint="search"><div class="cats" id="dcats">' + chips + '</div><div id="dres"></div>', () => { listDrinks(); $("#ds").addEventListener("input", listDrinks); });
+    openSheet("Add a drink", '<div class="pick-top"><input id="ds" class="search" type="search" placeholder="Search drinks: pepsi, maaza, chai, lassi" autocomplete="off" autocapitalize="off" enterkeyhint="search"><div class="cats" id="dcats">' + chips + '</div></div><div id="dres"></div>', () => { listDrinks(); $("#ds").addEventListener("input", listDrinks); centerChip(document.querySelector("#dcats .cat.on"), true); });
   }
   function listDrinks() {
     const k = ui.sheet.kind, q = (($("#ds") || {}).value || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    const row = (d) => '<button class="item" data-act="pickDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + (q.length ? esc(KIND_LABEL[d.kind]) + " · " : "") + esc(d.unit) + " · " + d.ml + " ml" + (d.caf ? " · " + d.caf + " mg caffeine" : "") + "</small></span><b>" + n0(d.kcal) + "</b></button>";
+    const row = (d) => '<div class="frow"><button class="item" data-act="pickDrink" data-id="' + d.id + '"><span class="nm">' + esc(d.name) + "<small>" + (q.length ? esc(KIND_LABEL[d.kind]) + " · " : "") + esc(d.unit) + " · " + d.ml + " ml" + (d.caf ? " · " + d.caf + " mg caffeine" : "") + "</small></span><b>" + n0(d.kcal) + '</b></button><button type="button" class="qadd" data-act="quickDrink" data-id="' + d.id + '" aria-label="Add 1 serving of ' + esc(d.name) + '">+</button></div>';
     if (q.length) {
       const list = FT.DRINKS.filter((d) => { const hw = (d.name + " " + KIND_LABEL[d.kind]).toLowerCase().split(/[^a-z0-9]+/); return q.every((w) => hw.some((h) => h.startsWith(w))); });
       $("#dres").innerHTML = list.length ? list.map(row).join("") : '<p class="muted pad">No match. Try another word.</p>'; return;
@@ -1235,7 +1247,7 @@
     ui.sheet = { meal, date: ui.date, fcat: "all" };
     const cnt = (c) => FT.FOODS.filter((f) => f.cat === c).length;
     const chips = '<div class="cats" id="fcats"><button type="button" class="cat on" data-act="foodCat" data-c="all">All</button>' + FT.FOOD_CATS.map((c) => '<button type="button" class="cat" data-act="foodCat" data-c="' + c[0] + '">' + esc(c[1]) + " " + cnt(c[0]) + "</button>").join("") + "</div>";
-    const body = '<input id="fs" class="search" type="search" placeholder="Search foods, e.g. dal, mango, carrot" autocomplete="off" autocapitalize="off" enterkeyhint="search">' + chips + '<div id="fres"></div><button class="btn ghost block" data-act="customFood">Create a custom food</button><button class="btn ghost block" data-act="savedOpen" data-slot="' + esc(meal) + '">Saved meals</button>';
+    const body = '<div class="pick-top"><input id="fs" class="search" type="search" placeholder="Search foods, e.g. dal, mango, carrot" autocomplete="off" autocapitalize="off" enterkeyhint="search">' + chips + '</div><div id="fres"></div><button class="btn ghost block" data-act="customFood">Create a custom food</button><button class="btn ghost block" data-act="savedOpen" data-slot="' + esc(meal) + '">Saved meals</button>';
     openSheet("Add to " + meal.toLowerCase(), body, () => { listFoods(""); $("#fs").addEventListener("input", (e) => listFoods(e.target.value)); });
   }
   function listFoods(q) {
@@ -1243,19 +1255,42 @@
     const fcat = ui.sheet && ui.sheet.fcat;
     if (!q.trim() && fcat && fcat !== "all") {
       const items = FT.FOODS.filter((f) => f.cat === fcat).sort((a, b) => a.name.localeCompare(b.name));
-      $("#fres").innerHTML = items.map(foodRow).join(""); return;
+      $("#fres").innerHTML = items.map((f) => foodRow(f)).join(""); return;
     }
-    if (q.trim()) { list = searchFoods(q); if (!list.length) { $("#fres").innerHTML = '<p class="muted pad">No match. Try another word, or create a custom food below.</p>'; return; } }
+    if (q.trim()) {
+      list = searchFoods(q);
+      if (!list.length) { const nm = q.trim().slice(0, 40); $("#fres").innerHTML = '<p class="muted pad">Nothing found for “' + esc(nm) + '”. Try another spelling, or add it yourself.</p><button class="btn block" data-act="customFood" data-name="' + esc(nm) + '">Create “' + esc(nm) + '” as a custom food</button>'; return; }
+      $("#fres").innerHTML = list.map((f) => foodRow(f, f.custom ? "My food" : catLabel(f.cat))).join("") + (list.total > list.length ? '<p class="muted pad cut">Showing the best ' + list.length + " of " + list.total + " matches. Type more letters or pick a filter to narrow them down.</p>" : ""); return;
+    }
     else {
       const rec = recentFoods(), common = COMMON.map((n) => FT.FOODS.find((f) => f.name === n)).filter(Boolean);
       list = []; const seen = new Set();
-      const sec = (t, arr) => { const a = arr.filter((f) => !seen.has(f.name)); a.forEach((f) => seen.add(f.name)); return a.length ? '<h3>' + t + "</h3>" + a.map(foodRow).join("") : ""; };
+      const sec = (t, arr) => { const a = arr.filter((f) => !seen.has(f.name)); a.forEach((f) => seen.add(f.name)); return a.length ? '<h3>' + t + "</h3>" + a.map((f) => foodRow(f)).join("") : ""; };
       $("#fres").innerHTML = sec("My foods", S.myFoods) + sec("Recent", rec) + sec("Common", common);
       return;
     }
-    $("#fres").innerHTML = list.map(foodRow).join("");
+    $("#fres").innerHTML = list.map((f) => foodRow(f)).join("");
   }
-  function foodRow(f) { return '<button class="item" data-act="pickFood" data-name="' + esc(f.name) + '"><span class="nm">' + esc(f.name) + "<small>" + esc(f.unit) + " · P " + n0(f.p) + " C " + n0(f.c) + " F " + n0(f.f) + "</small></span><b>" + n0(f.kcal) + "</b></button>"; }
+  // Keep the chosen chip in view when the row of filters is wider than the screen.
+  function centerChip(el, instant) {
+    const box = el && el.parentElement; if (!box) return;
+    const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(), calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollBy({ left: r.left - b.left - (b.width - r.width) / 2, behavior: instant || calm ? "auto" : "smooth" });
+  }
+  const catLabel = (c) => { const x = FT.FOOD_CATS.find((k) => k[0] === c); return x ? x[1] : ""; };
+  // "3 added" counter in the sheet header while adding several things with the + buttons.
+  function updateAddedPill() {
+    const h = document.querySelector(".sheet-h h2"); if (!h) return;
+    const n = (ui.sheet && ui.sheet.added) || 0; let p = h.querySelector(".added-pill");
+    if (!n) { if (p) p.remove(); } else { if (!p) { p = document.createElement("span"); p.className = "added-pill"; h.appendChild(p); } p.textContent = n + " added"; p.classList.remove("pop"); void p.offsetWidth; p.classList.add("pop"); }
+    const cb = document.querySelector(".sheet-h .icon-btn"); if (cb) cb.textContent = n ? "Done" : "Close";
+  }
+  function flashAdd(el) { if (!el) return; el.classList.add("done"); el.textContent = "✓"; setTimeout(() => { el.classList.remove("done"); el.textContent = "+"; }, 1000); }
+  function foodRow(f, tag) {
+    const nm = esc(f.name);
+    return '<div class="frow"><button class="item" data-act="pickFood" data-name="' + nm + '"><span class="nm">' + nm + "<small>" + (tag ? esc(tag) + " · " : "") + esc(f.unit) + " · P " + n0(f.p) + " C " + n0(f.c) + " F " + n0(f.f) + "</small></span><b>" + n0(f.kcal) + "</b></button>" +
+      (ui.swapId ? "" : '<button type="button" class="qadd" data-act="quickFood" data-name="' + nm + '" aria-label="Add 1 serving of ' + nm + '">+</button>') + "</div>";
+  }
 
   function detailSheet(food, opts) {
     const e = opts.entry;
@@ -1264,7 +1299,7 @@
     const qty0 = e ? e.qty : 1;
     const body = '<p class="muted">' + esc(food.unit) + " = " + n0(food.kcal) + " kcal · P " + n1(food.p) + " C " + n1(food.c) + " F " + n1(food.f) + "</p>" +
       '<div class="seg"><button id="mSrv" class="' + (ui.sheet.mode === "srv" ? "on" : "") + '" data-act="mode" data-m="srv">Servings</button><button id="mG" class="' + (ui.sheet.mode === "g" ? "on" : "") + '" data-act="mode" data-m="g">Grams</button></div>' +
-      '<div class="stepper"><button data-act="step" data-s="-1" aria-label="Less">−</button><input id="qty" type="text" inputmode="decimal" value="' + qty0 + '" aria-label="Quantity"><button data-act="step" data-s="1" aria-label="More">+</button></div><p id="qlabel" class="muted center"></p>' +
+      '<div class="stepper"><button data-act="step" data-s="-1" aria-label="Less">−</button><input id="qty" type="text" inputmode="decimal" value="' + qty0 + '" aria-label="Quantity"><button data-act="step" data-s="1" aria-label="More">+</button></div><div class="qchips" id="qchips"></div><p id="qlabel" class="muted center"></p>' +
       '<div class="preview" id="prev"></div>' +
       '<label class="lbl">Meal</label><div class="seg" id="mealSeg">' + MEALS.map((m) => '<button class="' + (m === meal ? "on" : "") + '" data-act="mealPick" data-m="' + m + '">' + m + "</button>").join("") + "</div>" +
       foodExtras(food, e) + '<div class="row-btns"><button class="btn block" data-act="saveFood">' + (e ? "Save changes" : "Add to log") + "</button>" + (e ? '<button class="btn danger block" data-act="delFood">Delete</button>' : "") + "</div>";
@@ -1273,16 +1308,21 @@
   function curQty() { const v = parseFloat(String(val("qty")).replace(",", ".")); return isNaN(v) || v <= 0 ? 0 : v; }
   function updatePreview() {
     const st = ui.sheet, f = adjFood(st.food), q = curQty(), k = st.mode === "g" ? q / (f.g || 100) : q;
+    const qc = $("#qchips");
+    if (qc) {
+      if (qc.dataset.m !== st.mode) { qc.dataset.m = st.mode; qc.innerHTML = (st.mode === "g" ? [50, 100, 150, 200, 250] : [0.5, 1, 1.5, 2, 3]).map((v) => '<button type="button" data-act="qset" data-v="' + v + '">' + (st.mode === "g" ? v + " g" : v === 0.5 ? "½" : v === 1.5 ? "1½" : v) + "</button>").join(""); }
+      qc.querySelectorAll("button").forEach((b) => b.classList.toggle("on", Math.abs(parseFloat(b.dataset.v) - q) < 1e-6));
+    }
     $("#qlabel").textContent = st.mode === "g" ? "grams (a serving is about " + n0(f.g || 100) + " g)" : "× " + f.unit;
     $("#prev").innerHTML = '<div><b>' + n0(f.kcal * k) + "</b><span>kcal</span></div><div><b>" + n0(f.p * k) + "</b><span>protein g</span></div><div><b>" + n0(f.c * k) + "</b><span>carbs g</span></div><div><b>" + n0(f.f * k) + "</b><span>fat g</span></div>";
   }
-  function customSheet() {
-    const body = '<label class="lbl" for="cn">Food name</label><input id="cn" type="text" placeholder="e.g. Mom\'s rajma" autocomplete="off">' +
+  function customSheet(prefill) {
+    const body = '<label class="lbl" for="cn">Food name</label><input id="cn" type="text" placeholder="e.g. Mom\'s rajma" autocomplete="off" value="' + esc(prefill || "") + '">' +
       '<div class="two"><div><label class="lbl" for="cu">Serving</label><input id="cu" type="text" placeholder="1 katori" value="1 serving"></div><div><label class="lbl" for="cg">Serving grams</label><input id="cg" type="text" inputmode="decimal" placeholder="optional"></div></div>' +
       '<div class="two"><div><label class="lbl" for="ck">Calories</label><input id="ck" type="text" inputmode="decimal" placeholder="per serving"></div><div><label class="lbl" for="cp">Protein g</label><input id="cp" type="text" inputmode="decimal" placeholder="0"></div></div>' +
       '<div class="two"><div><label class="lbl" for="cc">Carbs g</label><input id="cc" type="text" inputmode="decimal" placeholder="0"></div><div><label class="lbl" for="cf">Fat g</label><input id="cf" type="text" inputmode="decimal" placeholder="0"></div></div>' +
       '<label class="chk"><input id="csave" type="checkbox" checked> Save to My foods</label><p id="cerr" class="err" hidden></p><button class="btn block" data-act="customNext">Continue</button>';
-    openSheet("Custom food", body, () => $("#cn").focus());
+    openSheet("Custom food", body, () => { const c = $("#cn"); c.focus(); if (prefill) { const k = $("#ck"); if (k) k.focus(); } });
   }
   function addEntryFromSheet() {
     const st = ui.sheet, q = curQty(), date = val("edate") || st.date, oldDate = st.editing ? st.editing.date : null;
@@ -1704,9 +1744,22 @@
     burnToggle(el) { ui.burnOpen = !ui.burnOpen; const c = el.closest(".burn-card"); c.classList.toggle("folded", !ui.burnOpen); el.setAttribute("aria-expanded", String(ui.burnOpen)); },
     mealOpen(el) { ui.enter = true; ui.dir = 1; ui.tab = "food"; ui.focusMeal = el.dataset.meal; window.scrollTo(0, 0); render(); },
     foldMeal(el) { const sec = el.closest(".meal"), m = el.dataset.meal; ui.fold = ui.fold || {}; ui.fold[m] = !ui.fold[m]; sec.classList.toggle("folded", ui.fold[m]); el.setAttribute("aria-expanded", String(!ui.fold[m])); },
-    day(el) { const d = Calc.addDays(ui.date, +el.dataset.d); if (d <= today()) { ui.date = d; render(); } },
+    day(el) { const n = +el.dataset.d, d = Calc.addDays(ui.date, n); if (d <= today()) { ui.date = d; ui.enter = true; ui.dir = n; render(); } },
     addFood(el) { foodSheet(el.dataset.meal || guessMeal()); },
-    foodCat(el) { ui.sheet.fcat = el.dataset.c; document.querySelectorAll("#fcats .cat").forEach((b) => b.classList.toggle("on", b === el)); const q = $("#fs"); if (q) q.value = ""; listFoods(""); },
+    foodCat(el) { ui.sheet.fcat = el.dataset.c; document.querySelectorAll("#fcats .cat").forEach((b) => b.classList.toggle("on", b === el)); const q = $("#fs"); if (q) q.value = ""; listFoods(""); centerChip(el); const sb = document.querySelector(".sheet-b"); if (sb) sb.scrollTop = 0; },
+    quickFood(el) {
+      const f = findFood(el.dataset.name) || recentFoods().find((x) => x.name === el.dataset.name); if (!f || !ui.sheet) return;
+      const st = ui.sheet, e = Store.makeEntry({ date: st.date || ui.date, meal: st.meal, food: f, mode: "srv", qty: 1 });
+      S.foods.push(e); commit(); render(); st.added = (st.added || 0) + 1; updateAddedPill(); flashAdd(el);
+      toast("Added " + f.name + " · " + n0(e.kcal) + " kcal", () => { S.foods = S.foods.filter((x) => x.id !== e.id); commit(); render(); st.added = Math.max(0, (st.added || 1) - 1); updateAddedPill(); });
+    },
+    quickDrink(el) {
+      const d = FT.DRINKS.find((x) => x.id === el.dataset.id); if (!d || !ui.sheet) return;
+      const st = ui.sheet, e = Store.makeDrink({ date: st.date || ui.date, base: d, qty: 1 });
+      S.drinks.push(e); commit(); render(); st.added = (st.added || 0) + 1; updateAddedPill(); flashAdd(el);
+      toast("Added " + d.name + " · " + n0(e.kcal) + " kcal", () => { S.drinks = S.drinks.filter((x) => x.id !== e.id); commit(); render(); st.added = Math.max(0, (st.added || 1) - 1); updateAddedPill(); });
+    },
+    qset(el) { const v = el.dataset.v; $("#qty").value = v; updatePreview(); },
     pickFood(el) { const f = findFood(el.dataset.name) || recentFoods().find((x) => x.name === el.dataset.name); if (!f) return; if (ui.swapId) { applySwap(f); return; } detailSheet(f, {}); },
     editFood(el) { const e = S.foods.find((x) => x.id === el.dataset.id); if (!e) return; ui.sheet = { meal: e.meal, date: e.date }; detailSheet({ name: e.name, unit: e.unit, g: e.sg, kcal: e.per.kcal, p: e.per.p, c: e.per.c, f: e.per.f }, { entry: e }); },
     mode(el) {
@@ -1762,7 +1815,7 @@
       const i = S.myFoods.findIndex((x) => x.id === ui.sheet.myId), f = S.myFoods[i]; if (!f) return;
       S.myFoods.splice(i, 1); commit(); closeSheet(); render(); toast("Deleted " + f.name, () => { S.myFoods.splice(Math.min(i, S.myFoods.length), 0, f); commit(); render(); });
     },
-    customFood: customSheet,
+    customFood(el) { customSheet(el && el.dataset ? el.dataset.name : ""); },
     customNext() {
       const name = val("cn"), kcal = num("ck"), err = $("#cerr");
       if (!name || kcal === null || kcal < 0) { err.textContent = "Enter a name and the calories per serving."; err.hidden = false; return; }

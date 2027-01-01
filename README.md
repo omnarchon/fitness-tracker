@@ -168,6 +168,8 @@ The same idea for one week, from the weekly summary under Progress > Habits. The
 - **Activity** starts with three rings (exercise minutes, calories burned, steps), then the workout goal, what you logged, quick step buttons and a 7-day strip.
 - **Progress** is split into Overview, Trends and Habits.
 - **Swipe a food, drink or workout row left to delete it** (Undo appears). Tapping a row still edits it.
+- **Faster logging (v58):** in the food and drink pickers the search box and filter chips stay pinned while you scroll, and the chosen filter is scrolled into view. Each row has a **+** button that adds one serving straight away (with Undo) and keeps the picker open, with an "N added" counter in the header so you can add a whole meal without leaving. Search results show which filter a food belongs to, say when a search was cut short, and offer **Create "name" as a custom food** when nothing matches. The entry sheet has quick quantity chips (½, 1, 1½, 2, 3, or grams). Messages appear at the top while a sheet is open so they never cover the list.
+- **Swipe sideways** on Today, Food, Drinks or Activity to move to the day before (or back towards today). The Food tab explains when the budget includes calories earned from extra exercise.
 - Screens slide in the direction you move, and the tab bar indicator slides between tabs. Reduced-motion settings turn the animation off.
 ## Updating
 
