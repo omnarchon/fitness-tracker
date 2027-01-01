@@ -777,3 +777,14 @@ test("more Indian street food and chaat: Delhi, Mumbai, Gujarat, Bengal, Odisha,
   for (const f of st) assert(f.kcal > 20 && f.kcal < 900 && f.g > 0 && Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name);
 });
 
+test("even more Indian fruits and vegetables: mango and banana varieties, regional fruits, gourds, beans, roots, leaves and salads are listed with sensible nutrition", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n);
+  const fruit = FOODS.filter((f) => f.cat === "fruit"), veg = FOODS.filter((f) => f.cat === "veg"); assert(fruit.length >= 100 && veg.length >= 150, fruit.length + " fruits, " + veg.length + " vegetables");
+  for (const n of ["Alphonso mango (hapus)", "Kesar mango", "Langra mango", "Nendran banana, ripe", "Nagpur orange", "Bael fruit pulp", "Custard apple (sitaphal)", "Wood apple (kaith)", "Palmyra fruit (tadgola)", "Amla (Indian gooseberry)", "Fig, fresh (anjeer)", "Guava, pink", "Starfruit (kamrakh)"]) assert.equal((byName(n) || {}).cat, "fruit", n);
+  for (const n of ["Round gourd (tinda)", "Snake gourd (chichinda)", "Banana flower", "Drumstick (moringa pods)", "Colocasia root (arbi)", "Yam (suran / elephant foot)", "Water chestnut (singhara)", "Brinjal, round (baingan)", "Capsicum, red", "Mustard greens (sarson)", "Bathua", "Curry leaves", "Gongura (sorrel leaves)", "Mushrooms, oyster", "Corn, sweet kernels", "Green garlic"]) assert.equal((byName(n) || {}).cat, "veg", n);
+  for (const f of fruit.concat(veg)) assert(f.kcal >= 0 && f.kcal < 400 || /Olives|Garlic|Raw tamarind|Jackfruit seeds|Double beans|Moringa leaves/.test(f.name), f.name + " " + f.kcal);
+  const hit = (q) => FOODS.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.toLowerCase().split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); }).map((f) => f.name);
+  for (const [q, min] of [["mango", 10], ["banana", 7], ["gourd", 10], ["leaves", 8], ["brinjal", 5], ["mushroom", 4], ["sahjan", 2], ["sitaphal", 1], ["anjeer", 1], ["kamrakh", 1]]) assert(hit(q).length >= min, q + " " + hit(q).length);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "no food is listed twice");
+});
+
