@@ -441,6 +441,57 @@
     ["Modak", "ukadiche modak", "1 piece", 45, 130, 2, 21, 4, 0, "sweet"],
     ["Puran poli", "holige", "1 piece", 80, 280, 5, 46, 8, 0, "sweet"],
     ["Phirni", "", "1 katori", 120, 200, 5, 30, 6, 0, "sweet"],
+    // Biscuits, bread and bakery
+    ["Parle-G biscuits", "parle g parleg glucose biscuit", "4 biscuits", 20, 92, 1.3, 15.4, 2.8, 0, "bakery"],
+    ["Parle-G, small pack (Rs 5)", "parle g biscuit packet", "1 pack", 56, 257, 3.7, 43, 7.8, 0, "bakery"],
+    ["Marie Gold biscuits", "marie biscuit britannia", "4 biscuits", 28, 120, 2.1, 21.3, 2.9, 0, "bakery"],
+    ["Good Day butter cookies", "britannia good day", "2 biscuits", 25, 122, 1.6, 16.5, 5.5, 0, "bakery"],
+    ["Good Day cashew cookies", "britannia good day cashew", "2 biscuits", 25, 124, 1.5, 16, 6, 0, "bakery"],
+    ["50-50 salty biscuits", "britannia fifty fifty", "1 small pack", 30, 149, 2.4, 18, 7.5, 0, "bakery"],
+    ["Monaco salted biscuits", "parle monaco cracker", "4 biscuits", 20, 93, 1.6, 13.6, 3.6, 0, "bakery"],
+    ["Krackjack biscuits", "parle krack jack sweet salty", "4 biscuits", 25, 128, 2, 17.5, 5.5, 0, "bakery"],
+    ["Hide & Seek chocolate chip biscuits", "parle hide and seek", "3 biscuits", 25, 122, 1.5, 16.5, 5.5, 0, "bakery"],
+    ["Oreo biscuits", "cream sandwich biscuit", "3 biscuits", 33, 160, 1.5, 24, 6.5, 0, "bakery"],
+    ["Bourbon biscuits", "britannia bourbon chocolate cream", "2 biscuits", 25, 114, 1.3, 17, 4.5, 0, "bakery"],
+    ["Jim Jam biscuits", "britannia jim jam cream", "2 biscuits", 30, 148, 1.3, 21, 6.5, 0, "bakery"],
+    ["Digestive biscuits", "mcvities digestive", "2 biscuits", 30, 136, 2.1, 19.5, 5.5, 0, "bakery"],
+    ["Oats digestive biscuits", "nutrichoice britannia oat", "2 biscuits", 30, 130, 2.2, 19, 5, 0, "bakery"],
+    ["Cream cracker biscuits", "cream cracker jacobs", "3 crackers", 25, 113, 2.2, 16, 4.5, 0, "bakery"],
+    ["Atta biscuits", "wheat biscuit", "2 biscuits", 25, 117, 2, 16, 5, 0, "bakery"],
+    ["Jeera biscuits", "cumin biscuit", "4 biscuits", 25, 117, 2, 16, 5, 0, "bakery"],
+    ["Khari biscuit (puff pastry)", "khari puff", "2 pieces", 30, 166, 1.8, 16, 10.5, 0, "bakery"],
+    ["Nankhatai", "nan khatai biscuit cookie", "2 pieces", 40, 188, 2.5, 22, 10, 0, "bakery"],
+    ["Rusk (toast rusk)", "cake rusk suji rusk tea toast", "2 pieces", 24, 95, 2.4, 17.5, 1.7, 0, "bakery"],
+    ["Chocolate chip cookies", "cookie", "2 cookies", 40, 193, 2, 26, 9, 0, "bakery"],
+    ["Protein biscuits (high protein)", "", "2 biscuits", 30, 142, 5, 17, 6, 0, "bakery"],
+    ["Multigrain bread", "", "1 slice", 30, 78, 3.2, 13.5, 1.2, 0, "bakery"],
+    ["Sourdough bread", "", "1 slice", 40, 97, 3.8, 19, 0.6, 0, "bakery"],
+    ["Milk bread", "sandwich bread", "1 slice", 28, 79, 2.6, 14, 1.4, 0, "bakery"],
+    ["Pav (ladi pav)", "bun pao", "1 pav", 40, 106, 3.5, 19.5, 1.5, 0, "bakery"],
+    ["Burger bun", "bun", "1 bun", 50, 140, 4.5, 25, 2.5, 0, "bakery"],
+    ["Brun maska", "bun maska irani", "1 bun with butter", 70, 219, 5, 34, 7, 0, "bakery"],
+    ["Bread with butter", "bread butter slice toast", "2 slices", 66, 222, 5, 28, 10, 0, "bakery"],
+    ["Bread with jam", "bread jam", "2 slices", 66, 200, 5, 40, 2.2, 0, "bakery"],
+    ["Bread toast with butter", "toasted bread butter", "1 slice", 35, 111, 2.5, 14, 5, 0, "bakery"],
+    ["Bread with peanut butter", "", "2 slices", 80, 273, 9, 30, 13, 0, "bakery"],
+    ["Bread with cheese slice", "cheese toast", "2 slices + 1 cheese slice", 85, 233, 9, 29, 9, 0, "bakery"],
+    ["Veg sandwich (bread, vegetables, chutney)", "bombay sandwich", "1 sandwich", 150, 236, 7, 34, 8, 0, "bakery"],
+    ["Paneer sandwich", "", "1 sandwich", 160, 297, 12, 33, 13, 0, "bakery"],
+    ["Egg sandwich", "boiled egg sandwich", "1 sandwich", 150, 267, 12, 30, 11, 0, "bakery"],
+    ["French toast (egg and sugar)", "egg toast", "2 slices", 130, 268, 10, 30, 12, 0, "bakery"],
+    ["Garlic bread", "", "2 slices", 60, 176, 4, 22, 8, 0, "bakery"],
+    ["Bagel", "", "1 bagel", 95, 246, 10, 48, 1.5, 0, "bakery"],
+    ["Croissant", "", "1 medium", 60, 230, 4.5, 26, 12, 0, "bakery"],
+    ["Sweet bun", "bakery bun", "1 bun", 60, 189, 4, 32, 5, 0, "bakery"],
+    ["Cream roll", "cream bun", "1 piece", 70, 238, 4, 33, 10, 0, "bakery"],
+    ["Plain cake (sponge)", "tea cake slice", "1 slice", 60, 233, 4, 34, 9, 0, "bakery"],
+    ["Pastry (cream)", "bakery pastry", "1 piece", 80, 269, 3.5, 30, 15, 0, "bakery"],
+    ["Muffin", "cupcake", "1 muffin", 80, 275, 4, 40, 11, 0, "bakery"],
+    ["Doughnut", "donut", "1 piece", 60, 240, 3, 30, 12, 0, "bakery"],
+    ["Banana bread", "", "1 slice", 60, 206, 3.5, 30, 8, 0, "bakery"],
+    ["Puff (veg puff)", "bakery veg puff", "1 piece", 80, 238, 4, 24, 14, 0, "bakery"],
+    ["Egg puff", "bakery puff", "1 piece", 90, 272, 7, 25, 16, 0, "bakery"],
+    ["Toast with ghee", "", "1 slice", 32, 111, 2.5, 14, 5, 0, "bakery"],
     // Fast food
     ["Pizza", "", "1 slice", 107, 282, 12, 36, 10],
     ["Burger (chicken)", "", "1 burger", 200, 412, 20, 38, 20],
@@ -463,11 +514,12 @@
   tag("dish", ["White rice, cooked", "Brown rice, cooked", "Chickpeas, boiled", "Paneer, raw", "Egg, boiled", "Egg white, boiled", "Omelette (2 eggs)", "Chicken breast, cooked", "Daliya, cooked"]);
   tag("snack", ["Samosa", "Kachori", "Pakora / bhajiya", "Vada pav", "Pani puri", "Bhel puri", "Dhokla", "Khakhra", "Papad, roasted", "Momos, veg steamed", "Momos, chicken steamed", "Murmura (puffed rice)", "Medu vada", "Biscuits (Marie / Parle-G)"]);
   tag("sweet", ["Gulab jamun", "Jalebi", "Rasgulla", "Kheer", "Halwa (suji / gajar)", "Besan ladoo", "Barfi", "Jaggery", "Ice cream", "Dark chocolate", "Peanut chikki"]);
-  const FOOD_CATS = [["curry", "Curries & sabzi"], ["chutney", "Chutneys & sides"], ["dish", "Indian dishes"], ["snack", "Snacks"], ["sweet", "Sweets"], ["fruit", "Fruits"], ["veg", "Vegetables"], ["nuts", "Nuts & dry fruits"]];
+  const FOOD_CATS = [["curry", "Curries & sabzi"], ["chutney", "Chutneys & sides"], ["dish", "Indian dishes"], ["bakery", "Bread & biscuits"], ["snack", "Snacks"], ["sweet", "Sweets"], ["fruit", "Fruits"], ["veg", "Vegetables"], ["nuts", "Nuts & dry fruits"]];
   const CURRY_OLD = new Set(["Dal, plain (toor / moong)", "Dal tadka", "Dal fry", "Dal makhani", "Masoor dal", "Chana dal", "Rajma masala", "Chole / chana masala", "Kadhi", "Paneer bhurji", "Paneer butter masala", "Palak paneer", "Kadai paneer", "Matar paneer", "Aloo gobi", "Aloo sabzi, dry", "Bhindi masala", "Baingan bharta", "Mixed vegetable curry", "Saag / palak sabzi", "Lauki sabzi", "Egg curry (2 eggs)", "Egg bhurji (2 eggs)", "Chicken curry", "Butter chicken", "Mutton curry", "Fish curry", "Prawn masala", "Sambar", "Rasam", "Avial", "Poriyal / thoran", "Aloo matar", "Dum aloo", "Malai kofta", "Lobia curry", "Kala chana curry", "Sprouts usal", "Sarson ka saag", "Gatte ki sabzi", "Undhiyu", "Chicken tikka masala", "Chicken korma", "Chicken keema", "Mutton keema", "Mutton rogan josh", "Gobi manchurian"]), CHUTNEY_OLD = new Set(["Coconut chutney", "Raita"]);
+  const BAKERY_OLD = new Set(["Bread, white", "Bread, brown / whole wheat", "Biscuits (Marie / Parle-G)", "Peanut butter toast"]);
   const FOODS = ROWS.map((r, i) => ({
     id: "b" + i, name: r[0], alias: r[1], unit: r[2], g: r[3],
-    kcal: r[4], p: r[5], c: r[6], f: r[7], alc: !!r[8], cat: CURRY_OLD.has(r[0]) ? "curry" : CHUTNEY_OLD.has(r[0]) ? "chutney" : r[9] || CAT_BY_NAME[r[0]] || "", builtin: true,
+    kcal: r[4], p: r[5], c: r[6], f: r[7], alc: !!r[8], cat: BAKERY_OLD.has(r[0]) ? "bakery" : CURRY_OLD.has(r[0]) ? "curry" : CHUTNEY_OLD.has(r[0]) ? "chutney" : r[9] || CAT_BY_NAME[r[0]] || "", builtin: true,
   }));
 
   const api = { FOODS, ROWS, FOOD_CATS };

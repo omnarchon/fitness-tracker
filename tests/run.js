@@ -444,6 +444,43 @@ test("burn plan: today's burn goal is capped, extra burn counts toward it, and t
   d.exercise[0].kcal = d.plan.workoutKcal + 500; bp = Calc.burnPlan(Calc.daySummary(d, t), 500); assert.equal(bp.done, true); assert.equal(Math.round(bp.carry), 300);
   const ok = journeyData(80, 81, ["brisk"], 45).d; assert.equal(Calc.burnPlan(Calc.daySummary(ok, T0), 500), null, "no plan when you are within target");
 });
+test("carry-over: yesterday's extra calories show up today, shrink with extra burn, and are dropped after a few days", () => {
+  const { d } = journeyData(80, 81, ["brisk"], 45), eat = (date, kcal) => d.foods.push({ id: "f" + date, date, meal: "Dinner", name: "x", mode: "srv", qty: 1, unit: "1", sg: 100, per: { kcal, p: 0, c: 0, f: 0 }, kcal, p: 0, c: 0, f: 0 });
+  const day = (n) => Calc.addDays(T0, n), tgt = d.plan.kcal;
+  assert.equal(Calc.carryIn(d, day(3)).kcal, 0, "nothing logged, nothing owed");
+  eat(day(2), tgt + 600);
+  let c = Calc.carryIn(d, day(3)); assert.equal(Math.round(c.kcal), 600); assert.equal(c.since, day(2));
+  // today: no food yet, but the card already has the 600 to cover
+  let bp = Calc.burnPlan(Calc.daySummary(d, day(3)), 500, c.kcal); assert(bp, "the card shows from the morning"); assert.equal(Math.round(bp.old), 600); assert.equal(Math.round(bp.own), 0); assert.equal(bp.share, 500); assert.equal(Math.round(bp.carry), 100);
+  // yesterday's own extra burn pays it down
+  d.exercise.push({ id: "w2", date: day(2), type: "Jog", aid: "jog", mode: "min", min: 30, count: 0, unit: null, intensity: "moderate", kcal: d.plan.workoutKcal + 250 });
+  assert.equal(Math.round(Calc.carryIn(d, day(3)).kcal), 350);
+  // a day with nothing logged passes the balance on; a day eaten well under target pays it down
+  assert.equal(Math.round(Calc.carryIn(d, day(4)).kcal), 350, "an unlogged day keeps the balance");
+  eat(day(3), tgt - 500); assert.equal(Calc.carryIn(d, day(4)).kcal, 0, "eating under target clears it");
+  // old balances fade: three days back is the limit
+  const { d: e } = journeyData(80, 81, ["brisk"], 45); e.foods.push({ id: "old", date: day(1), meal: "Dinner", name: "x", mode: "srv", qty: 1, unit: "1", sg: 100, per: { kcal: e.plan.kcal + 700, p: 0, c: 0, f: 0 }, kcal: e.plan.kcal + 700, p: 0, c: 0, f: 0 });
+  assert(Calc.carryIn(e, day(4)).kcal > 600); assert.equal(Calc.carryIn(e, day(5)).kcal, 0, "four days later it is let go");
+  // both today's and yesterday's extra count, within the daily cap
+  eat(day(5), tgt + 300); const both = Calc.burnPlan(Calc.daySummary(d, day(5)), 500, 400); assert.equal(Math.round(both.need), 700); assert.equal(Math.round(both.own), 300); assert.equal(both.old, 400); assert.equal(both.share, 500); assert.equal(Math.round(both.carry), 200);
+  assert.equal(Calc.burnPlan(Calc.daySummary(d, T0), 500, 0), null, "nothing to burn when within target and nothing carried");
+});
+test("chai with sugar, biscuits, bread and more Indian gym and home workouts are in the lists", () => {
+  const chai = DRINKS.filter((x) => x.kind === "tea" && /^chai with sugar/i.test(x.name)); assert(chai.length >= 4, "plain chai with sugar, by spoonfuls and glass size");
+  const one = chai.find((x) => /1 tsp/.test(x.name)), three = chai.find((x) => /3 tsp/.test(x.name)); assert(one.kcal < three.kcal && one.c < three.c, "more sugar, more calories");
+  assert.equal(FOOD_CATS.map((c) => c[0]).join(), "curry,chutney,dish,bakery,snack,sweet,fruit,veg,nuts");
+  const bakery = FOODS.filter((f) => f.cat === "bakery"); assert(bakery.length >= 50);
+  for (const n of ["Parle-G biscuits", "Marie Gold biscuits", "Good Day butter cookies", "Rusk (toast rusk)", "Bread, white", "Bread, brown / whole wheat", "Pav (ladi pav)", "Bread with butter", "Veg sandwich (bread, vegetables, chutney)"]) assert(bakery.some((f) => f.name === n), n);
+  const hit = (q) => FOODS.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.toLowerCase().split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); }).map((f) => f.name);
+  assert(hit("parle").includes("Parle-G biscuits")); assert(hit("rusk").length >= 1); assert(hit("bread").length >= 8);
+  for (const f of bakery) assert(Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name);
+  assert(Calc.ACTIVITIES.length >= 450); assert.equal(new Set(Calc.ACTIVITIES.map((a) => a.id)).size, Calc.ACTIVITIES.length);
+  const ind = Calc.ACTIVITIES.filter((a) => Calc.actInGroup("Indian workouts", a)).map((a) => a.id);
+  for (const id of ["dand", "baithak", "gada", "mudgar", "jori", "nal", "kushti", "malkhamb", "kabaddi", "surya", "kapal", "lavani", "pocha"]) assert(ind.includes(id), id);
+  for (const q of ["kushti", "mace", "chest day", "leg day", "kapalbhati", "pocha", "bottle curls", "trikonasana"]) assert(Calc.actSearch(q).length >= 1, q);
+  assert(Calc.ACTIVITIES.filter((a) => Calc.actInGroup("Gym workouts", a)).length >= 150); assert(Calc.ACTIVITIES.filter((a) => Calc.actInGroup("Home workouts", a)).length >= 110);
+  for (const a of Calc.ACTIVITIES) assert(Calc.ACT_CATS.includes(a.cat) && a.met > 0, a.id);
+});
 test("burn ways: outdoor and at-home options, minutes grow with the calories, rep moves come with rep counts", () => {
   const a = Calc.burnWays(150, 80), b = Calc.burnWays(300, 80);
   assert(a.some((w) => w.where === "out") && a.filter((w) => w.where === "home").length >= 4);

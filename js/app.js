@@ -196,7 +196,7 @@
     // 2. the day at a glance
     h += '<section class="card hero"><div class="ring-wrap">' + Charts.ring(frac, color, 150, big, small, ui.lastFrac) + '</div><div class="hero-stats">' +
       stat("Eaten", n0(s.eaten)) + stat("Target", n0(pl.kcal)) + stat("Burned", "+" + n0(s.burned)) + "</div>" +
-      (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + "</section>";
+      (s.planned ? '<p class="muted hero-note">Your target already includes about ' + n0(s.planned) + " kcal of daily exercise. Only burn above that adds to your budget" + (s.extra ? " (+" + n0(s.extra) + " today)." : ".") + "</p>" : "") + carryNote(isToday) + "</section>";
     ui.lastFrac = frac;
     // 3. one tap to the four things you do most
     h += quickActions();
@@ -372,23 +372,34 @@
   }
 
   // ---------- overeating: burn it off today ----------
+  /* One line in the hero when extra calories from earlier days are still to be burned. */
+  function carryNote(isToday) {
+    if (!isToday) return "";
+    const ci = Calc.carryIn(S, today()); if (ci.kcal < 5) return "";
+    return '<p class="hero-note hero-carry"><b>+' + n0(ci.kcal) + " kcal</b> from " + (ci.since === Calc.addDays(today(), -1) ? "yesterday" : "earlier") + ' still to burn off. See "Burn it off" below.</p>';
+  }
   function burnPick(ways) {
     const st = S.dayState && S.dayState.date === today() ? S.dayState : null, want = st && st.burnAid;
     return ways.find((w) => w.aid === want) || ways.find((w) => (S.profile.workoutPrefs || []).includes(w.aid)) || ways.find((w) => w.aid === "brisk") || ways[0];
   }
   function burnPlanCard(s) {
     if (ui.date !== today()) return "";
-    const bp = Calc.burnPlan(s, 500); if (!bp) return "";
-    const carry = bp.carry > 5 ? "<p class=\"muted\">" + n0(bp.carry) + " more kcal is too much to burn safely in one day. Eat about " + n0(Math.round(bp.carry / 10) * 10) + " kcal less tomorrow, or burn it over the next day or two.</p>" : "";
+    const ci = Calc.carryIn(S, today()), bp = Calc.burnPlan(s, 500, ci.kcal); if (!bp) return "";
+    const fromWhen = ci.since === Calc.addDays(today(), -1) ? "yesterday" : ci.since ? "since " + shortDate(ci.since) : "earlier";
+    const carry = bp.carry > 5 ? "<p class=\"muted\">" + n0(bp.carry) + " more kcal is too much to burn safely in one day. It moves to tomorrow's card, or eat about " + n0(Math.round(bp.carry / 10) * 10) + " kcal less tomorrow.</p>" : "";
+    const split = bp.old > 0.5 ? '<div class="burn-from"><span>Left from ' + fromWhen + "<b>" + n0(bp.old) + " kcal</b></span><span>Today's extra<b>" + n0(bp.own) + " kcal</b></span></div>" : "";
+    const lead = bp.old > 0.5
+      ? (bp.own > 0.5 ? "You are " + n0(bp.own) + " kcal over today's target, on top of " + n0(bp.old) + " kcal left over from " + fromWhen + "." : "You went " + n0(bp.old) + " kcal over your target " + (fromWhen === "yesterday" ? "yesterday" : fromWhen) + " and have not burned it off yet.")
+      : "You are " + n0(bp.need) + " kcal over today's target.";
     if (bp.done) {
-      return '<section class="card good burn-card"><div class="meal-h"><h2>Burned off</h2><span class="pill ok">Done</span></div><p>You ate ' + n0(bp.need) + " kcal over your target and have burned " + n0(bp.burned) + " kcal today. That covers your planned workout and " + (bp.carry > 5 ? "today's share of the extra." : "the extra.") + "</p>" + carry + "</section>";
+      return '<section class="card good burn-card"><div class="meal-h"><h2>Burned off</h2><span class="pill ok">Done</span></div>' + split + "<p>" + (bp.old > 0.5 ? "You had " + n0(bp.need) + " kcal of extra to cover" : "You ate " + n0(bp.need) + " kcal over your target") + " and have burned " + n0(bp.burned) + " kcal today. That covers your planned workout and " + (bp.carry > 5 ? "today's share of the extra." : "the extra.") + "</p>" + carry + "</section>";
     }
     const ways = Calc.burnWays(bp.left, s.kg), pick = burnPick(ways);
     const chip = (w) => '<button type="button" class="bchip' + (w.aid === pick.aid ? " on" : "") + '" data-act="burnPick" data-aid="' + w.aid + '" aria-pressed="' + (w.aid === pick.aid) + '"><span>' + esc(w.name) + "</span><b>" + w.minutes + " min</b></button>";
     const detail = pick.extra || (pick.reps ? "about " + n0(pick.reps) + " " + esc(pick.unit) : "at a steady pace");
     const open = !!ui.burnOpen;
     return '<section class="card over-card burn-card' + (open ? "" : " folded") + '"><div class="meal-h"><h2>Burn it off</h2><span class="pill over">' + n0(bp.left) + " kcal to go</span></div>" +
-      "<p>You are " + n0(bp.need) + " kcal over today's target. To balance " + (bp.carry > 5 ? "part of " : "") + "it, burn about " + n0(bp.total) + " kcal in total today" + (bp.planned > 0 ? " (your planned workout is " + n0(bp.planned) + " of that)" : "") + (bp.burned > 0 ? "; you have burned " + n0(bp.burned) + " so far" : "") + ".</p>" +
+      split + "<p>" + lead + " To balance " + (bp.carry > 5 ? "part of " : "") + "it, burn about " + n0(bp.total) + " kcal in total today" + (bp.planned > 0 ? " (your planned workout is " + n0(bp.planned) + " of that)" : "") + (bp.burned > 0 ? "; you have burned " + n0(bp.burned) + " so far" : "") + ".</p>" +
       '<div class="burn-big" role="status"><b>' + pick.minutes + '</b><span>min of ' + esc(pick.name.toLowerCase()) + " left today</span><small>" + detail + "</small></div>" +
       '<div class="pbar" aria-hidden="true"><i style="width:' + Math.round(bp.pct * 100) + '%;background:var(--accent)"></i></div>' +
       '<button class="btn block" data-act="burnLog">Log ' + esc(pick.name) + '</button><button type="button" class="link burn-tog" data-act="burnToggle" aria-expanded="' + open + '">Other ways to burn it <i class="chev" aria-hidden="true"></i></button>' +
@@ -739,7 +750,7 @@
     if (isToday) h += workoutCard(Calc.workoutToday(S, today(), Calc.journey(S, today())));
     h += '<section class="card"><div class="meal-h"><h2>Workouts</h2><span>' + n0(s.actMin) + " / " + n0(goalMin) + " min</span></div>" +
       '<button type="button" class="searchbar" data-act="actSearch"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search ' + Calc.ACTIVITIES.length + ' workouts: chin tucks, bench press…</span></button>' +
-      '<div class="cats quick-cats">' + [["Neck & shoulders", "Neck & shoulders"], ["Home workouts", "Home"], ["Gym workouts", "Gym"]].map((c) => '<button type="button" class="cat" data-act="actOpenCat" data-c="' + esc(c[0]) + '">' + esc(c[1]) + "</button>").join("") + "</div>";
+      '<div class="cats quick-cats">' + [["Neck & shoulders", "Neck & shoulders"], ["Home workouts", "Home"], ["Gym workouts", "Gym"], ["Indian workouts", "Indian"]].map((c) => '<button type="button" class="cat" data-act="actOpenCat" data-c="' + esc(c[0]) + '">' + esc(c[1]) + "</button>").join("") + "</div>";
     h += acts.length ? acts.map((x) => swRow("act", x.id, '<button class="item" data-act="editAct" data-id="' + x.id + '"><span class="nm">' + esc(x.type) + "<small>" + esc(actText(x)) + "</small></span><b>" + n0(x.kcal) + "</b></button>")).join("") + '<p class="hint">Swipe a row left to delete it.</p>' : '<p class="muted pad">No workouts logged for this day.</p>';
     h += '<button class="add-row" data-act="addActivity">+ Log a workout</button></section>';
     const stp = pr.stepsGoal ? Math.min(100, (s.steps / pr.stepsGoal) * 100) : 0;
@@ -1971,7 +1982,7 @@
     },
     burnPick(el) { if (!S.dayState || S.dayState.date !== today()) S.dayState = { date: today(), burnAid: null }; S.dayState.burnAid = el.dataset.aid; commit(); render(); },
     burnLog() {
-      const bp = Calc.burnPlan(Calc.daySummary(S, today()), 500); if (!bp || bp.done) return;
+      const bp = Calc.burnPlan(Calc.daySummary(S, today()), 500, Calc.carryIn(S, today()).kcal); if (!bp || bp.done) return;
       const w = burnPick(Calc.burnWays(bp.left, Calc.daySummary(S, today()).kg)); ui.date = today();
       activityDetail(Calc.ACT_BY_ID[w.aid], null, { mode: "min", amount: w.minutes });
     },

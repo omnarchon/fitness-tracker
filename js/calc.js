@@ -14,7 +14,7 @@
   // Workout list. MET = effort at a steady pace; burn is net of resting: (MET - 1) x kg x hours.
   // Rep-based moves also have a unit and seconds per rep, so reps convert to minutes at the same pace.
   // Row: [category, id, name, MET, rep unit, seconds per rep]
-  const ACT_CATS = ["Walk & run", "Cardio & cycling", "Strength & gym", "Gym: chest & back", "Gym: shoulders & arms", "Gym: legs & glutes", "Gym: core", "Gym: cardio machines", "Bodyweight", "HIIT & circuits", "Home: neck & posture", "Home: legs & glutes", "Home: core", "Home: upper body", "Home: cardio", "Stretch & mobility", "Sports", "Water", "Mind & body", "Dance & classes", "Home & outdoors"];
+  const ACT_CATS = ["Walk & run", "Cardio & cycling", "Strength & gym", "Gym: chest & back", "Gym: shoulders & arms", "Gym: legs & glutes", "Gym: core", "Gym: cardio machines", "Indian & desi", "Bodyweight", "HIIT & circuits", "Home: neck & posture", "Home: legs & glutes", "Home: core", "Home: upper body", "Home: cardio", "Stretch & mobility", "Sports", "Water", "Mind & body", "Dance & classes", "Home & outdoors"];
   const ACT_ROWS = [
     ["Walk & run", "walk", "Walking, easy", 2.8], ["Walk & run", "brisk", "Brisk walk", 4.3], ["Walk & run", "powerwalk", "Power walking", 5],
     ["Walk & run", "hike", "Hiking", 6], ["Walk & run", "incline", "Treadmill, incline walk", 6], ["Walk & run", "jog", "Jogging", 7],
@@ -236,6 +236,170 @@
     ["Sports", "gymnastics", "Gymnastics", 3.8],
     ["Sports", "bouldering", "Indoor climbing / bouldering", 7.5],
     ["Water", "aquajog", "Aqua jogging", 6],
+    // v38: more Indian, gym and home workouts
+    ["Indian & desi", "mudgar", "Mudgar / Indian club swings", 5.5, "reps", 3],
+    ["Indian & desi", "jori", "Jori swings (wooden clubs)", 5.5, "reps", 3],
+    ["Indian & desi", "nal", "Nal / stone lock lifts", 5, "reps", 4],
+    ["Indian & desi", "kushti", "Kushti / akhada wrestling practice", 7],
+    ["Indian & desi", "pehlwani", "Pehlwani conditioning (dand, baithak, rope)", 8],
+    ["Indian & desi", "ropeclimb", "Rope climbing (rassa)", 8],
+    ["Indian & desi", "malkhamb", "Mallakhamb (pole gymnastics)", 5],
+    ["Indian & desi", "kalari", "Kalaripayattu", 7],
+    ["Indian & desi", "lezim", "Lezim", 5],
+    ["Indian & desi", "gatka", "Gatka (stick fighting)", 6],
+    ["Indian & desi", "tyreflip", "Tyre flips", 8],
+    ["Indian & desi", "tyrehit", "Sledgehammer tyre hits", 7.5],
+    ["Indian & desi", "sandbag", "Sandbag carry / shouldering", 7],
+    ["Indian & desi", "bridge", "Wrestler's bridge", 3.5],
+    ["Indian & desi", "lagori", "Lagori (seven stones)", 5],
+    ["Indian & desi", "gilli", "Gilli danda", 4.5],
+    ["Indian & desi", "patang", "Kite flying (patang)", 3],
+    ["Indian & desi", "atyapatya", "Atya patya / tag games", 6],
+    ["Indian & desi", "morningwalk", "Morning walk (park or terrace)", 3.5],
+    ["Indian & desi", "terracejog", "Terrace jogging", 7],
+    ["Indian & desi", "seedi", "Stair running (seedi daud)", 8.8],
+    ["Indian & desi", "suryafast", "Surya namaskar, fast", 5],
+    ["Indian & desi", "parikrama", "Temple parikrama / pilgrim walk", 3.5],
+    ["Strength & gym", "chesttri", "Chest and triceps day (gym)", 5],
+    ["Strength & gym", "backbi", "Back and biceps day (gym)", 5],
+    ["Strength & gym", "shoulday", "Shoulders and traps day (gym)", 5],
+    ["Strength & gym", "legday", "Leg day (gym)", 6],
+    ["Strength & gym", "armday", "Arms day (gym)", 4.5],
+    ["Strength & gym", "fullbody", "Full body gym session", 5.5],
+    ["Strength & gym", "pushday", "Push day (chest, shoulders, triceps)", 5],
+    ["Strength & gym", "pullday", "Pull day (back, biceps)", 5],
+    ["Strength & gym", "bodybuild", "Bodybuilding session", 5],
+    ["Gym: chest & back", "closepull", "Close-grip lat pulldown", 4],
+    ["Gym: chest & back", "reversepull", "Reverse-grip lat pulldown", 4],
+    ["Gym: chest & back", "cablerow1", "Single-arm cable row", 4],
+    ["Gym: chest & back", "pendlay", "Pendlay row", 6],
+    ["Gym: chest & back", "squeezepress", "Dumbbell squeeze press", 4],
+    ["Gym: chest & back", "lowfly", "Low-to-high cable fly", 3.5],
+    ["Gym: chest & back", "widepull", "Wide-grip pull-ups", 8],
+    ["Gym: chest & back", "weightedpull", "Weighted pull-ups", 8.5],
+    ["Gym: chest & back", "muscleup", "Muscle-ups", 9],
+    ["Gym: chest & back", "rackpull", "Rack pulls", 6],
+    ["Gym: chest & back", "landrow", "Landmine row", 5],
+    ["Gym: shoulders & arms", "inccurl", "Incline dumbbell curls", 3.5],
+    ["Gym: shoulders & arms", "zottman", "Zottman curls", 3.5],
+    ["Gym: shoulders & arms", "spidercurl", "Spider curls", 3.5],
+    ["Gym: shoulders & arms", "ezcurl", "EZ-bar curls", 3.5],
+    ["Gym: shoulders & arms", "reversecurl", "Reverse curls", 3.5],
+    ["Gym: shoulders & arms", "cablelat", "Cable lateral raises", 3.5],
+    ["Gym: shoulders & arms", "landpress", "Landmine press", 5],
+    ["Gym: shoulders & arms", "platefront", "Plate front raises", 3.5],
+    ["Gym: shoulders & arms", "benchdip", "Bench dips", 4],
+    ["Gym: shoulders & arms", "ropeext", "Rope triceps extension", 3.5],
+    ["Gym: shoulders & arms", "ropehammer", "Rope hammer curls", 3.5],
+    ["Gym: shoulders & arms", "behindpress", "Behind-the-neck press", 5],
+    ["Gym: shoulders & arms", "dbshrug", "Dumbbell shrugs", 3.5],
+    ["Gym: legs & glutes", "stiffdl", "Stiff-leg deadlift", 6],
+    ["Gym: legs & glutes", "dbstepup", "Dumbbell step-ups", 6],
+    ["Gym: legs & glutes", "dbsplit", "Dumbbell Bulgarian split squats", 6],
+    ["Gym: legs & glutes", "barlunge", "Barbell lunges", 6],
+    ["Gym: legs & glutes", "pullthru", "Cable pull-through", 5],
+    ["Gym: legs & glutes", "seatedcalf", "Seated calf raises", 3.5],
+    ["Gym: legs & glutes", "standcalf", "Standing calf raises (weighted)", 3.5],
+    ["Gym: legs & glutes", "zercher", "Zercher squats", 6],
+    ["Gym: legs & glutes", "sissy", "Sissy squats", 5],
+    ["Gym: legs & glutes", "nordic", "Nordic hamstring curls", 5],
+    ["Gym: legs & glutes", "revhyper", "Reverse hyperextension", 4],
+    ["Gym: legs & glutes", "boxsquat", "Box squats", 6],
+    ["Gym: legs & glutes", "ghr", "Glute-ham raise", 5],
+    ["Gym: legs & glutes", "beltsquat", "Belt squats", 5],
+    ["Gym: core", "windshield", "Hanging windshield wipers", 5],
+    ["Gym: core", "toestobar", "Toes-to-bar", 6],
+    ["Gym: core", "dragonflag", "Dragon flags", 6],
+    ["Gym: core", "cableside", "Cable side bends", 3.5],
+    ["Gym: core", "wtcrunch", "Weighted crunches", 4],
+    ["Gym: core", "landtwist", "Landmine twists", 4],
+    ["Gym: core", "suitcase", "Suitcase carry", 4.5],
+    ["Gym: core", "lsit", "L-sit hold", 4],
+    ["Gym: cardio machines", "treadmill1230", "12-3-30 treadmill workout", 6.5],
+    ["Gym: cardio machines", "ellipthard", "Elliptical, hard intervals", 7.5],
+    ["Gym: cardio machines", "stepmill", "Step mill, fast", 9],
+    ["Gym: cardio machines", "rowsteady", "Rowing machine, steady", 7],
+    ["Bodyweight", "pistol", "Pistol squats", 6, "reps", 4],
+    ["Bodyweight", "hspu", "Handstand push-ups", 8, "reps", 4],
+    ["Bodyweight", "deadhang", "Dead hang", 3],
+    ["Bodyweight", "crabwalk", "Crab walk", 4.5],
+    ["Bodyweight", "frogjump", "Frog jumps", 7],
+    ["Bodyweight", "broadjump", "Broad jumps", 7],
+    ["Bodyweight", "wallhandstand", "Wall handstand hold", 4],
+    ["Bodyweight", "commando", "Commando planks", 4],
+    ["Bodyweight", "hindudand2", "Dand, slow and deep", 6, "reps", 5],
+    ["Home: legs & glutes", "chairsquat", "Chair squats", 4.5, "reps", 3],
+    ["Home: legs & glutes", "backpacksquat", "Backpack squats", 5.5, "reps", 3],
+    ["Home: legs & glutes", "stairscalf", "Stair calf raises", 3.5, "reps", 2.5],
+    ["Home: legs & glutes", "wallsquat", "Wall squat pulses", 4],
+    ["Home: core", "tabletop", "Tabletop leg raises", 3],
+    ["Home: core", "plankshoulder", "Plank shoulder taps", 4],
+    ["Home: core", "seatedmarch", "Seated marching (chair)", 2.5],
+    ["Home: upper body", "backpackpush", "Backpack push-ups", 8, "reps", 3.5],
+    ["Home: upper body", "bottlecurl", "Water bottle curls", 3, "reps", 3],
+    ["Home: upper body", "bottlepress", "Water bottle shoulder press", 3, "reps", 3],
+    ["Home: upper body", "towelrow", "Towel door rows", 4],
+    ["Home: upper body", "tablerow", "Under-table rows", 5, "reps", 3.5],
+    ["Home: upper body", "towelpress", "Towel isometric chest press", 3],
+    ["Home: upper body", "bucketlift", "Bucket lifts (water bucket curls and presses)", 4],
+    ["Home: cardio", "jumpnorope", "Jump rope, no rope", 8.8],
+    ["Home: cardio", "squatthrust", "Squat thrusts", 8],
+    ["Home: cardio", "jumplunge", "Jumping lunges", 8],
+    ["Home: cardio", "sealjack", "Seal jacks", 7],
+    ["Home: cardio", "runplace", "Running in place, fast", 8.5],
+    ["Home: cardio", "homecardio", "Dance cardio at home (video workout)", 5.5],
+    ["Home: cardio", "homecircuit", "Bodyweight circuit at home", 6],
+    ["Stretch & mobility", "hipcircle", "Hip circles", 2.5],
+    ["Stretch & mobility", "morningstretch", "Morning stretch routine", 2.3],
+    ["Mind & body", "trikon", "Trikonasana (triangle pose)", 2.5],
+    ["Mind & body", "dhanur", "Dhanurasana (bow pose)", 2.8],
+    ["Mind & body", "paschim", "Paschimottanasana (seated forward bend)", 2.3],
+    ["Mind & body", "nauka", "Naukasana (boat pose)", 3],
+    ["Mind & body", "setubandha", "Setu bandhasana (bridge pose)", 2.5],
+    ["Mind & body", "halasana", "Halasana (plough pose)", 2.5],
+    ["Mind & body", "sarvanga", "Sarvangasana (shoulder stand)", 2.8],
+    ["Mind & body", "vajra", "Vajrasana (thunderbolt sitting)", 1.5],
+    ["Mind & body", "tadasana", "Tadasana (mountain pose)", 2],
+    ["Mind & body", "utkata", "Utkatasana (chair pose)", 3.5],
+    ["Mind & body", "ardhamat", "Ardha matsyendrasana (spinal twist)", 2.5],
+    ["Mind & body", "matsya", "Matsyasana (fish pose)", 2.3],
+    ["Mind & body", "kapal", "Kapalbhati (breath of fire)", 2.5],
+    ["Mind & body", "anulom", "Anulom vilom (alternate nostril breathing)", 1.8],
+    ["Mind & body", "bhastrika", "Bhastrika pranayama", 2.5],
+    ["Mind & body", "bhramari", "Bhramari (humming bee breath)", 1.8],
+    ["Mind & body", "chandra", "Chandra namaskar", 3],
+    ["Mind & body", "nidra", "Yoga nidra", 1.3],
+    ["Mind & body", "laughter", "Laughter yoga", 3],
+    ["Mind & body", "sukshma", "Sukshma vyayam (gentle joint exercises)", 2.5],
+    ["Mind & body", "yogaback", "Yoga for back and neck pain", 2.5],
+    ["Mind & body", "yogaweight", "Yoga flow for weight loss", 4],
+    ["Mind & body", "yogabeginner", "Gentle yoga for beginners", 2.3],
+    ["Dance & classes", "lavani", "Lavani dance", 5],
+    ["Dance & classes", "kathak", "Kathak", 5],
+    ["Dance & classes", "bharatnatyam", "Bharatanatyam", 5],
+    ["Dance & classes", "dandiya", "Dandiya raas", 5.5],
+    ["Dance & classes", "folkdance", "Indian folk dance", 5],
+    ["Dance & classes", "bhangrafit", "Bhangra workout class", 7],
+    ["Dance & classes", "bodycombat", "Body combat class", 8],
+    ["Dance & classes", "bollyzumba", "Bollywood Zumba", 6],
+    ["Sports", "cricketbat", "Cricket, batting practice", 5],
+    ["Sports", "cricketbowl", "Cricket, bowling practice", 6],
+    ["Sports", "cricketfield", "Cricket, fielding", 4],
+    ["Sports", "throwball", "Throwball", 4],
+    ["Sports", "netball", "Netball", 6],
+    ["Sports", "pickleball", "Pickleball", 4.5],
+    ["Sports", "padel", "Padel", 6],
+    ["Sports", "badmintoncomp", "Badminton, competitive", 7],
+    ["Home & outdoors", "pocha", "Mopping floors (pocha)", 3.5],
+    ["Home & outdoors", "jhadu", "Sweeping (jhadu)", 3.3],
+    ["Home & outdoors", "kapde", "Washing clothes by hand", 3.5],
+    ["Home & outdoors", "bartan", "Washing utensils", 2.3],
+    ["Home & outdoors", "cooking", "Cooking (standing)", 1.8],
+    ["Home & outdoors", "rotis", "Making rotis (belna and cooking)", 2.3],
+    ["Home & outdoors", "silbatta", "Grinding on sil batta", 3.5],
+    ["Home & outdoors", "ironing", "Ironing clothes", 1.8],
+    ["Home & outdoors", "shopping", "Market or grocery shopping", 2.3],
+    ["Home & outdoors", "bucketcarry", "Carrying water buckets", 4.5],
   ];
   // grouped by category in the order of ACT_CATS, so each heading appears once
   const ACTIVITIES = ACT_ROWS.map((r) => ({ cat: r[0], id: r[1], name: r[2], met: r[3], unit: r[4] || null, sec: r[5] || null })).sort((a, b) => ACT_CATS.indexOf(a.cat) - ACT_CATS.indexOf(b.cat));
@@ -253,10 +417,24 @@
   const ACT_WORDS = { chintuck: "neck chin retraction posture double chin", pullup: "pullups chinups", chinup: "chinups pullups", pushup: "pushups press ups", treadflat: "treadmill walk", treadjog: "treadmill jog", treadrun: "treadmill run", jog: "run", pranayama: "breathing yoga", bench: "chest press", press: "shoulder overhead", rows: "back", kbswing: "kettlebell", legpress: "leg machine", hipthrust: "glutes bridge" };
   const SHOULDER_IDS = new Set(["press", "arnold", "machshoulder", "lateralraise", "frontraise", "reardelt", "facepull", "uprightrow", "shrugs", "pushpress"]);
   // Quick filters shown above the category chips
-  const ACT_GROUPS = ["Neck & shoulders", "Home workouts", "Gym workouts"];
+  Object.assign(CAT_WORDS, { "Indian & desi": "indian desi traditional home gym", "Home & outdoors": "house household home chores housework" });
+  Object.assign(ACT_WORDS, {
+    kushti: "wrestling akhada pehlwan pehelwan mitti", pehlwani: "pehelwani wrestler desi dand baithak", mudgar: "meel club clubs gada desi", jori: "joda clubs desi", nal: "nall stone lock gar desi", gada: "mace desi",
+    ropeclimb: "rassa rope climb", seedi: "stairs steps", terracejog: "chhat roof", morningwalk: "sair subah", parikrama: "mandir temple pilgrim", patang: "kite pathang", gilli: "danda",
+    chesttri: "chest day triceps", backbi: "back day biceps", shoulday: "shoulder day traps", legday: "legs day squat", armday: "biceps triceps day", pushday: "ppl split", pullday: "ppl split", fullbody: "full body workout",
+    bodybuild: "bodybuilding desi gym", reversepull: "underhand", muscleup: "muscle up", pistol: "single leg squat", hspu: "handstand pushups", lsit: "l sit", deadhang: "bar hang",
+    kapal: "kapalbhati breath fire pranayama", anulom: "nadi shodhana alternate nostril pranayama", bhastrika: "bellows pranayama", bhramari: "humming bee pranayama", nidra: "sleep relax", laughter: "hasya",
+    pocha: "mop mopping floor cleaning", jhadu: "broom sweeping cleaning", kapde: "laundry clothes washing", bartan: "dishes utensils washing", rotis: "chapati roti cooking kitchen", silbatta: "grinding masala",
+    bucketcarry: "water pot matka", bucketlift: "water bucket home weights", bottlecurl: "bottle dumbbell home weights", bottlepress: "bottle dumbbell home weights", backpacksquat: "bag weight", backpackpush: "bag weight",
+    lavani: "maharashtra folk", kathak: "classical", bharatnatyam: "classical bharatanatyam", dandiya: "garba navratri", bhangrafit: "punjabi", bollyzumba: "bollywood", cricketbat: "batting nets", cricketbowl: "bowling nets", cricketfield: "fielding",
+    trikon: "yoga asana", dhanur: "yoga asana", paschim: "yoga asana", nauka: "yoga asana", setubandha: "yoga asana", halasana: "yoga asana", sarvanga: "yoga asana", vajra: "yoga asana", tadasana: "yoga asana", utkata: "yoga asana", ardhamat: "yoga asana", matsya: "yoga asana", chandra: "moon salutation", sukshma: "light exercise joints", suryafast: "sun salutation",
+  });
+  const INDIAN_IDS = new Set(["dand", "baithak", "gada", "surya", "suryafast", "kabaddi", "khokho", "wrestling", "garba", "bollywood", "pranayama", "hatha", "chandra", "sukshma", "kapal", "anulom", "bhastrika", "bhramari", "nidra", "laughter", "lavani", "kathak", "bharatnatyam", "dandiya", "folkdance", "bhangrafit", "bollyzumba", "pocha", "jhadu", "kapde", "bartan", "rotis", "silbatta", "bucketcarry", "bucketlift", "trikon", "dhanur", "paschim", "nauka", "setubandha", "halasana", "sarvanga", "vajra", "tadasana", "utkata", "ardhamat", "matsya", "carrom"]);
+  const ACT_GROUPS = ["Neck & shoulders", "Home workouts", "Gym workouts", "Indian workouts"];
   function actInGroup(group, a) {
     if (group === "Home workouts") return a.cat.startsWith("Home:") || a.cat === "Stretch & mobility";
     if (group === "Gym workouts") return a.cat.startsWith("Gym:") || a.cat === "Strength & gym";
+    if (group === "Indian workouts") return a.cat === "Indian & desi" || INDIAN_IDS.has(a.id);
     if (group === "Neck & shoulders") return a.cat === "Home: neck & posture" || SHOULDER_IDS.has(a.id);
     return false;
   }
@@ -545,10 +723,27 @@
   /* What to burn today after eating over target. The daily target already assumes the planned workout, so the
      total to burn today is that workout plus today's share of the overage (at most `cap` kcal). Everything
      logged counts toward it; whatever is too much for one day carries to tomorrow. */
-  function burnPlan(s, cap) {
-    const need = Math.max(0, s.eaten - s.target); if (need <= 0.5) return null;
+  function burnPlan(s, cap, carryIn) {
+    const own = Math.max(0, s.eaten - s.target), old = Math.max(0, carryIn || 0), need = own + old;
+    if (need <= 0.5) return null;
     const share = Math.min(need, cap || 500), planned = s.planned || 0, total = planned + share, left = Math.max(0, total - s.burned);
-    return { need, share, planned, total, left, done: left <= 0.5, carry: Math.max(0, need - share), pct: Math.min(1, s.burned / total), burned: s.burned, extra: s.extra };
+    return { need, own, old, share, planned, total, left, done: left <= 0.5, carry: Math.max(0, need - share), pct: Math.min(1, s.burned / total), burned: s.burned, extra: s.extra };
+  }
+  /* Extra calories still owed from the last few days. Each logged day adds what it ate over target and takes off
+     any burn above its planned workout (eating under target also pays it down). Days with nothing logged pass
+     the balance through, and anything older than `window` days is let go. Returns { kcal, since }, where
+     `since` is the day the current balance started. */
+  function carryIn(data, date, window) {
+    const pr = data.profile; if (!pr || !data.plan) return { kcal: 0, since: null };
+    let owed = 0, since = null;
+    for (let i = window || 3; i >= 1; i--) {
+      const d = addDays(date, -i); if (d < pr.startDate) continue;
+      const s = daySummary(data, d); if (!s.logged || !s.target) continue;
+      const next = Math.max(0, owed + s.eaten - s.target - Math.max(0, s.burned - s.planned));
+      if (next > 0.5 && owed <= 0.5) since = d;
+      owed = next; if (owed <= 0.5) { owed = 0; since = null; }
+    }
+    return { kcal: owed, since };
   }
   const BURN_OUT = ["brisk", "jog", "run8", "cycle"], BURN_HOME = ["jj", "highknees", "mc", "burpee", "surya", "homedance", "marching", "stairs"];
   /* Ways to burn `kcal`, outdoors and at home, as minutes and (for rep moves) rep counts. Very long options are left out. */
@@ -921,7 +1116,7 @@
     KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, ACT_GROUPS, actInGroup, actSearch, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
-    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, photoStreak, PHOTO_STREAK_TIERS, photoMonths, collagePlan, weekCollagePlan, lastPhotos, goalPhotos, streakPhotos, currentStreakPhotos, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
+    sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, carryIn, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, photoStreak, PHOTO_STREAK_TIERS, photoMonths, collagePlan, weekCollagePlan, lastPhotos, goalPhotos, streakPhotos, currentStreakPhotos, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.FT = Object.assign(root.FT || {}, api);

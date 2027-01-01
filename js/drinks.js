@@ -3,6 +3,22 @@
 (function (root) {
   const ROWS = [
     // Tea
+    ["tea", "Chai with sugar (1 tsp)", "1 cup", 150, 73, 2.5, 9, 3, 40],
+    ["tea", "Chai with sugar (2 tsp)", "1 cup", 150, 89, 2.5, 13, 3, 40],
+    ["tea", "Chai with sugar (3 tsp, extra sweet)", "1 cup", 150, 105, 2.5, 17, 3, 40],
+    ["tea", "Chai with sugar, small glass", "1 small glass", 100, 59, 1.8, 8.5, 2, 27],
+    ["tea", "Chai with sugar, tall glass", "1 glass", 200, 117, 3.3, 17, 4, 53],
+    ["tea", "Milk tea with sugar", "1 cup", 150, 89, 2.5, 13, 3, 40],
+    ["tea", "Tea with sugar, no milk", "1 cup", 240, 32, 0, 8, 0, 47],
+    ["tea", "Black tea with 1 tsp sugar", "1 cup", 240, 16, 0, 4, 0, 47],
+    ["tea", "Doodh patti chai (strong, full-cream milk)", "1 cup", 150, 126, 4, 14, 6, 45],
+    ["tea", "Tapri chai (roadside, sweet)", "1 small glass", 100, 90, 2.5, 12, 3.5, 30],
+    ["tea", "Kulhad chai", "1 kulhad", 120, 92, 3, 12, 3.5, 32],
+    ["tea", "Irani chai", "1 cup", 150, 119, 3.5, 15, 5, 40],
+    ["tea", "Lemon tea with honey", "1 cup", 240, 36, 0, 9, 0, 35],
+    ["tea", "Green tea with honey", "1 cup", 240, 24, 0, 6, 0, 28],
+    ["tea", "Chai with jaggery and ginger", "1 cup", 150, 93, 2.5, 14, 3, 40],
+    ["tea", "Tea with sweetener (sugar-free)", "1 cup", 150, 57, 2.5, 5, 3, 40],
     ["tea", "Masala chai with sugar", "1 cup", 150, 89, 2.5, 13, 3, 40],
     ["tea", "Chai, no sugar", "1 cup", 150, 57, 2.5, 5, 3, 40],
     ["tea", "Gud ki chai (jaggery tea)", "1 cup", 150, 95, 2.5, 14.5, 3, 40],

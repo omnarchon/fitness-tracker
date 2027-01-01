@@ -62,13 +62,19 @@ Your data lives on the phone. Settings > **Backup** gives you three ways to keep
 
 ## Finding foods, drinks and workouts
 
-- **Workouts (Activity tab):** a search bar above your workout list searches all 300+ workouts. Type a word like `chin`, `neck`, `bench press`, `treadmill`, `abs` or `yoga`. Quick filters open **Neck & shoulders** (chin tucks, neck rotations, shoulder rolls, wall angels, lateral raises, face pulls and more), **Home** or **Gym**. The gym lists cover chest, back, shoulders, arms, legs, core and cardio machines; indoor classes include yoga types, barre, kickboxing and group classes.
+- **Workouts (Activity tab):** a search bar above your workout list searches all 470+ workouts. Type a word like `chin`, `neck`, `bench press`, `treadmill`, `abs` or `yoga`. Quick filters open **Indian** (mudgar and jori swings, nal lifts, kushti and akhada work, dand, baithak, gada, mallakhamb, kabaddi, yoga asanas and pranayama, folk dance, and household work like pocha and jhadu), **Neck & shoulders** (chin tucks, neck rotations, shoulder rolls, wall angels, lateral raises, face pulls and more), **Home** or **Gym**. The gym lists cover chest, back, shoulders, arms, legs, core and cardio machines; indoor classes include yoga types, barre, kickboxing and group classes.
 - **Drinks:** a **Soft drinks** group lists Pepsi, Coca-Cola, Thums Up, Sprite, 7UP, Mirinda, Limca, Maaza, Slice, Frooti and more in common bottle and can sizes, plus energy and sports drinks. The drink picker has its own search across all drink types.
+- **Tea:** plain **Chai with sugar** comes by the spoonful (1, 2 or 3 tsp) and by glass size, next to the masala, cutting, kulhad, Irani, doodh patti and jaggery versions.
+- **Bread & biscuits:** its own food filter lists Parle-G, Marie Gold, Good Day, Monaco, 50-50, Oreo, Bourbon, digestives, rusk and khari, plus bread slices (white, brown, multigrain, sourdough), pav, bun, brun maska, bread and butter, sandwiches, French toast, cakes and puffs.
 - **Food:** the filter row starts with **Curries & sabzi** (dal, veg curries, bhaji, paneer and non-veg curries) and **Chutneys & sides** (garlic, green, tamarind, tomato and peanut chutney, pickles, raita).
 
 | Neck & shoulders | Soft drinks | Curries & sabzi |
 | --- | --- | --- |
 | <img src="docs/screenshots/activity-neck-shoulders.png" alt="Workout picker filtered to Neck and shoulders, dark theme" width="240"> | <img src="docs/screenshots/drinks-soft.png" alt="Drink picker with the Soft drinks list, dark theme" width="240"> | <img src="docs/screenshots/food-curries.png" alt="Food picker with Curries and sabzi, dark theme" width="240"> |
+
+| Indian workouts | Bread & biscuits |
+| --- | --- |
+| <img src="docs/screenshots/activity-indian.png" alt="Workout picker filtered to Indian workouts, dark theme" width="240"> | <img src="docs/screenshots/food-bread-biscuits.png" alt="Food picker with Bread and biscuits, dark theme" width="240"> |
 
 ## Weekly progress photos
 
@@ -130,9 +136,12 @@ The same idea for one week, from the weekly summary under Progress > Habits. The
 
 ## Reminders and overeating
 
-- **Burn it off:** when you eat over your target, Today (and the top of Activity) shows a *Burn it off* card. It adds your planned workout and today's share of the extra (at most 500 kcal a day; the rest carries to tomorrow), then lists ways to burn it outdoors (walk, jog, run, cycle) and at home (jumping jacks, high knees, burpees and more) with the minutes each takes. Pick one and the card counts down the minutes left as you log activity.
+- **Burn it off:** when you eat over your target, Today (and the top of Activity) shows a *Burn it off* card. It adds your planned workout and today's share of the extra (at most 500 kcal a day), then lists ways to burn it outdoors (walk, jog, run, cycle) and at home (jumping jacks, high knees, burpees and more) with the minutes each takes. Pick one and the card counts down the minutes left as you log activity.
+- **Yesterday's extra:** calories you ate over target do not disappear at midnight. Each morning Today adds them to the *Burn it off* card (**Left from yesterday** next to **Today's extra**) and a line under the calorie ring, so you can see what to cover today. Burning more than your planned workout pays the balance down, and so does eating under target. Days with nothing logged pass the balance on, and it is let go after three days. What does not fit in one day's 500 kcal moves on to the next day.
 - **Reminders:** Settings > Reminders sets a time for weigh-in, breakfast, lunch and dinner. While the app is open, a due reminder shows on Today until you log it, skip it or snooze it.
 - **Lock-screen alerts:** a Home Screen web app cannot notify you when it is closed. *Add alerts to Calendar* makes a calendar file with daily repeating events, so the iPhone sends the alerts itself. If you change a time, delete the old Calendar events first.
+
+<img src="docs/screenshots/burn-carry-over.png" alt="Burn it off card showing 500 kcal left from yesterday and 250 kcal extra today, dark theme" width="260">
 
 - **Meal streak:** days in a row with at least one food logged. Today shows a streak card (it warns when today is still empty), and Progress has 3, 7, 14 and 30-day streak badges that you keep once earned.
 - **Weekly summary:** the top of Progress shows the last 7 days: which days you logged meals, your meal streak, badges earned that week, calories, protein, workouts, water and weight against the 7 days before, the strongest area and one thing to work on next. Use the arrows to look at earlier weeks, and Share summary to send it as text, with the week's photo collage attached when there is one.
