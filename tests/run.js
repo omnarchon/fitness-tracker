@@ -897,3 +897,23 @@ test("Indian festival foods and fasting meals: vrat and Navratri foods, prasad a
   for (const f of fe) assert(f.kcal > 5 && f.kcal < 1100 && f.g > 0 && Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name);
 });
 
+
+test("even more Indian workouts and yoga: rarer asanas, mudras and bandhas, more pranayama and kriyas, yoga for conditions and schools, more traditional games, martial arts, treks, folk dances and village work", () => {
+  const A = Calc.ACTIVITIES, byName = (n) => A.find((a) => a.name === n);
+  assert(A.length >= 930, String(A.length));
+  const yoga = A.filter((a) => a.cat === "Yoga & pranayama"); assert(yoga.length >= 290, String(yoga.length));
+  assert.deepEqual(yoga.map((a) => a.id).sort(), A.filter((a) => Calc.actInGroup("Yoga", a)).map((a) => a.id).sort());
+  for (const n of ["Vrischikasana (scorpion pose)", "Kapotasana (king pigeon pose)", "Marjaryasana-bitilasana (cat-cow)", "Jalandhara bandha (chin lock)", "Shanmukhi mudra (six-gate seal)", "Viloma pranayama (interrupted breath)", "Vaman dhauti (kunjal kriya)", "Gayatri mantra japa", "Yoga for asthma and lungs", "Yoga for menstrual cramps", "Baba Ramdev pranayama routine (8 pranayamas)", "Isha Surya Kriya", "Ashtanga primary series", "Pawanmuktasana series 1 (joints)"]) assert.equal((byName(n) || {}).cat, "Yoga & pranayama", n);
+  for (const n of ["Hanuman dand (Hindu push-up variation)", "Gada 360 (mace swings)", "Lathi khela (Bengal stick fighting)", "Urumi (flexible sword) practice", "Dahi handi (human pyramid)", "Kedarkantha trek", "Palani temple steps climbing", "Pandharpur wari (palkhi walk)", "Vallam kali (snake boat rowing)"]) assert.equal((byName(n) || {}).cat, "Indian & desi", n);
+  for (const n of ["Theyyam dance", "Karagattam (pot balancing dance)", "Bhangra HIIT class"]) assert.equal((byName(n) || {}).cat, "Dance & classes", n);
+  for (const n of ["Paddy planting (rice transplanting)", "Langar seva (cooking and serving)", "Pulling a rickshaw"]) assert.equal((byName(n) || {}).cat, "Home & outdoors", n);
+  assert.equal((byName("Polo") || {}).cat, "Sports");
+  const indian = A.filter((a) => Calc.actInGroup("Indian workouts", a)); assert(indian.length >= 260, String(indian.length));
+  for (const n of ["Theyyam dance", "Paddy planting (rice transplanting)", "Polo", "Kedarkantha trek"]) assert(indian.some((a) => a.name === n), n + " is in the Indian workouts chip");
+  for (const [q, min] of [["yoga", 90], ["mudra", 8], ["bandha", 5], ["pranayama", 20], ["trek", 15], ["dance", 40], ["kriya", 5], ["meditation", 12]]) assert(Calc.actSearch(q).length >= min, q + " " + Calc.actSearch(q).length);
+  assert(Calc.actSearch("scorpion")[0].name === "Vrischikasana (scorpion pose)");
+  const ids = A.map((a) => a.id); assert.equal(new Set(ids).size, ids.length, "ids are unique"); const names = A.map((a) => a.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "names are unique");
+  for (const a of A) assert(a.met > 0 && a.met < 16 && (!a.unit || a.sec > 0), a.name);
+  const kg = 70, calm = Calc.activityKcal(byName("Mindfulness meditation").met, kg, 30), hard = Calc.activityKcal(byName("Kedarkantha trek").met, kg, 30); assert(hard > calm * 4, "effort differs");
+  assert.equal(byName("Surya namaskar, 24 rounds").unit, "rounds");
+});
