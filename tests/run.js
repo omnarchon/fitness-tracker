@@ -501,6 +501,16 @@ test("more Indian sweets and desserts: ladoos, halwas, barfis, payasams, ice cre
   const hit = (q) => sw.filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); });
   for (const [q, n] of [["ladoo", 8], ["halwa", 8], ["barfi", 8], ["kheer", 6], ["payasam", 3], ["ice cream", 5], ["kulfi", 3], ["cake", 3], ["chocolate", 3]]) assert(hit(q).length >= n, q + " " + hit(q).length);
 });
+test("more Indian fruits and vegetables: dry fruits, regional fruits, gourds, beans, leafy greens, roots and salads are listed", () => {
+  const fruit = FOODS.filter((f) => f.cat === "fruit"), veg = FOODS.filter((f) => f.cat === "veg"); assert(fruit.length >= 60 && veg.length >= 90, fruit.length + " fruits, " + veg.length + " vegetables");
+  const has = (list, names) => names.forEach((n) => assert(list.some((f) => f.name === n), n));
+  has(fruit, ["Dates (khajoor)", "Raisins (kishmish)", "Anjeer, dried", "Kinnow", "Raw mango (kaccha aam)", "Mango, Alphonso (hapus)", "Plantain, ripe (nendran)", "Ice apple (nungu)", "Bael fruit", "Phalsa", "Tamarind pulp (imli)", "Passion fruit", "Papaya, raw"]);
+  has(veg, ["Tindora (ivy gourd)", "Parwal (pointed gourd)", "Tinda (apple gourd)", "Cluster beans (gavar)", "Fenugreek leaves (methi)", "Mustard greens (sarson), cooked", "Colocasia root (arbi), boiled", "Lotus stem (kamal kakdi)", "Banana flower (kele ka phool)", "Green peas, fresh (matar)", "Kachumber salad", "Coleslaw", "Steamed mixed vegetables", "Baked potato"]);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length);
+  for (const f of fruit.concat(veg)) { assert(Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal) <= 25, f.name); assert(f.kcal < 400, f.name); }
+  const hit = (q) => fruit.concat(veg).filter((f) => { const hay = (f.name + " " + f.alias).toLowerCase().split(/[^a-z0-9]+/); return q.split(/\s+/).every((w) => hay.some((h) => h.startsWith(w))); });
+  for (const [q, n] of [["mango", 3], ["gourd", 6], ["beans", 3], ["salad", 5], ["leaves", 4], ["dates", 1], ["methi", 1], ["arbi", 2], ["mushroom", 1]]) assert(hit(q).length >= n, q + " " + hit(q).length);
+});
 test("burn ways: outdoor and at-home options, minutes grow with the calories, rep moves come with rep counts", () => {
   const a = Calc.burnWays(150, 80), b = Calc.burnWays(300, 80);
   assert(a.some((w) => w.where === "out") && a.filter((w) => w.where === "home").length >= 4);
