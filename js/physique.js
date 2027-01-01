@@ -147,13 +147,13 @@
       vegan: [[["Poha", 1.5], ["Peanuts, roasted", 1], ["Banana", 1]], [["Besan chilla", 3], ["Banana", 1], ["Almonds", 1]], [["Vegetable oats upma", 1.5], ["Almonds", 1]], [["Tofu bhurji", 1], [R, 2], ["Banana", 1]], [["Sattu chilla", 3], ["Banana", 1], ["Peanuts, roasted", 1]]],
       veg: [[["Paneer bhurji, low oil", 1], [R, 2], ["Banana", 1]], [["Protein pancakes", 2], [CUR, 1], ["Banana", 1]], [["Paneer bhurji", 1], [R, 2], ["Banana", 1]], [["Oats porridge with milk", 1.5], ["Almonds", 1], ["Banana", 1]], [["Paneer paratha", 1], [CUR, 1]], [["Idli sambar (3 idli with sambar)", 1.5], [CUR, 1]], [["Moong dal chilla", 3], [CUR, 1], ["Banana", 1]]],
       egg: [[["Egg bhurji (2 eggs)", 1], [R, 2], ["Banana", 1]], [["Omelette (2 eggs)", 1], ["Bread, brown / whole wheat", 2], ["Banana", 1]], [["Egg, boiled", 3], ["Poha", 1]], [["Egg bhurji, high protein (3 eggs, 2 whites)", 1], [R, 2], ["Banana", 1]], [["Egg and paneer bhurji", 1], [R, 2]]],
-      nonveg: [[["Keema paratha", 1], [CUR, 1]], [["Chicken sausage", 2], ["Egg bhurji (2 eggs)", 1], ["Bread, brown / whole wheat", 2]], [["Grilled chicken sandwich", 1], ["Banana", 1]], [["Egg bhurji, high protein (3 eggs, 2 whites)", 1], ["Chicken sausage", 2], [R, 1]]],
+      nonveg: [[["Keema paratha", 1], [CUR, 1]], [["Chicken sausage", 2], ["Egg bhurji (2 eggs)", 1], ["Bread, brown / whole wheat", 2]], [["Grilled chicken sandwich", 1], ["Banana", 1]], [["Egg bhurji, high protein (3 eggs, 2 whites)", 1], ["Chicken sausage", 2], [R, 1]], [["Chicken bhurji with roti (2)", 1], ["Banana", 1]], [["Mutton kheema pav (Irani style)", 1]], [["Karandi omelette (Chennai)", 1], ["Chicken sausage", 2], [R, 2]], [["Chicken tikka wrap", 1], ["Banana", 1]], [["Keema dosa", 1], [CUR, 1]], [["Egg masala with idli (2)", 1], ["Chicken sausage", 2]], [["Chicken stew with appam (2)", 1]], [["Egg and chicken wrap", 1], ["Banana", 1]], [["Chicken oats porridge (savoury)", 1], ["Egg, boiled", 2]], [["Egg bhurji with paratha", 1], ["Chicken sausage", 2]]],
     },
     "Mid-morning": {
       vegan: [[["Roasted chana", 1], ["Banana", 1], ["Almonds", 1]], [["Peanuts, roasted", 1], ["Dates", 1], ["Apple", 1]], [["Sprouts salad (moong)", 1], ["Banana", 1]], [["Roasted chana dal, salted", 1], ["Peanuts, roasted", 1], ["Banana", 1]]],
       veg: [[["Whey protein", 1], ["Milk, toned", 1], ["Banana", 1]], [[CUR, 1], ["Roasted chana", 1], ["Almonds", 1]], [["Milk, toned", 1], ["Banana", 1], ["Peanut butter", 1]], [["Whey protein", 1], ["Banana", 1]]],
       egg: [[["Egg, boiled", 3], ["Banana", 1]], [["Egg white omelette (3 whites)", 1], ["Apple", 1], ["Almonds", 1]], [["Egg, boiled", 2], ["Milk, toned", 1], ["Banana", 1]]],
-      nonveg: [[["Chicken tikka", 1.5], ["Banana", 1]], [["Chicken salad (grilled, vegetables)", 1], ["Banana", 1]], [["Chicken soup, thick (desi)", 1], ["Egg, boiled", 2], ["Almonds", 1]]],
+      nonveg: [[["Chicken tikka", 1.5], ["Banana", 1]], [["Chicken salad (grilled, vegetables)", 1], ["Banana", 1]], [["Chicken soup, thick (desi)", 1], ["Egg, boiled", 2], ["Almonds", 1]], [["Boiled egg and sprouts bowl", 1], ["Banana", 1]]],
     },
     Lunch: {
       vegan: [[[WR, 2], ["Rajma masala", 1], [DAL, 1], [SAL, 1]], [[R, 3], ["Chole / chana masala", 1], ["Kachumber salad", 1]], [[WR, 2], ["Soya chunks curry", 1], [DAL, 1]], [["Brown rice, cooked", 2], ["Tofu curry", 1], [STV, 1]]],
@@ -175,10 +175,10 @@
     },
   };
   // Which combos a diet draws from, in order of preference. A diet only widens to the next group while the slot has fewer than two dishes,
-  // so Egg and Non-veg users get egg and meat dishes, not the veg ones. Non-veg lunch and dinner are meat or fish only.
+  // so Egg and Non-veg users get egg and meat dishes, not the veg ones. Non-veg breakfast, lunch and dinner are meat, fish or egg-and-meat dishes only.
   const PREFER = { vegan: [["vegan"]], veg: [["veg", "vegan"]], egg: [["egg"], ["veg"]], nonveg: [["nonveg", "egg"], ["veg"]] };
   const pool = (diet, slot) => {
-    const groups = diet === "nonveg" && (slot === "Lunch" || slot === "Dinner") ? [["nonveg"], ["egg"], ["veg"]] : PREFER[diet] || PREFER.veg;
+    const groups = diet === "nonveg" && (slot === "Breakfast" || slot === "Lunch" || slot === "Dinner") ? [["nonveg"], ["egg"], ["veg"]] : PREFER[diet] || PREFER.veg;
     let out = [];
     for (const g of groups) { out = out.concat(...g.map((d) => COMBOS[slot][d] || [])); if (out.length >= 2) break; }
     return out;

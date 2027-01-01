@@ -1022,3 +1022,14 @@ test("build my body: an Egg or Non-veg diet gets egg and meat dishes all week, n
     for (const diet of ["veg", "egg", "nonveg", "vegan"]) for (let seed = 0; seed < 14; seed++) { const m = Physique.mealPlan(pl, diet, seed), r = m.p / pl.protein; assert(r > 0.45 && r < 1.4, diet + " protein " + r.toFixed(2)); }
   }
 });
+test("more Indian non-veg breakfast options: egg, keema, kebab, Kerala, Goan, Bengali, Irani and Anglo-Indian breakfasts sit under Breakfast and feed the Non-veg meal plan", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n), brk = FOODS.filter((f) => f.cat === "breakfast");
+  assert(brk.length >= 280, String(brk.length));
+  const fresh = ["Egg podimas", "Puttu with egg curry", "Kothu parotta, egg", "Chicken kothu parotta", "Ros omelette pav (Goan)", "Parsi akuri (spiced scrambled egg)", "Mutton kheema pav (Irani style)", "Keema dosa", "Nihari with khameeri roti", "Paya with naan", "Haleem, mutton", "Galouti kebab with ulta tawa paratha", "Chicken tikka wrap", "Mutton kosha with luchi (4)", "Chicken stew with appam (2)", "Bombil fry with bhakri", "Goan sausage pav (chorizo pav)", "Chicken bhurji with roti (2)", "Egg white oats (savoury)", "Anglo-Indian breakfast platter (eggs, sausage, toast)"];
+  for (const n of fresh) { const f = byName(n); assert(f && f.cat === "breakfast", n); assert(Math.abs(f.kcal - (4 * f.p + 4 * f.c + 9 * f.f)) <= 1, n + " kcal matches its macros"); assert(f.p >= 8, n + " has real protein"); }
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "names are unique");
+  const hit = (q) => FOODS.filter((f) => normQuery(q).split(" ").every((w) => (f.name + " " + (f.alias || "")).toLowerCase().includes(w)));
+  for (const [q, min] of [["kheema", 4], ["anda", 15], ["kothu", 2], ["haleem", 2], ["nihari", 1], ["appam", 6], ["kebab", 6], ["omelette", 6], ["sausage", 5]]) assert(hit(q).length >= min, q + " " + hit(q).length);
+  const meat = /chicken|fish|prawn|mutton|keema|kheema|sausage|meen/i, nb = Physique.COMBOS.Breakfast.nonveg; assert(nb.length >= 12, "non-veg breakfast combos " + nb.length);
+  for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 })]) { const pl = Physique.plan(w), firsts = new Set(); for (let s = 0; s < 21; s++) { const b = Physique.mealPlan(pl, "nonveg", s).meals[0]; assert(b.items.some((i) => meat.test(i.name)), "non-veg breakfast day " + s + ": " + b.items.map((i) => i.name)); firsts.add(b.items.map((i) => i.name).join("|")); } assert(firsts.size >= 8, "varied breakfasts: " + firsts.size); }
+});
