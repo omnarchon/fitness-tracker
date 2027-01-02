@@ -3538,6 +3538,99 @@
     ["Egg roll, soup and salad combo", "egg roll soup combo", "1 combo", 440, 424, 22, 48, 16, 0, "meal"],
     ["Mutton seekh kebab meal (roomali roti, mint chutney, salad)", "mutton seekh meal", "1 meal", 560, 568, 34, 54, 24, 0, "meal"],
     ["Chicken tikka meal (6 pieces, naan, salad)", "tikka naan meal", "1 meal", 600, 572, 42, 56, 20, 0, "meal"],
+    // Non-veg soups and starters
+    ["Chicken noodle soup (Indo-Chinese)", "soup shorba chicken noodles", "1 bowl", 300, 164, 10, 22, 4, 0, "snack"],
+    ["Lemon coriander chicken soup", "soup shorba nimbu dhania murgh", "1 bowl", 250, 87, 9, 6, 3, 0, "snack"],
+    ["Chicken pepper rasam (kozhi rasam)", "soup milagu rasam chicken south indian", "1 bowl", 250, 92, 8, 6, 4, 0, "snack"],
+    ["Nati koli saaru (country chicken soup)", "soup saaru karnataka country chicken", "1 bowl", 250, 152, 14, 6, 8, 0, "snack"],
+    ["Murgh shorba (Punjabi chicken soup)", "soup shorba murgh", "1 bowl", 250, 114, 10, 5, 6, 0, "snack"],
+    ["Badami murgh shorba", "soup almond chicken shorba mughlai", "1 bowl", 250, 188, 12, 8, 12, 0, "snack"],
+    ["Chicken mulligatawny soup", "soup anglo indian mulligatawny", "1 bowl", 300, 176, 10, 16, 8, 0, "snack"],
+    ["Chicken pepper water (Anglo-Indian)", "soup pepper water rasam chicken", "1 bowl", 250, 83, 8, 6, 3, 0, "snack"],
+    ["Chicken palak soup", "soup spinach chicken", "1 bowl", 250, 117, 10, 8, 5, 0, "snack"],
+    ["Chicken and vegetable clear soup", "soup clear chicken vegetable", "1 bowl", 250, 99, 10, 8, 3, 0, "snack"],
+    ["Chicken ginger garlic soup", "soup cold remedy chicken adrak lehsun", "1 bowl", 250, 83, 10, 4, 3, 0, "snack"],
+    ["Chicken bone broth (Indian masala)", "soup broth chicken bones haldi", "1 bowl", 250, 67, 8, 2, 3, 0, "snack"],
+    ["Cream of chicken soup (Indian restaurant)", "soup cream chicken", "1 bowl", 250, 196, 8, 14, 12, 0, "snack"],
+    ["Kodi charu (Andhra chicken rasam)", "soup charu rasam chicken andhra", "1 bowl", 250, 105, 9, 6, 5, 0, "snack"],
+    ["Kashmiri murgh shorba", "soup kashmiri chicken shorba", "1 bowl", 250, 123, 10, 5, 7, 0, "snack"],
+    ["Chicken Schezwan soup", "soup schezwan chicken", "1 bowl", 250, 112, 9, 10, 4, 0, "snack"],
+    ["Chicken burnt garlic soup", "soup burnt garlic chicken", "1 bowl", 250, 113, 9, 8, 5, 0, "snack"],
+    ["Chicken wonton soup", "soup wonton chicken dumpling", "1 bowl", 300, 165, 12, 18, 5, 0, "snack"],
+    ["Chicken momo soup", "soup momo in soup chicken", "1 bowl", 300, 173, 12, 20, 5, 0, "snack"],
+    ["Chicken Hakka noodle soup", "soup hakka noodles chicken", "1 bowl", 300, 172, 10, 24, 4, 0, "snack"],
+    ["Chicken tom yum (Indian style)", "soup tom yum chicken thai", "1 bowl", 250, 108, 10, 8, 4, 0, "snack"],
+    ["Chicken thenthuk (Tibetan pulled noodle soup)", "soup thenthuk tibetan chicken", "1 bowl", 350, 246, 14, 34, 6, 0, "snack"],
+    ["Awadhi mutton shorba", "soup shorba awadhi mutton gosht", "1 bowl", 250, 176, 12, 5, 12, 0, "snack"],
+    ["Mutton bone broth (Indian)", "soup broth mutton bones nalli", "1 bowl", 250, 84, 10, 2, 4, 0, "snack"],
+    ["Aatukaal paya soup (Tamil goat trotters)", "soup paya aatukaal kaal soup", "1 bowl", 250, 140, 14, 3, 8, 0, "snack"],
+    ["Nalli shorba (marrow bone soup)", "soup nalli marrow shorba", "1 bowl", 250, 186, 12, 3, 14, 0, "snack"],
+    ["Mutton keema soup", "soup keema kheema mutton", "1 bowl", 250, 170, 14, 6, 10, 0, "snack"],
+    ["Kerala mutton clear soup", "soup mutton kerala clear", "1 bowl", 250, 110, 10, 4, 6, 0, "snack"],
+    ["Chettinad mutton soup", "soup chettinad mutton milagu", "1 bowl", 250, 144, 12, 6, 8, 0, "snack"],
+    ["Mutton pepper soup", "soup mutton milagu pepper", "1 bowl", 250, 136, 12, 4, 8, 0, "snack"],
+    ["Andhra mutton marag (mamsam charu)", "soup mamsam charu marag andhra", "1 bowl", 250, 140, 12, 5, 8, 0, "snack"],
+    ["Mutton thukpa", "soup thukpa noodle mutton", "1 bowl", 400, 298, 16, 36, 10, 0, "snack"],
+    ["Goan fish soup", "soup goan fish", "1 bowl", 250, 108, 12, 6, 4, 0, "snack"],
+    ["Fish and vegetable clear soup", "soup clear fish vegetable", "1 bowl", 250, 99, 12, 6, 3, 0, "snack"],
+    ["Meen rasam (fish rasam)", "soup rasam fish meen", "1 bowl", 250, 96, 10, 5, 4, 0, "snack"],
+    ["Indian spiced prawn soup", "soup prawn jhinga spiced", "1 bowl", 250, 108, 12, 6, 4, 0, "snack"],
+    ["Crab soup (Indian)", "soup crab nandu", "1 bowl", 250, 99, 10, 8, 3, 0, "snack"],
+    ["Nandu rasam (crab rasam)", "soup rasam crab nandu", "1 bowl", 250, 79, 8, 5, 3, 0, "snack"],
+    ["Fish sweet corn soup", "soup fish sweetcorn", "1 bowl", 250, 123, 10, 14, 3, 0, "snack"],
+    ["Prawn hot and sour soup", "soup prawn hot sour", "1 bowl", 250, 107, 10, 10, 3, 0, "snack"],
+    ["Jhinga shorba", "soup shorba prawn", "1 bowl", 250, 104, 12, 5, 4, 0, "snack"],
+    ["Machhli shorba", "soup shorba fish machhi", "1 bowl", 250, 104, 12, 5, 4, 0, "snack"],
+    ["Mangalorean seafood soup", "soup seafood mangalore", "1 bowl", 300, 133, 14, 8, 5, 0, "snack"],
+    ["Fish thukpa", "soup thukpa noodle fish", "1 bowl", 400, 272, 16, 34, 8, 0, "snack"],
+    ["Prawn thukpa", "soup thukpa noodle prawn", "1 bowl", 400, 264, 14, 34, 8, 0, "snack"],
+    ["Egg and tomato soup", "soup anda tamatar", "1 bowl", 250, 117, 8, 10, 5, 0, "snack"],
+    ["Egg drop sweet corn soup", "soup egg sweetcorn", "1 bowl", 250, 124, 8, 14, 4, 0, "snack"],
+    ["Muttai rasam (egg rasam)", "soup rasam egg muttai", "1 bowl", 250, 101, 8, 6, 5, 0, "snack"],
+    ["Egg pepper soup", "soup egg milagu", "1 bowl", 250, 93, 8, 4, 5, 0, "snack"],
+    ["Egg flower manchow soup", "soup manchow egg", "1 bowl", 250, 125, 8, 12, 5, 0, "snack"],
+    ["Egg noodle soup", "soup noodles egg", "1 bowl", 300, 206, 10, 28, 6, 0, "snack"],
+    ["Egg hot and sour soup", "soup hot sour egg", "1 bowl", 250, 108, 8, 10, 4, 0, "snack"],
+    ["Egg thukpa", "soup thukpa noodle egg", "1 bowl", 400, 264, 14, 34, 8, 0, "snack"],
+    ["Pork thukpa", "soup thukpa noodle pork", "1 bowl", 400, 326, 16, 34, 14, 0, "snack"],
+    ["Naga pork soup with bamboo shoot", "soup nagaland pork bamboo", "1 bowl", 300, 162, 14, 4, 10, 0, "snack"],
+    ["Mizo pork bai (boiled pork soup)", "soup bai mizoram pork vegetables", "1 bowl", 300, 214, 14, 8, 14, 0, "snack"],
+    ["Sizzling chicken tikka (sizzler)", "sizzler chicken tikka starter", "1 plate", 300, 430, 38, 20, 22, 0, "snack"],
+    ["Sizzling mutton seekh (sizzler)", "sizzler mutton seekh starter", "1 plate", 300, 468, 34, 20, 28, 0, "snack"],
+    ["Non-veg sizzler platter", "sizzler mixed non veg starter", "1 plate", 400, 626, 44, 36, 34, 0, "snack"],
+    ["Chicken sizzler meal (rice, vegetables)", "chicken sizzler", "1 plate", 450, 524, 36, 50, 20, 0, "meal"],
+    ["Tawa chicken tikka", "tawa murgh tikka starter", "6 pieces", 150, 246, 26, 4, 14, 0, "snack"],
+    ["Tawa fish tikka", "tawa machhi tikka", "6 pieces", 150, 194, 22, 4, 10, 0, "snack"],
+    ["Jumbo prawn tandoori", "tandoori jumbo prawns", "4 pieces", 150, 224, 26, 3, 12, 0, "snack"],
+    ["Chicken bhel", "bhel chicken chaat starter", "1 plate", 180, 266, 18, 26, 10, 0, "street"],
+    ["Egg bhel", "bhel egg anda chaat", "1 plate", 170, 233, 12, 26, 9, 0, "street"],
+    ["Mutton keema chaat", "kheema chaat", "1 plate", 170, 254, 18, 14, 14, 0, "street"],
+    ["Prawn chaat", "jhinga chaat", "1 plate", 170, 200, 18, 14, 8, 0, "street"],
+    ["Amritsari fish chaat", "machhi chaat amritsari", "1 plate", 170, 218, 18, 14, 10, 0, "street"],
+    ["Chicken papdi chaat", "papdi chaat chicken", "1 plate", 180, 284, 16, 28, 12, 0, "street"],
+    ["Egg papdi chaat", "papdi chaat anda", "1 plate", 170, 268, 12, 28, 12, 0, "street"],
+    ["Keema bhel", "kheema bhel", "1 plate", 170, 268, 16, 24, 12, 0, "street"],
+    ["Non-veg starter combo (chicken 65, lollipop, fish fingers)", "starter combo platter non veg", "1 combo", 450, 698, 44, 36, 42, 0, "meal"],
+    ["Tandoori starter combo (tikka, seekh, malai tikka)", "tandoori platter starter combo", "1 combo", 400, 510, 48, 12, 30, 0, "meal"],
+    ["Seafood starter platter (prawn, fish, squid)", "seafood platter starter", "1 platter", 400, 506, 44, 24, 26, 0, "meal"],
+    ["Egg starter platter (egg tikka, egg 65, egg chop)", "egg platter starter", "1 platter", 350, 484, 30, 28, 28, 0, "meal"],
+    ["Mutton starter platter (chaap, tikki, seekh)", "mutton platter starter", "1 platter", 400, 598, 46, 18, 38, 0, "meal"],
+    ["Chicken starter platter (tikka, 65, lollipop)", "chicken platter starter", "1 platter", 400, 558, 50, 22, 30, 0, "meal"],
+    ["Chicken chapli kebab", "peshawari chapli kabab chicken", "2 pieces", 140, 248, 20, 6, 16, 0, "snack"],
+    ["Mutton chapli kebab", "peshawari chapli kabab mutton", "2 pieces", 140, 294, 18, 6, 22, 0, "snack"],
+    ["Chicken boti kebab", "murgh boti kabab", "6 pieces", 150, 246, 26, 4, 14, 0, "snack"],
+    ["Bihari boti kebab", "bihari kabab", "6 pieces", 150, 286, 26, 5, 18, 0, "snack"],
+    ["Bihari seekh kebab", "bihari seekh", "3 pieces", 120, 240, 20, 4, 16, 0, "snack"],
+    ["Chicken kathi kebab", "kathi kabab murgh", "4 pieces", 150, 242, 24, 5, 14, 0, "snack"],
+    ["Murgh zafrani tikka", "saffron chicken tikka", "6 pieces", 150, 246, 26, 4, 14, 0, "snack"],
+    ["Hyderabadi tangdi kebab", "tangri kabab hyderabad", "2 pieces", 180, 272, 28, 4, 16, 0, "snack"],
+    ["Hyderabadi mutton kebab", "mutton kabab hyderabad", "3 pieces", 150, 310, 24, 4, 22, 0, "snack"],
+    ["Chicken seekh slider", "mini seekh burger slider", "2 sliders", 160, 284, 20, 24, 12, 0, "street"],
+    ["Chicken keema slider", "mini keema burger slider", "2 sliders", 160, 284, 20, 24, 12, 0, "street"],
+    ["Tandoori chicken kulcha", "tandoori murgh kulcha", "1 piece", 180, 340, 22, 36, 12, 0, "street"],
+    ["Chicken tikka crostini", "tikka bread bites", "6 pieces", 120, 192, 14, 16, 8, 0, "snack"],
+    ["Chicken reshmi roll", "reshmi kabab roll", "1 roll", 200, 342, 22, 32, 14, 0, "street"],
+    ["Dum ka keema bites", "dum keema kebab", "4 pieces", 120, 232, 18, 4, 16, 0, "snack"],
     // Fast food
     ["Pizza", "", "1 slice", 107, 282, 12, 36, 10],
     ["Burger (chicken)", "", "1 burger", 200, 412, 20, 38, 20],
@@ -3560,7 +3653,7 @@
   tag("dish", ["White rice, cooked", "Brown rice, cooked", "Chickpeas, boiled", "Paneer, raw", "Egg, boiled", "Egg white, boiled", "Omelette (2 eggs)", "Chicken breast, cooked", "Daliya, cooked"]);
   tag("snack", ["Samosa", "Kachori", "Pakora / bhajiya", "Vada pav", "Pani puri", "Bhel puri", "Dhokla", "Khakhra", "Papad, roasted", "Momos, veg steamed", "Momos, chicken steamed", "Murmura (puffed rice)", "Medu vada", "Biscuits (Marie / Parle-G)"]);
   tag("sweet", ["Gulab jamun", "Jalebi", "Rasgulla", "Kheer", "Halwa (suji / gajar)", "Besan ladoo", "Barfi", "Jaggery", "Ice cream", "Dark chocolate", "Peanut chikki"]);
-  const FOOD_CATS = [["breakfast", "Breakfast"], ["roti", "Breads & rotis"], ["rice", "Rice & biryani"], ["meal", "Meals & thalis"], ["protein", "High protein"], ["pulse", "Dals & pulses"], ["nonveg", "Non-veg dishes"], ["curry", "Veg curries & sabzi"], ["chutney", "Pickles, chutneys & sides"], ["dish", "Indian dishes"], ["bakery", "Bread & biscuits"], ["street", "Street food & chaat"], ["snack", "Snacks"], ["sweet", "Sweets & desserts"], ["festival", "Festival & fasting"], ["fruit", "Fruits"], ["veg", "Vegetables"], ["nuts", "Nuts & dry fruits"]];
+  const FOOD_CATS = [["breakfast", "Breakfast"], ["roti", "Breads & rotis"], ["rice", "Rice & biryani"], ["meal", "Meals & thalis"], ["protein", "High protein"], ["pulse", "Dals & pulses"], ["nonveg", "Non-veg dishes"], ["curry", "Veg curries & sabzi"], ["chutney", "Pickles, chutneys & sides"], ["dish", "Indian dishes"], ["bakery", "Bread & biscuits"], ["street", "Street food & chaat"], ["snack", "Snacks"], ["soup", "Soups & shorbas"], ["sweet", "Sweets & desserts"], ["festival", "Festival & fasting"], ["fruit", "Fruits"], ["veg", "Vegetables"], ["nuts", "Nuts & dry fruits"]];
   const CURRY_OLD = new Set(["Dal, plain (toor / moong)", "Dal tadka", "Dal fry", "Dal makhani", "Masoor dal", "Chana dal", "Rajma masala", "Chole / chana masala", "Kadhi", "Paneer bhurji", "Paneer butter masala", "Palak paneer", "Kadai paneer", "Matar paneer", "Aloo gobi", "Aloo sabzi, dry", "Bhindi masala", "Baingan bharta", "Mixed vegetable curry", "Saag / palak sabzi", "Lauki sabzi", "Egg curry (2 eggs)", "Egg bhurji (2 eggs)", "Chicken curry", "Butter chicken", "Mutton curry", "Fish curry", "Prawn masala", "Sambar", "Rasam", "Avial", "Poriyal / thoran", "Aloo matar", "Dum aloo", "Malai kofta", "Lobia curry", "Kala chana curry", "Sprouts usal", "Sarson ka saag", "Gatte ki sabzi", "Undhiyu", "Chicken tikka masala", "Chicken korma", "Chicken keema", "Mutton keema", "Mutton rogan josh", "Gobi manchurian"]), CHUTNEY_OLD = new Set(["Coconut chutney", "Raita"]);
   const BREAKFAST_OLD = new Set(["Poha", "Upma", "Pongal", "Idli", "Plain dosa", "Masala dosa", "Rava dosa", "Uttapam", "Besan chilla", "Moong dal chilla", "Appam", "Puttu", "Pesarattu", "Neer dosa", "Set dosa", "Ragi dosa", "Rava idli", "Thalipeeth", "Vermicelli upma", "Idli sambar (3 idli with sambar)", "Paniyaram", "Idiyappam (string hoppers)", "Adai", "Paneer dosa", "Mysore masala dosa", "Ghee roast dosa", "Rava masala dosa", "Egg dosa", "Onion uttapam", "Vada sambar (2 vada)", "Medu vada", "Kanda poha with peanuts", "Oats chilla", "Oats porridge with milk", "Cornflakes with milk", "Muesli with milk", "Omelette (2 eggs)", "Egg bhurji (2 eggs)", "Egg bhurji with pav", "Luchi", "Besan roti", "Sattu paratha", "Aloo paratha", "Paneer paratha", "Egg paratha", "Gobi paratha", "Thepla", "Lachha paratha", "Mooli paratha", "Methi paratha", "Palak paratha", "Onion paratha", "Cheese paratha", "Keema paratha", "Ajwain paratha", "Mixed vegetable paratha", "Thatte idli", "Bread upma", "Bread omelette", "Akki roti", "Bedmi puri with aloo sabzi", "Chole kulche", "Anda ghotala", "Vangi bath", "Paratha, plain", "Masala idli", "Indori poha with sev", "Vegetable oats upma", "Dalia upma (vegetable)", "Masala toast (Bangalore style)", "Tandoori paratha"]);
   const BREADS = new Set(["Bread, white", "Bread, brown / whole wheat", "Pav (ladi pav)", "Burger bun", "Multigrain bread", "Sourdough bread", "Milk bread", "Garlic bread", "Garlic bread with cheese", "Oats bread", "Ragi bread", "Millet bread", "Protein bread", "Rye bread", "Sandwich bread, white", "Bread, high fibre", "Bread, gluten-free", "Whole wheat pita", "Pita bread", "Lavash", "Tortilla, whole wheat", "Tortilla, corn", "Tortilla, maida", "Baguette slice", "Brioche bun", "Burger bun, whole wheat", "Hot dog bun", "Focaccia", "Dinner roll", "Mumbai ladi pav", "Goan poi", "Goan ladi pav", "Bagel"]);
@@ -3578,8 +3671,11 @@
   const BAKERY_OLD = new Set(["Bread, white", "Bread, brown / whole wheat", "Biscuits (Marie / Parle-G)", "Peanut butter toast"]);
   // Which filter a row sits under: explicit tags first, then the older name sets; dals and pulses are picked out of the curries by name
   const WHOLE_MEAL_RE = /\b(thali|thalis|meal|meals|combo|platter|plate|box|sadya|oonu)\b/i;
+  // soups, shorbas, rasams and thukpas have their own filter, except meals, combos and rice dishes that only mention one
+  const SOUP_RE = /\b(soup|shorba|broth|marag|saaru|rasam|charu|thukpa|thenthuk)\b/i, SOUP_NOT = /\b(meal|meals|thali|combo|platter|plate|vada|payasam|rice|roti|naan|paratha|dosa|idli|wrap|roll|sandwich|puri)\b/i;
   const catOf = (r) => {
     const n = r[0];
+    if (SOUP_RE.test(n) && !SOUP_NOT.test(n) && !/papaya/i.test(n)) return "soup";
     if (PROTEIN_OLD.has(n)) return "protein";
     if (FESTIVAL_OLD.has(n)) return "festival";
     if (STREET_OLD.has(n)) return "street";
