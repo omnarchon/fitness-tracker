@@ -30,12 +30,11 @@
   /* Where a person probably is now, from height and weight. It is only a starting guess. */
   function guessFrom(sex, cm, kg) {
     const b = kg / Math.pow(cm / 100, 2);
-    if (sex === "female") return b < 19.5 ? "slim" : "lean"; // the women's set has four figures
+    if (sex === "female") return b < 18.5 ? "skinny" : b < 20.5 ? "slim" : b < 23 ? "lean" : b < 26 ? "average" : b < 30 ? "overweight" : b < 35 ? "heavy" : "veryheavy";
     return b < 18.5 ? "skinny" : b < 21 ? "slim" : b < 23.5 ? "lean" : b < 27 ? "average" : b < 31 ? "overweight" : b < 36 ? "heavy" : "veryheavy";
   }
   /* The figures someone can pick as "how I look today", in two groups, for their sex. */
-  function fromGroups(sex) {
-    if (sex === "female") return [{ title: "Slim to muscular", keys: ["slim", "lean", "athletic", "muscular"] }];
+  function fromGroups() {
     return [{ title: "Slim to muscular", keys: ["skinny", "slim", "lean", "athletic", "muscular"] }, { title: "Carrying extra weight", keys: ["average", "overweight", "heavy", "veryheavy"] }];
   }
 
