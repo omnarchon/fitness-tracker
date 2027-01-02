@@ -1158,3 +1158,14 @@ test("meal plan choices: every meal offers other options close to its calories, 
   }
   for (const d of Object.keys(Physique.TOPUP)) for (const n of Physique.TOPUP[d]) assert(Physique.food(n), n);
 });
+test("a fourth batch of Indian non-veg snacks and starters: more tikkas and kebabs, mutton, seafood, egg starters, Mumbai and Lucknow rolls, light baked bites, Northeast and Bengal fries; the menus use them", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n), at = (n, cats) => { const f = byName(n); assert(f, n); assert(cats.includes(f.cat), n + " is " + f.cat); assert(Math.abs(f.kcal - (4 * f.p + 4 * f.c + 9 * f.f)) <= 1, n + " kcal matches its macros"); assert(f.p >= 9, n + " has real protein"); return f; };
+  for (const n of ["Chicken Nawabi tikka", "Murgh lasooni tikka", "Chicken kasturi kebab", "Chicken ajwaini tikka", "Mutton raan slices (tandoori leg)", "Gilafi seekh kebab", "Mutton nalli kebab", "Kashmiri fish tikka", "Tandoori rohu", "Prawn sukka (Mangalorean)", "Crab ghee roast", "Goan calamari rava fry", "Pomfret rava fry", "Egg ghee roast", "Egg malai tikka", "Indian devilled eggs", "Tandoori chicken salad bowl", "Air-fried chicken wings", "Baked fish fingers (atta crumb)", "Chicken ragi tikki", "Coorg pork roast", "Kerala duck fry", "Ilish bhaja", "Chingri chop", "Butter chicken samosa"]) at(n, ["snack"]);
+  for (const n of ["Bademiya-style boti roll", "Tunde roll", "Nihari roll", "Biryani roll", "Mutton shawarma", "Chicken shawarma wrap, light", "Smoked pork momos", "Egg mayo sandwich", "Kebab chaat"]) at(n, ["street"]);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "names are unique");
+  assert(FOODS.filter((f) => f.cat === "snack").length >= 600 && FOODS.filter((f) => f.cat === "street").length >= 280);
+  const hit = (q) => FOODS.filter((f) => normQuery(q).split(" ").every((w) => (f.name + " " + (f.alias || "")).toLowerCase().includes(w)));
+  for (const [q, min] of [["lasooni", 2], ["ajwaini", 3], ["rava fry", 6], ["hilsa", 4], ["shawarma", 4], ["tikka", 70], ["chaat", 20], ["spring roll", 2], ["tandoori", 15], ["raan", 1]]) assert(hit(q).length >= min, q + " " + hit(q).length);
+  const ev = Physique.COMBOS.Evening; assert(ev.nonveg.length >= 85 && ev.egg.length >= 29, ev.nonveg.length + "/" + ev.egg.length);
+  for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 })]) { const pl = Physique.plan(w), e = { nonveg: new Set(), egg: new Set() }; for (let s = 0; s < 56; s++) for (const d of ["nonveg", "egg"]) e[d].add(Physique.mealPlan(pl, d, s).meals[3].items.map((i) => i.name).join("|")); assert(e.nonveg.size >= 30 && e.egg.size >= 14, e.nonveg.size + "/" + e.egg.size); }
+});
