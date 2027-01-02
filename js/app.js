@@ -824,13 +824,52 @@
       (d.items.length ? '<div class="exs">' + exRows(d) + "</div>" : "") +
       (d.min ? '<div class="row-btns"><button class="btn sm" data-act="buildLog" data-d="' + sel + '">Log this workout</button></div>' : "") + "</section>";
   }
+  const planSeed = (date) => Calc.daysBetween("2027-01-01", date) + 7;
+  // portions in quarters read better as fractions: 1.75 is 1¾
+  const fmtQty = (q) => { const w = Math.floor(q + 1e-9), f = Math.round((q - w) * 4) / 4, fr = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[f]; return f === 1 ? String(w + 1) : fr ? (w ? w : "") + fr : String(w); };
   function mealPlanCard(date) {
     const ph = S.profile.physique; if (!ph) return "";
-    const mp = Physique.mealPlan(S.plan, ph.diet || "veg", Calc.daysBetween("2027-01-01", date) + 7), label = (i) => (i.qty === 1 ? "" : n1(i.qty) + " × ") + i.name;
-    const rows = mp.meals.map((m, idx) => '<div class="mp-row"><div><b>' + esc(m.slot) + "</b><small>" + m.items.map((i) => esc(label(i))).join(" + ") + '</small></div><div class="mp-r"><b>' + n0(m.kcal) + "</b><small>" + n0(m.p) + ' g protein</small></div><button type="button" class="btn sm ghost" data-act="mealPlanAdd" data-i="' + idx + '" aria-label="Add ' + esc(m.slot) + ' to my log">Add</button></div>').join("");
+    const mp = Physique.mealPlan(S.plan, ph.diet || "veg", planSeed(date)), label = (i) => (i.qty === 1 ? "" : fmtQty(i.qty) + " × ") + i.name, day = Calc.daySummary(S, date);
+    // Breakfast, lunch and dinner each have their own place in the log, so a meal you have already logged shows what you ate
+    const logged = (slot) => { if (!/^(Breakfast|Lunch|Dinner)$/.test(slot)) return null; const es = day.foods.filter((x) => x.meal === Physique.MEAL_SLOT[slot]); return es.length ? Object.assign({ n: es.length }, Calc.sumFoods(es)) : null; };
+    const rows = mp.meals.map((m, idx) => {
+      const lg = logged(m.slot);
+      return '<div class="mp-row' + (lg ? " done" : "") + '"><button type="button" class="mp-main" data-act="slotOpen" data-i="' + idx + '" aria-label="See choices for ' + esc(m.slot) + '"><b>' + esc(m.slot) + "</b><small>" + m.items.map((i) => esc(label(i))).join(" + ") + "</small>" +
+        (lg ? '<small class="mp-done">✓ You logged ' + lg.n + (lg.n === 1 ? " item" : " items") + " · " + n0(lg.kcal) + " kcal · " + n0(lg.p) + " g protein</small>" : "") + '</button><div class="mp-r"><b>' + n0(m.kcal) + "</b><small>" + n0(m.p) + ' g protein</small></div><button type="button" class="btn sm ghost" data-act="' + (lg ? "slotOpen" : "mealPlanAdd") + '" data-i="' + idx + '" aria-label="' + (lg ? "More for " : "Add ") + esc(m.slot) + '">' + (lg ? "More" : "Add") + "</button></div>";
+    }).join("");
     return '<section class="card mplan"><div class="meal-h"><h2>Today\'s meal plan</h2><span>' + n0(mp.kcal) + " kcal</span></div>" + rows +
-      '<p class="muted">About ' + n0(mp.p) + " g protein, " + n0(mp.c) + " g carbs and " + n0(mp.f) + " g fat. Portions are scaled to your target, so swap dishes to suit you.</p>" +
+      '<p class="muted">About ' + n0(mp.p) + " g protein, " + n0(mp.c) + " g carbs and " + n0(mp.f) + ' g fat. <b>Tap a meal</b> to see other choices, top up protein, or add your own foods. You can always eat something different.</p>' +
       '<div class="row-btns"><button class="btn sm" data-act="mealPlanAdd" data-i="all">Add the whole day to my log</button></div></section>';
+  }
+  // A meal of the plan opened: other choices, protein top-ups, and a way in for any food at all
+  function mealSlotSheet(idx) {
+    const ph = S.profile.physique, slot = Physique.SLOTS[idx][0], seed = planSeed(ui.date), diet = ph.diet || "veg";
+    const cur = Physique.mealPlan(S.plan, diet, seed).meals[idx], sig = (o) => o.items.map((i) => i.name).join("|");
+    ui.slot = { idx, slot, date: ui.date, opts: [cur].concat(Physique.slotOptions(S.plan, diet, slot, seed, 10).filter((o) => sig(o) !== sig(cur))).slice(0, 7), tops: [] };
+    openSheet(slot, '<div id="slotBody"></div>', renderSlot);
+  }
+  function renderSlot() {
+    const st = ui.slot, body = $("#slotBody"); if (!st || !body) return;
+    const ph = S.profile.physique, pl = S.plan, key = Physique.MEAL_SLOT[st.slot], s = Calc.daySummary(S, st.date), diet = ph.diet || "veg";
+    const left = { kcal: Math.max(0, s.left), p: Math.max(0, pl.protein - s.p), c: Math.max(0, pl.carbs - s.c), f: Math.max(0, pl.fat - s.f) };
+    const label = (i) => (i.qty === 1 ? "" : fmtQty(i.qty) + " × ") + i.name, mine = s.foods.filter((x) => x.meal === key);
+    st.tops = left.p >= 5 ? Physique.topUps(diet, left.p).slice(0, 6) : [];
+    const tile = (l, v, u) => '<div class="tile"><span>' + l + "</span><b>" + n0(v) + "</b><small>" + u + "</small></div>";
+    let h = '<p class="muted">Pick one of these, or add anything you like. Nothing here is required.</p><h4 class="so-h">Left for today</h4><div class="tiles four">' + tile("Calories", left.kcal, "kcal") + tile("Protein", left.p, "g") + tile("Carbs", left.c, "g") + tile("Fat", left.f, "g") + "</div>";
+    if (mine.length) h += '<h4 class="so-h">Already in your ' + esc(key.toLowerCase()) + " log</h4><div class=\"so-mine\">" + mine.map((e) => '<div class="so-m"><span>' + esc(e.name) + "</span><b>" + n0(e.kcal) + " kcal</b></div>").join("") + '</div><button type="button" class="link tiny" data-act="slotLog">Edit or remove in the food log ›</button>';
+    h += '<h4 class="so-h">Choose a meal (' + st.opts.length + " ideas)</h4>" + st.opts.map((o, i) => '<div class="so-row"><div class="so-t"><b>' + (i === 0 ? "Today\'s suggestion" : "Option " + (i + 1)) + "</b><small>" + o.items.map((x) => esc(label(x))).join(" + ") + '</small></div><div class="so-r"><b>' + n0(o.kcal) + "</b><small>" + n0(o.p) + ' g protein</small></div><button type="button" class="btn sm" data-act="slotAdd" data-o="' + i + '">Add</button></div>').join("");
+    if (st.tops.length) h += '<h4 class="so-h">Short on protein? About ' + n0(left.p) + " g to go</h4><div class=\"so-tops\">" + st.tops.map((t, i) => '<button type="button" class="tu" data-act="slotTop" data-t="' + i + '"><b>' + esc(label(t)) + "</b><small>+" + n0(t.p) + " g protein · " + n0(t.kcal) + ' kcal</small><i aria-hidden="true">+</i></button>').join("") + "</div>";
+    else h += '<p class="so-ok">✓ You have reached your protein target for today.</p>';
+    h += '<div class="so-custom"><b>Add your own foods</b><p class="muted">Search any of the ' + n0(Math.floor(FT.FOODS.length / 100) * 100) + ' foods, pick portions, and add as many as you like, to finish your protein or anything else. Your own foods work too.</p><button type="button" class="btn block" data-act="slotCustom">Search and add foods</button></div>';
+    body.innerHTML = h;
+  }
+  // put the dishes of a suggestion in the log, with Undo; an open meal sheet refreshes to show what is left
+  function logPlanItems(items, meal, date, what) {
+    const added = [];
+    items.forEach((it) => { const f = Physique.food(it.name); if (f) { const e = Store.makeEntry({ date, meal, food: f, mode: "srv", qty: it.qty }); S.foods.push(e); added.push(e.id); } });
+    if (!added.length) return;
+    commit(); render(); if ($("#slotBody")) renderSlot();
+    toast("Added " + what + " to " + meal.toLowerCase(), () => { S.foods = S.foods.filter((x) => !added.includes(x.id)); commit(); render(); if ($("#slotBody")) renderSlot(); });
   }
   // the weekly check-in for a build plan keeps the build fields and nudges calories from the scale
   function ciPlanOf(t, feeling) {
@@ -2244,6 +2283,11 @@
       activityDetail(Calc.ACT_BY_ID[d.aid], null, { mode: "min", amount: d.min });
     },
     physDiet(el) { S.profile.physique.diet = el.dataset.d; commit(); render(); },
+    slotOpen(el) { mealSlotSheet(+el.dataset.i); },
+    slotAdd(el) { const st = ui.slot, o = st && st.opts[+el.dataset.o]; if (o) logPlanItems(o.items, Physique.MEAL_SLOT[st.slot], st.date, st.slot.toLowerCase() + " choice"); },
+    slotTop(el) { const st = ui.slot, t = st && st.tops[+el.dataset.t]; if (t) logPlanItems([t], Physique.MEAL_SLOT[st.slot], st.date, t.name); },
+    slotCustom() { const st = ui.slot; if (!st) return; const key = Physique.MEAL_SLOT[st.slot]; closeSheet(); ui.date = st.date; foodSheet(key); },
+    slotLog() { const st = ui.slot; if (!st) return; const key = Physique.MEAL_SLOT[st.slot]; closeSheet(); ACT.mealOpen({ dataset: { meal: key } }); },
     mealPlanAdd(el) {
       const ph = S.profile.physique; if (!ph) return;
       const mp = Physique.mealPlan(S.plan, ph.diet || "veg", Calc.daysBetween("2027-01-01", ui.date) + 7), pick = el.dataset.i === "all" ? mp.meals : [mp.meals[+el.dataset.i]], added = [];

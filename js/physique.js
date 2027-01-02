@@ -238,9 +238,39 @@
     }
     return out;
   }
+  /* More than one choice for a meal: the dishes for the slot whose protein share is closest to your target, each scaled to the
+     meal's calories. The first is the one the day's menu uses when `seed` matches, and `n` of them are returned, all different. */
+  function slotOptions(pl, diet, slot, seed, n) {
+    const si = SLOTS.findIndex((x) => x[0] === slot); if (si < 0) return [];
+    const want = (pl.protein * 4 * 1.05) / pl.kcal, dens = (c) => (4 * c.reduce((a, [nm, q]) => a + food(nm).p * q, 0)) / c.reduce((a, [nm, q]) => a + food(nm).kcal * q, 0);
+    const raw = pool(diet, slot), lean = raw.filter((c) => dens(c) <= 1.6 * want), all = (lean.length >= 2 ? lean : raw).slice().sort((a, b) => Math.abs(dens(a) - want) - Math.abs(dens(b) - want));
+    const cand = [], seen = new Set(), start = (Math.abs(seed | 0) + si * 2) % all.length, target = pl.kcal * SLOTS[si][1];
+    for (let i = 0; i < all.length; i++) {
+      const items = fitCombo(all[(start + i) % all.length], target), sig = items.map((x) => x.name).join("|"); if (seen.has(sig)) continue; seen.add(sig);
+      const sum = (k) => Math.round(items.reduce((a, x) => a + x[k], 0));
+      cand.push({ slot, items, kcal: items.reduce((a, x) => a + x.kcal, 0), p: sum("p"), c: sum("c"), f: sum("f") });
+    }
+    // dishes within 40% of the meal's calories keep their order; too big or too small ones only fill in when there are too few
+    const near = cand.filter((o) => Math.abs(o.kcal - target) <= 0.4 * target), rest = cand.filter((o) => near.indexOf(o) < 0).sort((x, y) => Math.abs(x.kcal - target) - Math.abs(y.kcal - target));
+    return near.concat(rest).slice(0, n);
+  }
+  // Easy foods for a diet that add protein, for when a day is short of it. Vegan has nothing from dairy, egg or meat.
+  const TOPUP = {
+    vegan: ["Tofu, firm", "Soya chunks, dry", "Roasted chana", "Peanuts, roasted", "Sprouts salad (moong)"],
+    veg: ["Whey protein", "Paneer, raw", "Curd / dahi, full fat", "Milk, toned", "Soya chunks, dry", "Roasted chana", "Peanut butter"],
+    egg: ["Egg, boiled", "Egg white, boiled", "Whey protein", "Curd / dahi, full fat", "Milk, toned", "Roasted chana", "Paneer, raw"],
+    nonveg: ["Chicken breast, grilled (100 g)", "Egg, boiled", "Tuna, canned in water", "Chicken sausage", "Whey protein", "Curd / dahi, full fat", "Roasted chana"],
+  };
+  /* Quantities of each top-up food that would cover `needP` grams of protein (at most four servings, at least one). */
+  function topUps(diet, needP) {
+    return (TOPUP[TOPUP[diet] ? diet : "veg"]).map(food).filter(Boolean).map((f) => {
+      const whole = WHOLE.test(f.unit), raw = Math.min(4, Math.max(1, needP / f.p)), qty = whole ? Math.max(1, Math.round(raw)) : Math.max(0.5, Math.round(raw * 2) / 2);
+      return entryOf(f, qty);
+    });
+  }
   const MEAL_SLOT = { Breakfast: "Breakfast", "Mid-morning": "Snack", Lunch: "Lunch", Evening: "Snack", Dinner: "Dinner" };
   const isBuild = (data) => !!(data && data.plan && data.plan.mode === "build");
 
-  const api = { PHYSIQUES, TARGETS, SESSIONS, SCHEDULE, DIETS, SLOTS, COMBOS, MEAL_SLOT, byKey, label, targetsFor, guessFrom, fromGroups, goalWeightKg, monthsToGain, program, programLoad, dowOf, dayOf, plan, adjust, mealPlan, food, isBuild };
+  const api = { PHYSIQUES, TARGETS, SESSIONS, SCHEDULE, DIETS, SLOTS, COMBOS, MEAL_SLOT, byKey, label, targetsFor, guessFrom, fromGroups, goalWeightKg, monthsToGain, program, programLoad, dowOf, dayOf, plan, adjust, mealPlan, slotOptions, topUps, TOPUP, food, isBuild };
   if (isNode) module.exports = api; else root.FT = Object.assign(root.FT || {}, { Physique: api });
 })(typeof self !== "undefined" ? self : this);

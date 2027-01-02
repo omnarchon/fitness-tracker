@@ -1135,3 +1135,26 @@ test("logged walks and runs add steps, the day's steps are never counted twice, 
   // the steps ride along in an Excel export and import
   ({ d, t } = mk(0, 30)); const back = await Store.importBytes(Store.exportBytes(d, t)); assert.equal(back.exercise[0].steps, 3600); const none = sampleData(); const back2 = await Store.importBytes(Store.exportBytes(none.d, none.t)); assert.equal(back2.exercise[0].steps, 0, "a workout saved without steps comes back without");
 });
+test("meal plan choices: every meal offers other options close to its calories, options follow the diet, and protein top-ups cover what is missing", () => {
+  const meatRe = /chicken|fish|prawn|mutton|keema|kheema|sausage|meen|macher|kosha|chingri|seekh|kebab|rogan|biryani|tandoori|non-veg|thali|combo|meal|tuna|egg|omelette/i, strictMeat = /chicken|fish|prawn|mutton|keema|kheema|sausage|meen|macher|tuna/i;
+  for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 })]) {
+    const pl = Physique.plan(w);
+    for (const diet of ["veg", "egg", "nonveg", "vegan"]) for (const [slot, share] of Physique.SLOTS) {
+      const opts = Physique.slotOptions(pl, diet, slot, 7, 8), sigs = opts.map((o) => o.items.map((i) => i.name).join("|"));
+      assert(opts.length >= 3, diet + " " + slot + " has options: " + opts.length); assert.equal(new Set(sigs).size, sigs.length, "options are all different");
+      for (const o of opts) { assert(Math.abs(o.kcal - pl.kcal * share) <= pl.kcal * share * 0.65, diet + " " + slot + " near its calories: " + o.kcal); assert.equal(o.kcal, o.items.reduce((a, i) => a + i.kcal, 0)); }
+      if (diet === "vegan") for (const o of opts) assert(!o.items.some((i) => /paneer|curd|milk|whey|dahi|ghee|egg|chicken|fish/i.test(i.name)), "vegan option: " + sigs.join());
+      if (diet === "egg") for (const o of opts) assert(!o.items.some((i) => strictMeat.test(i.name) && !/egg/i.test(i.name)), "egg option has no meat: " + o.items.map((i) => i.name));
+      if (diet === "nonveg" && (slot === "Lunch" || slot === "Dinner")) for (const o of opts) assert(o.items.some((i) => meatRe.test(i.name)), "non-veg " + slot + ": " + o.items.map((i) => i.name));
+    }
+    const a = Physique.slotOptions(pl, "veg", "Lunch", 7, 5), b = Physique.slotOptions(pl, "veg", "Lunch", 8, 5); assert.notDeepEqual(a.map((o) => o.items[0].name), b.map((o) => o.items[0].name), "another day starts from another choice");
+    assert.equal(Physique.slotOptions(pl, "veg", "Nope", 1, 3).length, 0);
+    for (const diet of ["veg", "egg", "nonveg", "vegan"]) {
+      for (const need of [10, 25, 40, 80]) { const tu = Physique.topUps(diet, need); assert(tu.length >= 4, diet + " top-ups"); for (const t of tu) { assert(t.p > 0 && t.qty > 0 && t.qty <= 4, t.name + " qty " + t.qty); assert(Math.abs(t.kcal - Physique.food(t.name).kcal * t.qty) <= 1); } }
+      const big = Physique.topUps(diet, 30).filter((t) => t.p >= 20); assert(big.length >= 1, diet + " has a food that covers 30 g: " + Physique.topUps(diet, 30).map((t) => t.name + " " + t.p));
+    }
+    assert(!Physique.topUps("vegan", 30).some((t) => /paneer|curd|milk|whey|egg|chicken|tuna|sausage/i.test(t.name)), "vegan top-ups have no dairy, egg or meat");
+    assert(Physique.topUps("egg", 30).some((t) => /egg/i.test(t.name)) && Physique.topUps("nonveg", 30).some((t) => /chicken/i.test(t.name)) && !Physique.topUps("veg", 30).some((t) => /egg|chicken|tuna|sausage/i.test(t.name)));
+  }
+  for (const d of Object.keys(Physique.TOPUP)) for (const n of Physique.TOPUP[d]) assert(Physique.food(n), n);
+});

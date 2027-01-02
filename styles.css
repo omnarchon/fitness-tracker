@@ -972,3 +972,22 @@ body.fab-on .fab { opacity: 1; }
 .pf-row.scroll .pf { flex: 0 0 calc((100% - 16px) / 4.4); scroll-snap-align: start; }
 @media (min-width: 480px) { .pf-row.scroll { margin-right: 0; padding-right: 0; } .pf-row.scroll .pf { flex-basis: calc((100% - 32px) / 5); } }
 .phys-from { display: block; }
+
+/* ---- v80: a meal of the plan opens into choices, protein top-ups and a way to add any food ---- */
+.mp-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
+.mp-main { display: block; text-align: left; background: none; border: 0; padding: 0; margin: 0; color: inherit; min-height: 44px; width: 100%; border-radius: 10px; }
+.mp-main b { display: block; font-size: 14.5px; } .mp-main small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+.mp-main:after { content: "Tap for choices ›"; display: block; font-size: 11.5px; font-weight: 700; color: var(--accent-ink); margin-top: 2px; }
+.mp-main .mp-done { color: var(--good-ink); font-weight: 700; margin-top: 2px; }
+.mp-row.done .mp-main:after { content: "Change or add more ›"; }
+.so-h { margin: 16px 0 8px; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 72%, transparent); font-weight: 700; }
+.so-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); } .so-row:first-of-type { border-top: 0; }
+.so-t b { display: block; font-size: 14.5px; } .so-t small { display: block; color: color-mix(in srgb, var(--ink) 74%, transparent); font-size: 13px; line-height: 1.35; }
+.so-r { text-align: right; } .so-r b { display: block; font-size: 14px; font-variant-numeric: tabular-nums; } .so-r small { color: var(--muted); font-size: 12px; }
+.so-tops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tu { position: relative; text-align: left; background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 34px 10px 12px; min-height: 58px; color: inherit; } .tu b { display: block; font-size: 13.5px; line-height: 1.25; } .tu small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.tu i { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: var(--cta); color: var(--on-cta); display: grid; place-items: center; font-style: normal; font-weight: 800; }
+.tu:active { transform: translateY(1px); }
+.so-mine { margin-bottom: 4px; } .so-m { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 13.5px; border-top: 1px solid var(--line); } .so-m:first-child { border-top: 0; } .so-m b { font-weight: 700; color: var(--muted); white-space: nowrap; }
+.so-ok { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--good) 14%, var(--card)); color: var(--ink); font-size: 14px; }
+.so-custom { margin-top: 18px; padding: 14px; border: 1px dashed var(--edge-strong); border-radius: 16px; } .so-custom b { display: block; font-size: 16px; } .so-custom .muted { margin: 4px 0 10px; }

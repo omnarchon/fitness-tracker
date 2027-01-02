@@ -81,6 +81,7 @@ Build my body asks where you are now, with nine figures in two groups, for men a
 - **calories** at a slow surplus (or a deficit if you weigh more than the physique would), protein about 1.9 g per kg (2.2 g when losing fat), fat about 25% of calories, carbs for the rest
 - a **weekly training plan** for Gym or Home, 4 days for Lean up to 6 for Muscular and Bodybuilder, with rest and yoga days, shown on the Activity tab. *Log this workout* saves the session with its calories
 - a **daily meal plan** from the Indian food list for Veg, Egg + veg (egg dishes, no meat), Non-veg (chicken, fish, prawn, mutton and keema at lunch and dinner, with eggs or meat at the other meals) or Vegan, scaled to your calories and protein, on the Today tab with *Add* buttons that put the meals in your log (with Undo)
+- **tap any meal** (Breakfast, Mid-morning, Lunch, Evening or Dinner) to see about seven other choices for it, each with calories and protein, what is left for the day, quick **protein top-ups** sized to what is missing (whey, eggs, paneer, chicken, tofu or soya, by diet), and **Add your own foods**, which opens the full food picker so you can add anything, as much as you like. Nothing in the plan is required: a logged meal shows what you actually ate, and Undo is always there
 - a **weekly check-in** that moves calories by 150 kcal when the scale is off the planned pace
 - a **Your body goal** card on Progress that shows your start and goal figures with your progress between them
 
