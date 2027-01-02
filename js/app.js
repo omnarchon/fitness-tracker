@@ -118,6 +118,19 @@
   }
   window.addEventListener("resize", placeInd);
   // Called after every render: stagger the cards in, flash rows that were just added, show the add button once the quick actions scroll away.
+  // The floating add button hides while you scroll and stays hidden when it would sit on top of a button or field.
+  function fabGuard() {
+    const fab = $(".fab"); if (!fab) { document.body.classList.remove("fab-hide"); return; }
+    const r = fab.getBoundingClientRect(), pad = 8; let hit = false;
+    for (const e of $("#main").querySelectorAll("button, a, input, select, textarea, .swrow, .pill, .chip, .tile, .kv, .item")) {
+      if (e === fab) continue; const b = e.getBoundingClientRect();
+      if (b.width && b.height && b.bottom > r.top - pad && b.top < r.bottom + pad && b.right > r.left - pad && b.left < r.right + pad) { hit = true; break; }
+    }
+    document.body.classList.toggle("fab-hide", hit);
+  }
+  let fabTimer = 0;
+  window.addEventListener("scroll", () => { if (!$(".fab")) return; document.body.classList.add("fab-busy"); clearTimeout(fabTimer); fabTimer = setTimeout(() => { document.body.classList.remove("fab-busy"); fabGuard(); }, 220); }, { passive: true });
+  window.addEventListener("resize", () => { if ($(".fab")) fabGuard(); });
   function decorate() {
     const main = $("#main"); [...main.children].forEach((el, i) => el.style.setProperty("--i", Math.min(i, 10)));
     const rows = [...main.querySelectorAll(".swrow[data-id]")], key = ui.tab + ui.date;
@@ -128,7 +141,7 @@
     const q = $(".qacts");
     if (!q || !("IntersectionObserver" in window)) { document.body.classList.toggle("fab-on", !!$(".fab") && !q); return; }
     ui.io = new IntersectionObserver((es) => { document.body.classList.toggle("fab-on", !es[0].isIntersecting && es[0].boundingClientRect.top < 0); }, { threshold: 0 });
-    ui.io.observe(q); document.body.classList.remove("fab-on");
+    ui.io.observe(q); document.body.classList.remove("fab-on"); fabGuard();
   }
   // A row you can swipe left to delete. Deleting can be undone.
   const swRow = (kind, id, inner) => '<div class="swrow" data-kind="' + kind + '" data-id="' + id + '"><span class="sw-del" aria-hidden="true">Delete</span>' + inner + "</div>";
@@ -575,7 +588,7 @@
       '<g clip-path="url(#gclip)"><rect class="gbg" width="120" height="160"/><g class="gwater" data-ty="' + ty.toFixed(1) + '" style="transform:translateY(' + ty0.toFixed(1) + 'px)"><path class="gwave" d="' + WAVE + '"/></g></g><path class="gline" d="' + path + '" fill="none"/></svg>';
   }
   // ---------- weight: daily log, graph on Today ----------
-  const W_RANGES = [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 months"], ["365", "Year"]];
+  const W_RANGES = [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 mo"], ["365", "Year"]];
   function drawWeightChart(box, key, opts) {
     const pr = S.profile, t = today(), win = Calc.weightWindow(key, t, pr.startDate, pr.targetDate);
     const idx = (d) => Calc.daysBetween(win.from, d), span = Calc.daysBetween(win.from, win.to);
@@ -1268,7 +1281,7 @@
     const prev = ui.range !== "all" && pf >= pr.startDate ? Calc.rangeStats(S, pf, pt) : null, losing = pr.goalWeightKg < pr.startWeightKg - 0.05;
     const tileBtn = (m, label, big, sub, dl) => '<button type="button" class="ptile' + (ui.pm === m ? " on" : "") + '" data-act="pm" data-m="' + m + '"><span>' + label + "</span><b>" + big + "</b><small>" + sub + "</small>" + dl + "</button>";
     const C = {}; let h = "";
-    const rangeSeg = '<div class="seg scroll" role="tablist" aria-label="Range">' + [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 months"], ["365", "Year"], ["all", "Plan"]].map((r) => '<button type="button" class="' + (ui.range === r[0] ? "on" : "") + '" data-act="range" data-r="' + r[0] + '">' + r[1] + "</button>").join("") + "</div>";
+    const rangeSeg = '<div class="seg scroll" role="tablist" aria-label="Range">' + [["7", "Week"], ["30", "Month"], ["90", "Quarter"], ["180", "6 mo"], ["365", "Year"], ["all", "Plan"]].map((r) => '<button type="button" class="' + (ui.range === r[0] ? "on" : "") + '" data-act="range" data-r="' + r[0] + '">' + r[1] + "</button>").join("") + "</div>";
     C.tiles = '<div class="ptiles">' +
       tileBtn("cal", "Calories", cur.avgEaten !== null ? n0(cur.avgEaten) : "—", "avg a day · target " + n0(pl.kcal), delta(cur.avgEaten, prev && prev.avgEaten, " kcal", false)) +
       tileBtn("prot", "Protein", cur.avgProtein !== null ? n0(cur.avgProtein) + " g" : "—", "avg a day · goal " + n0(pl.protein) + " g", delta(cur.avgProtein, prev && prev.avgProtein, " g", true)) +

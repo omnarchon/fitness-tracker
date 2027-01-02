@@ -991,3 +991,14 @@ body.fab-on .fab { opacity: 1; }
 .so-mine { margin-bottom: 4px; } .so-m { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 13.5px; border-top: 1px solid var(--line); } .so-m:first-child { border-top: 0; } .so-m b { font-weight: 700; color: var(--muted); white-space: nowrap; }
 .so-ok { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--good) 14%, var(--card)); color: var(--ink); font-size: 14px; }
 .so-custom { margin-top: 18px; padding: 14px; border: 1px dashed var(--edge-strong); border-radius: 16px; } .so-custom b { display: block; font-size: 16px; } .so-custom .muted { margin: 4px 0 10px; }
+
+/* ---- v84 mobile layout fixes ---- */
+body.fab-busy .fab, body.fab-hide .fab, body.fab-on.fab-busy .fab, body.fab-on.fab-hide .fab { opacity: 0; transform: translateY(26px) scale(.9); pointer-events: none; }
+.rl { grid-template-columns: 10px 1fr; column-gap: 10px; row-gap: 0; padding: 6px 6px; align-content: center; }
+.rl i { grid-row: 1 / span 2; align-self: center; }
+.rl span { grid-column: 2; line-height: 1.25; }
+.rl b { grid-column: 2; font-size: 14px; line-height: 1.25; white-space: nowrap; }
+.qa-card .qa-hint { margin: 2px 0 10px; }
+#pmSeg { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; }
+#pmSeg button { flex: none; padding: 0 4px; font-size: 13px; }
+@media (max-width: 360px) { .hero-stats { width: 100%; justify-self: stretch; } .hero .stat { gap: 12px; } .donut .legend { width: 100%; } }

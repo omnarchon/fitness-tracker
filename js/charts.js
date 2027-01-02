@@ -34,7 +34,7 @@
     const Y = (y) => T + (1 - (y - lo) / (hi - lo)) * (H - T - B);
     let s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(spec.label || "Line chart") + '">';
     yt.forEach((v) => { s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + r1(Y(v)) + '" y2="' + r1(Y(v)) + '"/><text class="ax" x="' + (L - 6) + '" y="' + (r1(Y(v)) + 3.5) + '" text-anchor="end">' + esc(spec.fmt ? spec.fmt(v) : v) + "</text>"; });
-    (spec.ticks || []).forEach((t) => { s += '<text class="ax" x="' + r1(X(t.x)) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(t.label) + "</text>"; });
+    (spec.ticks || []).forEach((t) => { const tx = X(t.x), edge = tx > W - 20; s += '<text class="ax" x="' + r1(edge ? W - 1 : tx) + '" y="' + (H - 6) + '" text-anchor="' + (edge ? "end" : "middle") + '">' + esc(t.label) + "</text>"; });
     spec.series.forEach((se) => {
       if (!se.pts.length) return;
       const d = se.pts.map((p, i) => (i ? "L" : "M") + r1(X(p.x)) + " " + r1(Y(p.y))).join("");
@@ -65,7 +65,7 @@
     const W = 340, H = spec.h || 180, L = 38, R = 8, T = 10, B = 22;
     if (!spec.bars.length) { box.innerHTML = '<p class="empty">Nothing to chart yet.</p>'; return; }
     let hi = Math.max(...spec.bars.map((b) => b.v), spec.target || 0, 1) * 1.1;
-    const yt = niceTicks(0, hi, 4); hi = yt[yt.length - 1];
+    const yt = niceTicks(0, hi, 4); hi = Math.max(hi, yt[yt.length - 1]);
     const n = spec.bars.length, slot = (W - L - R) / n, bw = Math.max(2, Math.min(22, slot * 0.68));
     const Y = (v) => T + (1 - v / hi) * (H - T - B);
     let s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(spec.label || "Bar chart") + '">';
@@ -104,7 +104,7 @@
     });
     const legend = spec.slices.map((sl, i) => '<button type="button" class="lg" data-i="' + i + '"><i style="background:' + sl.color + '"></i><span>' + esc(sl.label) + "</span><b>" + esc(sl.text) + "</b></button>").join("");
     box.innerHTML = '<div class="donut"><svg viewBox="0 0 ' + S + " " + S + '" role="img" aria-label="' + esc(spec.label || "Pie chart") + '">' + arcs +
-      '<text class="dc-t" x="' + c + '" y="' + (c - 1) + '" text-anchor="middle">' + esc(spec.center.title) + '</text><text class="dc-s" x="' + c + '" y="' + (c + 15) + '" text-anchor="middle">' + esc(spec.center.sub) + "</text></svg><div class=\"legend\">" + legend + "</div></div>";
+      '<text class="dc-t" x="' + c + '" y="' + (c - 1) + '" text-anchor="middle" style="font-size:' + Math.min(24, Math.floor(116 / Math.max(1, String(spec.center.title).length))) + 'px">' + esc(spec.center.title) + '</text><text class="dc-s" x="' + c + '" y="' + (c + 15) + '" text-anchor="middle">' + esc(spec.center.sub) + "</text></svg><div class=\"legend\">" + legend + "</div></div>";
     const t = box.querySelector(".dc-t"), s2 = box.querySelector(".dc-s");
     const pick = (i) => {
       const sl = spec.slices[i];
