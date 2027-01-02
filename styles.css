@@ -1021,3 +1021,12 @@ html, body, #app { overflow-x: clip; }
 .card .lbl { margin-top: 18px; }
 .kv > b.nw { white-space: nowrap; }
 .card .btn + p, .card .row-btns + p { margin-top: 12px; }
+/* v87: on short screens (Safari with its toolbar showing) the welcome page fits without scrolling */
+@media (max-height: 780px) {
+  .welcome { padding-top: 0; }
+  .welcome .logo { width: 72px; height: 72px; }
+  .welcome h1 { margin: 10px 0 6px; font-size: 30px; }
+  .welcome .lead { margin-bottom: 12px; }
+  .feats { margin-bottom: 14px; gap: 8px; }
+  .feats li { padding: 9px 12px; }
+}
