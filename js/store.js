@@ -104,8 +104,8 @@
     const sorted = (a) => a.slice().sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
     const foods = [["Date", "Meal", "Food", "Quantity", "Unit", "Calories", "Protein (g)", "Carbs (g)", "Fat (g)", "Mode", "Serving size (g)", "Per serving kcal", "Per serving protein", "Per serving carbs", "Per serving fat"]];
     sorted(data.foods).forEach((x) => foods.push([x.date, x.meal, x.name, x.qty, x.unit, x.kcal, x.p, x.c, x.f, x.mode === "g" ? "grams" : "servings", x.sg, x.per.kcal, x.per.p, x.per.c, x.per.f]));
-    const ex = [["Date", "Activity", "Minutes", "Calories burned", "Reps / count", "Count unit", "Intensity", "Mode"]];
-    sorted(data.exercise).forEach((x) => ex.push([x.date, x.type, x.min, x.kcal, x.count || null, x.unit || null, x.intensity || null, x.mode === "count" ? "count" : "minutes"]));
+    const ex = [["Date", "Activity", "Minutes", "Calories burned", "Reps / count", "Count unit", "Intensity", "Mode", "Steps"]];
+    sorted(data.exercise).forEach((x) => ex.push([x.date, x.type, x.min, x.kcal, x.count || null, x.unit || null, x.intensity || null, x.mode === "count" ? "count" : "minutes", x.steps || null]));
     const dr = [["Date", "Drink", "Type", "Servings", "Unit", "Volume (ml)", "Calories", "Protein (g)", "Carbs (g)", "Fat (g)", "Caffeine (mg)", "Per serving ml", "Per serving kcal", "Per serving protein", "Per serving carbs", "Per serving fat", "Per serving caffeine"]];
     sorted(data.drinks).forEach((x) => dr.push([x.date, x.name, x.kind, x.qty, x.unit, x.ml, x.kcal, x.p, x.c, x.f, x.caf, x.per.ml, x.per.kcal, x.per.p, x.per.c, x.per.f, x.per.caf]));
     const sm = [["Meal name", "Slot", "Food", "Quantity", "Unit", "Mode", "Serving size (g)", "Per serving kcal", "Per serving protein", "Per serving carbs", "Per serving fat"]];
@@ -214,7 +214,7 @@
       const date = normDate(r["Date"]);
       if (date && r["Activity"]) {
         const name = String(r["Activity"]), act = Calc.ACTIVITIES.find((a) => a.name === name), isCount = String(r["Mode"] || "").toLowerCase() === "count" && num(r["Reps / count"]) > 0;
-        d.exercise.push({ id: uid(), date, type: name, aid: act ? act.id : undefined, mode: isCount ? "count" : "min", min: num(r["Minutes"]), count: isCount ? num(r["Reps / count"]) : 0, unit: isCount ? String(r["Count unit"] || "reps") : null, intensity: r["Intensity"] ? String(r["Intensity"]) : null, kcal: num(r["Calories burned"]) });
+        d.exercise.push({ id: uid(), date, type: name, aid: act ? act.id : undefined, mode: isCount ? "count" : "min", min: num(r["Minutes"]), count: isCount ? num(r["Reps / count"]) : 0, unit: isCount ? String(r["Count unit"] || "reps") : null, intensity: r["Intensity"] ? String(r["Intensity"]) : null, kcal: num(r["Calories burned"]), steps: r["Steps"] != null ? num(r["Steps"]) : 0 });
       }
     }
     for (const r of rowsToObjects(sheets["Drinks"])) {

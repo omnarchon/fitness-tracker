@@ -857,7 +857,7 @@
     h += '<button class="add-row" data-act="addActivity">+ Log a workout</button></section>';
     const stp = pr.stepsGoal ? Math.min(100, (s.steps / pr.stepsGoal) * 100) : 0;
     h += '<section class="card"><div class="meal-h"><h2>Steps</h2><span>' + n0(s.steps) + " / " + n0(pr.stepsGoal) + '</span></div><div class="pbar"><i style="width:' + stp + '%;background:' + fillOf("var(--accent)") + '"></i></div>' +
-      '<p class="muted">Steps above your usual ' + n0(Calc.stepsBaseline(pr.activity)) + " a day count as extra burn (" + n0(s.stepKcal) + ' kcal today).</p><div class="row-btns"><button class="btn sm" data-act="stepsAdd" data-n="1000">+1,000</button><button class="btn sm" data-act="stepsAdd" data-n="2000">+2,000</button><button class="btn sm ghost" data-act="editSteps">Set total</button></div></section>';
+      '<p class="muted">Walks and runs you log add steps by themselves' + (s.stepsWalks ? " (" + n0(s.stepsWalks) + " today)" : "") + ". Steps above your usual " + n0(Calc.stepsBaseline(pr.activity)) + " a day count as extra burn (" + n0(s.stepKcal) + ' kcal today).</p><div class="row-btns"><button class="btn sm" data-act="stepsAdd" data-n="1000">+1,000</button><button class="btn sm" data-act="stepsAdd" data-n="2000">+2,000</button><button class="btn sm ghost" data-act="editSteps">Set total</button></div></section>';
     const week = Calc.rangeDays(Calc.addDays(t, -6), t), actDays = week.filter((d) => S.exercise.some((x) => x.date === d)).length;
     h += '<section class="card"><div class="meal-h"><h2>This week</h2><span>' + actDays + " of 7 days active</span></div><div class=\"wdays\">" + week.map((d) => {
       const m = S.exercise.filter((x) => x.date === d).reduce((a, x) => a + x.min, 0);
@@ -1646,7 +1646,8 @@
     const st = ui.sheet, amt = num("aq") || 0;
     const r = Calc.workoutCalc(st.act, st.kg, { mode: st.mode, min: amt, count: amt, intensity: st.intensity });
     const el = $("#akcal"); el.textContent = n0(r.kcal); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
-    $("#amins").textContent = st.mode === "count" ? "about " + n0(r.min) + " min of work" : n0(r.min) + " min, " + Calc.INTENSITY[st.intensity].label.toLowerCase();
+    const sp = st.mode === "count" ? 0 : Calc.activitySteps(st.act, r.min, st.intensity);
+    $("#amins").textContent = (st.mode === "count" ? "about " + n0(r.min) + " min of work" : n0(r.min) + " min, " + Calc.INTENSITY[st.intensity].label.toLowerCase()) + (sp ? " · about " + n0(sp) + " steps" : "");
     document.querySelectorAll("#aquick button").forEach((b) => b.classList.toggle("on", +b.dataset.v === amt));
   }
   function simpleNumberSheet(title, label, value, act, extra) {
@@ -2101,7 +2102,7 @@
       const st = ui.sheet, a = st.act, amt = num("aq");
       if (!amt || amt <= 0) { toast("Enter an amount above zero."); return; }
       const r = Calc.workoutCalc(a, st.kg, { mode: st.mode, min: amt, count: amt, intensity: st.intensity });
-      const fields = { type: a.name, aid: a.id, mode: st.mode === "count" ? "count" : "min", min: r.min, count: r.count, unit: st.mode === "count" ? a.unit : null, intensity: st.mode === "count" ? null : st.intensity, kcal: r.kcal };
+      const fields = { type: a.name, aid: a.id, mode: st.mode === "count" ? "count" : "min", min: r.min, count: r.count, unit: st.mode === "count" ? a.unit : null, intensity: st.mode === "count" ? null : st.intensity, kcal: r.kcal, steps: st.mode === "count" ? 0 : Calc.activitySteps(a, r.min, st.intensity) };
       const adate = val("adate") || ui.date, oldDate = st.editing ? st.editing.date : null;
       if (adate > today()) { toast("Pick today or an earlier day."); return; }
       const before = Calc.daySummary(S, adate).actMin, goal = S.profile.exerciseGoalMin; let added = null;
@@ -2119,7 +2120,7 @@
       toast("Deleted " + e.type, () => { S.exercise.splice(Math.min(i, S.exercise.length), 0, e); commit(); render(); });
     },
     goDay(el) { ui.date = el.dataset.d; ui.sub = true; render(); },
-    stepsAdd(el) { const n = +el.dataset.n, before = S.steps[ui.date] || 0; S.steps[ui.date] = before + n; commit(); render(); toast("Added " + n0(n) + " steps", () => { if (before) S.steps[ui.date] = before; else delete S.steps[ui.date]; commit(); render(); }); },
+    stepsAdd(el) { const n = +el.dataset.n, before = S.steps[ui.date] || 0, now = Calc.daySummary(S, ui.date).steps; S.steps[ui.date] = now + n; commit(); render(); toast("Added " + n0(n) + " steps", () => { if (before) S.steps[ui.date] = before; else delete S.steps[ui.date]; commit(); render(); }); },
     drinkAgain(el) {
       const u = usualDrink(el.dataset.kind); if (!u) return;
       const e = Store.makeDrink({ date: ui.date, base: { kind: u.kind, name: u.name, unit: u.unit, ml: u.per.ml, kcal: u.per.kcal, p: u.per.p, c: u.per.c, f: u.per.f, caf: u.per.caf }, qty: 1 }); S.drinks.push(e); commit(); render();
@@ -2144,7 +2145,7 @@
     undo() { const u = ui.undo; ui.undo = null; $("#toast").classList.remove("show"); if (u) u(); },
     theme() { FT.Theme.set(FT.Theme.isDark() ? "light" : "dark"); render(); },
     setTheme(el) { FT.Theme.set(el.dataset.t); render(); },
-    editSteps() { simpleNumberSheet("Steps for " + dayLabel(ui.date).toLowerCase(), "Total steps", S.steps[ui.date] || "", "saveSteps"); },
+    editSteps() { simpleNumberSheet("Steps for " + dayLabel(ui.date).toLowerCase(), "Total steps (walks you logged are included)", Calc.daySummary(S, ui.date).steps || "", "saveSteps"); },
     saveSteps() { const v = num("nv"); if (v === null || v < 0) { toast("Enter a number."); return; } if (v === 0) delete S.steps[ui.date]; else S.steps[ui.date] = Math.round(v); commit(); closeSheet(); render(); },
     weigh() { weighSheet(ui.date); },
     wstep(el) { const v = num("wv"), cur = v === null ? wDisp(Calc.latestWeightKg(S, ui.sheet.wdate)) : v; $("#wv").value = n1(Math.max(1, cur + (+el.dataset.s) * 0.1)); wNote(); },

@@ -1116,3 +1116,22 @@ test("more Indian non-veg soups and starters: soups and shorbas have their own f
   const soupRe = /soup|shorba|broth|rasam|charu/i;
   for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 })]) { const pl = Physique.plan(w); let nv = 0, eg = 0; for (let s = 0; s < 42; s++) { if (Physique.mealPlan(pl, "nonveg", s).meals.some((m) => m.items.some((i) => soupRe.test(i.name)))) nv++; if (Physique.mealPlan(pl, "egg", s).meals.some((m) => m.items.some((i) => soupRe.test(i.name)))) eg++; } assert(nv >= 4 && eg >= 2, "soups appear in menus: " + nv + " / " + eg); }
 });
+test("logged walks and runs add steps, the day's steps are never counted twice, and the step burn leaves the walk out", async () => {
+  const A = Calc.ACT_BY_ID, byName = (n) => Calc.ACTIVITIES.find((a) => a.name === n);
+  assert.equal(Calc.stepsPerMin(A.walk), 100); assert.equal(Calc.stepsPerMin(A.brisk), 120); assert.equal(Calc.stepsPerMin(A.jog), 155); assert(Calc.stepsPerMin(A.run10) > Calc.stepsPerMin(A.run8));
+  for (const n of ["Walking the dog", "Morning walk (park or terrace)", "Kedarkantha trek", "Temple parikrama / pilgrim walk", "Hiking", "Treadmill, walking", "Nature trail walking", "Running in place, fast"]) assert(Calc.stepsPerMin(byName(n)) > 0, n);
+  assert.equal(Calc.stepsPerMin(byName("Walking meditation (slow)")), 60); assert.equal(Calc.stepsPerMin(byName("Temple steps climbing (Tirupati Alipiri)")), 70);
+  for (const n of ["Yoga", "Cycling, moderate", "Burpees", "Stair machine", "Bench press", "Bollywood dance", "Market or grocery shopping", "Swimming, laps"]) { const a = byName(n); if (a) assert.equal(Calc.stepsPerMin(a), 0, n); }
+  assert.equal(Calc.activitySteps(A.brisk, 30), 3600); assert(Calc.activitySteps(A.brisk, 30, "easy") < 3600 && Calc.activitySteps(A.brisk, 30, "hard") > 3600); assert.equal(Calc.activitySteps(A.pushup, 30), 0); assert.equal(Calc.activitySteps(A.brisk, 0), 0);
+  const mk = (manual, walkMin) => { const { d, t } = sampleData(); d.exercise = []; delete d.steps[t]; if (manual) d.steps[t] = manual; if (walkMin) { const w = Calc.workoutCalc(A.brisk, 88, { mode: "min", min: walkMin, intensity: "moderate" }); d.exercise.push({ id: "w1", date: t, type: A.brisk.name, aid: "brisk", mode: "min", min: w.min, count: 0, unit: null, intensity: "moderate", kcal: w.kcal, steps: Calc.activitySteps(A.brisk, walkMin, "moderate") }); } return { d, t }; };
+  let { d, t } = mk(0, 30), s = Calc.daySummary(d, t); assert.equal(s.steps, 3600); assert.equal(s.stepsWalks, 3600); assert.equal(s.stepKcal, 0); assert.equal(Math.round(s.burned), Math.round(d.exercise[0].kcal), "a walk alone burns what the workout says, steps add nothing on top");
+  ({ d, t } = mk(9500, 30)); s = Calc.daySummary(d, t); assert.equal(s.steps, 9500, "a phone total that holds the walk is the day's steps"); assert.equal(Math.round(s.stepKcal), Math.round((9500 - 3600 - Calc.stepsBaseline("light")) * 0.0005 * 88), "steps beyond the walk and the usual day count as extra burn");
+  ({ d, t } = mk(2000, 30)); s = Calc.daySummary(d, t); assert.equal(s.steps, 3600, "a smaller total than the walk alone gives is overruled by the walk"); assert.equal(s.stepsManual, 2000);
+  ({ d, t } = mk(9000, 0)); s = Calc.daySummary(d, t); assert.equal(s.steps, 9000); assert.equal(Math.round(s.stepKcal), Math.round((9000 - Calc.stepsBaseline("light")) * 0.0005 * 88), "with no walk logged the step burn is what it always was");
+  ({ d, t } = mk(0, 0)); s = Calc.daySummary(d, t); assert.equal(s.steps, 0);
+  // two entries add, and entries from before this release (no steps field) add none
+  ({ d, t } = mk(0, 20)); d.exercise.push({ id: "w2", date: t, type: "Jogging", aid: "jog", mode: "min", min: 10, count: 0, unit: null, intensity: "moderate", kcal: 80, steps: Calc.activitySteps(A.jog, 10, "moderate") }, { id: "w3", date: t, type: "Brisk walk", aid: "brisk", mode: "min", min: 30, count: 0, unit: null, intensity: "moderate", kcal: 150 });
+  s = Calc.daySummary(d, t); assert.equal(s.stepsWalks, 2400 + 1550, "old entries without steps add none");
+  // the steps ride along in an Excel export and import
+  ({ d, t } = mk(0, 30)); const back = await Store.importBytes(Store.exportBytes(d, t)); assert.equal(back.exercise[0].steps, 3600); const none = sampleData(); const back2 = await Store.importBytes(Store.exportBytes(none.d, none.t)); assert.equal(back2.exercise[0].steps, 0, "a workout saved without steps comes back without");
+});

@@ -1000,6 +1000,21 @@
     return { min: minutes, kcal: Math.round(activityKcal(act.met, kg, minutes) * k), count: 0 };
   }
   function kcalPerStep(kg) { return 0.0005 * kg; }
+  /* Steps a logged walk or run adds: steps a minute for the move, times the minutes, a little fewer when easy and more when hard.
+     Moves that are not on foot (cycling, gym, yoga, dance) add none. */
+  const STEP_RATE = { walk: 100, brisk: 120, powerwalk: 130, hike: 110, incline: 110, treadflat: 105, jog: 155, run8: 165, run10: 170, run12: 175, trail: 150, sprints: 180, treadjog: 160, treadrun: 170, treadint: 150 };
+  function stepsPerMin(a) {
+    if (!a) return 0;
+    if (STEP_RATE[a.id]) return STEP_RATE[a.id];
+    if (a.unit) return 0;
+    const n = String(a.name || "").toLowerCase();
+    if (/walking meditation|slow walk/.test(n)) return 60;
+    if (/steps climb|temple steps|girnar|gommateshwara/.test(n)) return 70;
+    if (/\b(jog|jogging|running|run)\b/.test(n) && !/cycl|rope/.test(n)) return /fast|very|hard|sprint/.test(n) ? 170 : /in place/.test(n) ? 150 : 160;
+    if (/\b(walk|walking|hike|hiking|trek|trail|yatra|padyatra|parikrama|pradakshina|ghat|pilgrim|stroll)\b/.test(n) && !/shop|meditation/.test(n)) return /brisk|power|fast|uphill|trek|hill/.test(n) ? 115 : 105;
+    return 0;
+  }
+  function activitySteps(a, minutes, intensity) { const r = stepsPerMin(a); return r && minutes > 0 ? Math.round(r * minutes * (intensity === "easy" ? 0.9 : intensity === "hard" ? 1.1 : 1)) : 0; }
   function stepsBaseline(activity) { return (ACTIVITY[activity] || ACTIVITY.light).steps; }
 
   /* Ways to burn `kcal` extra calories: minutes, steps and rep counts. */
@@ -1526,9 +1541,11 @@
     const acts = data.exercise.filter((x) => x.date === date);
     const actKcal = acts.reduce((s, x) => s + x.kcal, 0);
     const actMin = acts.reduce((s, x) => s + x.min, 0);
-    const steps = data.steps[date] || 0;
+    // The steps entered for a day are the day's total (from a phone, say), which already holds the walks and runs logged as workouts.
+    // So the day's steps are the larger of the two, and walk steps are left out of the extra burn because the workout already counts them.
+    const stepsManual = data.steps[date] || 0, stepsWalks = acts.reduce((s, x) => s + (x.steps || 0), 0), steps = Math.max(stepsManual, stepsWalks);
     const base = data.profile ? stepsBaseline(data.profile.activity) : 0;
-    const stepKcal = Math.max(0, steps - base) * kcalPerStep(kg);
+    const stepKcal = Math.max(0, steps - stepsWalks - base) * kcalPerStep(kg);
     const burned = actKcal + stepKcal;
     const dayPlan = data.plan ? planFor(data, date) : null;
     const target = dayPlan ? dayPlan.kcal : 0;
@@ -1536,7 +1553,7 @@
     const extra = Math.max(0, burned - planned);
     const budget = target + extra;
     return {
-      date, foods, drinks, drinkKcal, waterMl: water, otherMl: other, fluidMl: water + (countOther ? other : 0), caffeine, waterGoal: waterGoalMl(data), logged: foods.length > 0 || drinks.some((d) => d.kcal > 0), eaten: t.kcal, p: t.p, c: t.c, f: t.f, actMin, actKcal, steps, stepKcal, burned,
+      date, stepsManual, stepsWalks, foods, drinks, drinkKcal, waterMl: water, otherMl: other, fluidMl: water + (countOther ? other : 0), caffeine, waterGoal: waterGoalMl(data), logged: foods.length > 0 || drinks.some((d) => d.kcal > 0), eaten: t.kcal, p: t.p, c: t.c, f: t.f, actMin, actKcal, steps, stepKcal, burned,
       target, planned, extra, budget, left: budget - t.kcal, over: Math.max(0, t.kcal - budget), kg,
       weight: data.weights[date] != null ? data.weights[date] : null,
     };
@@ -1579,7 +1596,7 @@
   }
 
   const api = {
-    KCAL_PER_KG, ACTIVITY, ACTIVITIES, ACT_CATS, ACT_BY_ID, ACT_GROUPS, actInGroup, actSearch, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
+    KCAL_PER_KG, ACTIVITY, ACTIVITIES, stepsPerMin, activitySteps, ACT_CATS, ACT_BY_ID, ACT_GROUPS, actInGroup, actSearch, INTENSITY, workoutCalc, clamp, round, kgToLb, lbToKg,
     iso, parseISO, todayISO, addDays, daysBetween, rangeDays,
     bmr, makePlan, plannedWeight, activityKcal, kcalPerStep, stepsBaseline, burnOptions,
     sumFoods, daySummary, latestWeightKg, waterGoalMl, bmi, minGoalKg, goalProblems, rolloverDate, RANGE_DAYS, burnPlan, carryIn, burnWays, mealStreak, STREAK_TIERS, weeklyDigest, PHOTO_POSES, photoWeekNo, photoWeeks, photoStatus, goalPhotoStatus, photoStreak, PHOTO_STREAK_TIERS, photoMonths, collagePlan, weekCollagePlan, lastPhotos, goalPhotos, streakPhotos, currentStreakPhotos, REMINDER_DEFAULTS, REMINDER_LABEL, remindersOf, dueReminders, remindersICS, dayStatus, rangeStats, runStats, streaks, milestones, planFor, checkInDue, weekSummary, checkInPlan, applyCheckIn, weightWindow, missingWeighDates, trendAverage, lastWeighInBefore, POPULAR_PREFS, MIN_WORKOUT, prefIds, prefRate, planWorkoutMinutes, buildPlan, workoutItems, baseTdeeOf, dayActual, journey, workoutToday,
