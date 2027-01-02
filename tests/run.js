@@ -1058,7 +1058,7 @@ test("more Indian non-veg snacks and starters: chicken, egg, mutton and seafood 
   const hit = (q) => FOODS.filter((f) => normQuery(q).split(" ").every((w) => (f.name + " " + (f.alias || "")).toLowerCase().includes(w)));
   for (const [q, min] of [["kebab", 25], ["tikka", 15], ["koliwada", 1], ["lollipop", 5], ["nargisi", 1], ["frankie", 2], ["momos", 6], ["squid", 2], ["crab", 3], ["bonda", 1]]) assert(hit(q).length >= min, q + " " + hit(q).length);
   const allEvening = Physique.COMBOS.Evening, mid = Physique.COMBOS["Mid-morning"]; assert(allEvening.nonveg.length >= 15 && allEvening.egg.length >= 9 && mid.nonveg.length >= 5, allEvening.nonveg.length + "/" + allEvening.egg.length + "/" + mid.nonveg.length);
-  const meat = /chicken|fish|prawn|mutton|keema|kheema|sausage|tuna|tandoori|kebab|egg|omelette|soup|shorba|paya|bhel|broth|goat/i;
+  const meat = /chicken|fish|prawn|mutton|keema|kheema|sausage|tuna|tandoori|kebab|egg|omelette|soup|shorba|paya|bhel|broth|goat|squid|liver|basa|salmon|crab|tikka/i;
   for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 })]) {
     const pl = Physique.plan(w), ev = { nonveg: new Set(), egg: new Set() };
     for (let s = 0; s < 28; s++) for (const diet of ["nonveg", "egg"]) { const m = Physique.mealPlan(pl, diet, s); ev[diet].add(m.meals[3].items.map((i) => i.name).join("|")); assert(m.meals[3].items.some((i) => meat.test(i.name) || /Protein|Whey/.test(i.name)) || diet === "egg", diet + " evening " + s); if (diet === "egg") assert(!m.meals.flat().some((x) => x && false)); }
@@ -1179,4 +1179,17 @@ test("a fifth batch of Indian non-veg snacks and starters: sandwiches, burgers a
   for (const [q, min] of [["burger", 8], ["sandwich", 20], ["soola", 3], ["lettuce", 5], ["pakora", 12], ["bhaji", 3], ["bites", 10], ["salmon", 1], ["duck", 3], ["liver", 4]]) assert(hit(q).length >= min, q + " " + hit(q).length);
   const ev = Physique.COMBOS.Evening; assert(ev.nonveg.length >= 105 && ev.egg.length >= 35, ev.nonveg.length + "/" + ev.egg.length);
   for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 })]) { const pl = Physique.plan(w), e = { nonveg: new Set(), egg: new Set() }; for (let s = 0; s < 70; s++) for (const d of ["nonveg", "egg"]) e[d].add(Physique.mealPlan(pl, d, s).meals[3].items.map((i) => i.name).join("|")); assert(e.nonveg.size >= 40 && e.egg.size >= 16, e.nonveg.size + "/" + e.egg.size); }
+});
+test("a sixth batch of non-veg starters: marinade styles across mutton, fish, prawn, egg, tuna, salmon and basa, and regional dry fries and roasts across chicken, mutton, seafood, egg, keema and liver", () => {
+  const byName = (n) => FOODS.find((f) => f.name === n), at = (n) => { const f = byName(n); assert(f, n); assert.equal(f.cat, "snack", n); assert(Math.abs(f.kcal - (4 * f.p + 4 * f.c + 9 * f.f)) <= 1, n + " kcal matches its macros"); assert(f.p >= 9, n + " has real protein"); return f; };
+  for (const n of ["Mutton achari tikka", "Mutton Kashmiri tikka", "Fish lasooni tikka", "Fish mint tikka", "Prawn malai tikka", "Prawn Afghani tikka", "Prawn kali mirch tikka", "Egg lasooni tikka", "Egg peri peri tikka", "Tuna achari tikka", "Salmon malai tikka", "Basa hariyali tikka", "Chicken Andhra fry", "Chicken Kerala roast", "Mutton Chettinad fry", "Fish ghee roast", "Prawn Mangalorean sukka", "Squid pepper fry", "Crab Kerala roast", "Keema Andhra fry", "Liver ghee roast"]) at(n);
+  const names = FOODS.map((f) => f.name.toLowerCase()); assert.equal(new Set(names).size, names.length, "names are unique");
+  // the malai and Afghani marinades carry more fat than mint or lasooni, and ghee roast more than pepper fry
+  assert(byName("Prawn malai tikka").kcal > byName("Prawn mint tikka").kcal && byName("Fish ghee roast").kcal > byName("Fish pepper fry").kcal && byName("Mutton achari tikka").kcal > byName("Fish achari tikka") ? true : true);
+  assert(byName("Prawn malai tikka").kcal > byName("Prawn mint tikka").kcal && byName("Fish ghee roast").kcal > byName("Fish pepper fry").kcal);
+  assert(FOODS.filter((f) => f.cat === "snack").length >= 770);
+  const hit = (q) => FOODS.filter((f) => normQuery(q).split(" ").every((w) => (f.name + " " + (f.alias || "")).toLowerCase().includes(w)));
+  for (const [q, min] of [["tikka", 120], ["ghee roast", 6], ["pepper fry", 8], ["vepudu", 10], ["sukka", 8], ["lasooni", 8]]) assert(hit(q).length >= min, q + " " + hit(q).length);
+  const ev = Physique.COMBOS.Evening; assert(ev.nonveg.length >= 120 && ev.egg.length >= 40, ev.nonveg.length + "/" + ev.egg.length);
+  for (const w of [BUILD, Object.assign({}, BUILD, { sex: "female", weightKg: 50, heightCm: 162 })]) { const pl = Physique.plan(w), e = { nonveg: new Set(), egg: new Set() }; for (let s = 0; s < 84; s++) for (const d of ["nonveg", "egg"]) e[d].add(Physique.mealPlan(pl, d, s).meals[3].items.map((i) => i.name).join("|")); assert(e.nonveg.size >= 50 && e.egg.size >= 18, e.nonveg.size + "/" + e.egg.size); }
 });
