@@ -1819,7 +1819,9 @@
     const st = ui.setup; if (!st || st.step !== "physique") return; const f = st.form, sex = f.sex || "male", set = (id, html) => { const el = $("#" + id); if (el) el.innerHTML = html; };
     if (!f.from) f.from = Physique.guessFrom(sex, f.heightCm, f.weightKg);
     const opts = Physique.targetsFor(f.age); if (!opts.some((o) => o.key === f.to)) f.to = opts[Math.min(1, opts.length - 1)].key;
-    set("physFrom", ["slim", "lean", "athletic", "muscular"].map((k) => '<button type="button" class="pf' + (f.from === k ? " on" : "") + '" data-act="setFrom" data-k="' + k + '" aria-pressed="' + (f.from === k) + '"><span class="studio">' + physImg(k, sex) + "</span><b>" + esc(Physique.label(k, sex)) + "</b></button>").join(""));
+    const thumb = (k) => '<button type="button" class="pf' + (f.from === k ? " on" : "") + '" data-act="setFrom" data-k="' + k + '" aria-pressed="' + (f.from === k) + '"><span class="studio">' + physImg(k, sex) + "</span><b>" + esc(Physique.label(k, sex)) + "</b></button>";
+    set("physFrom", Physique.fromGroups(sex === "female" ? "female" : "male").map((g) => '<div class="pf-group"><h4>' + esc(g.title) + '</h4><div class="pf-row' + (g.keys.length > 4 ? " scroll" : "") + '">' + g.keys.map(thumb).join("") + "</div></div>").join(""));
+    const on = $("#physFrom .pf.on"); if (on && on.parentElement.classList.contains("scroll")) { const row = on.parentElement; row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); }
     const p = Physique.plan({ sex, age: f.age, heightCm: f.heightCm, weightKg: f.weightKg, activity: f.activity, to: f.to, where: f.where }), ph = Physique.byKey(f.to), W = fmtKg(f);
     const time = p.buildMode === "recomp" ? "about " + p.months + " months" : p.months >= 12 ? (Math.round((p.months / 12) * 10) / 10) + " years" : p.months + " months";
     const effort = ["", "Very light", "Light", "Moderate", "Hard", "Very hard"][ph.level] || "";

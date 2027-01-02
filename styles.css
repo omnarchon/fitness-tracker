@@ -962,3 +962,13 @@ body.fab-on .fab { opacity: 1; }
 .chips-h { display: flex; flex-wrap: wrap; } .pch { flex: 1 1 auto; min-width: 74px; padding: 8px 12px; }
 .phys-to { grid-template-columns: minmax(120px, 190px) 1fr; } .phys-to .studio.tall { max-width: 190px; }
 @media (max-width: 440px) { .chips-h { display: grid; grid-template-columns: repeat(2, 1fr); } }
+
+/* ---- v77: the current-body figures in two groups (slim to muscular, carrying extra weight) ---- */
+.pf-group h4 { margin: 12px 0 7px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 72%, transparent); }
+.pf-group:first-child h4 { margin-top: 2px; }
+.pf-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pf-row.scroll { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding: 4px 16px 6px 0; margin-right: -16px; scrollbar-width: none; }
+.pf-row.scroll::-webkit-scrollbar { display: none; }
+.pf-row.scroll .pf { flex: 0 0 calc((100% - 16px) / 4.4); scroll-snap-align: start; }
+@media (min-width: 480px) { .pf-row.scroll { margin-right: 0; padding-right: 0; } .pf-row.scroll .pf { flex-basis: calc((100% - 32px) / 5); } }
+.phys-from { display: block; }

@@ -929,7 +929,11 @@ test("build my body: physiques give a goal weight from height, the order is slim
   assert.equal(Physique.label("athletic", "male"), "Athletic"); assert.equal(Physique.label("lean", "female"), "Toned"); assert.equal(Physique.label("muscular", "female"), "Strong");
   assert.deepEqual(Physique.targetsFor(30).map((p) => p.key), ["lean", "athletic", "muscular", "bodybuilder"]);
   assert.deepEqual(Physique.targetsFor(16).map((p) => p.key), ["lean", "athletic"]);
-  assert.equal(Physique.guessFrom("male", 175, 55), "slim"); assert.equal(Physique.guessFrom("male", 175, 62), "slim"); assert.equal(Physique.guessFrom("male", 175, 75), "lean"); assert.equal(Physique.guessFrom("female", 162, 50), "slim");
+  assert.equal(Physique.guessFrom("male", 175, 55), "skinny"); assert.equal(Physique.guessFrom("male", 175, 62), "slim"); assert.equal(Physique.guessFrom("male", 175, 68), "lean"); assert.equal(Physique.guessFrom("male", 175, 75), "average"); assert.equal(Physique.guessFrom("male", 175, 85), "overweight"); assert.equal(Physique.guessFrom("male", 175, 100), "heavy"); assert.equal(Physique.guessFrom("male", 175, 120), "veryheavy"); assert.equal(Physique.guessFrom("female", 162, 50), "slim"); assert.equal(Physique.guessFrom("female", 162, 90), "lean");
+  const mg = Physique.fromGroups("male"), fg = Physique.fromGroups("female");
+  assert.deepEqual(mg.map((g) => g.keys.join()), ["skinny,slim,lean,athletic,muscular", "average,overweight,heavy,veryheavy"]); assert.deepEqual(fg.map((g) => g.keys.join()), ["slim,lean,athletic,muscular"]);
+  for (const k of [].concat(...mg.map((g) => g.keys))) assert(Physique.byKey(k) && Physique.label(k, "male"), k);
+  assert.deepEqual(Physique.targetsFor(30).map((p) => p.key), ["lean", "athletic", "muscular", "bodybuilder"], "the heavier figures are starting points only");
 });
 test("build my body: the plan eats a steady surplus, macros add up, protein is near 1.9 g per kg and bigger goals take longer", () => {
   const out = {};

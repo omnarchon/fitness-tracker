@@ -9,6 +9,12 @@
   // ---------- physiques ----------
   // ffmi = fat-free mass per height squared, bf = body fat share. Together they give a goal weight for any height.
   const PHYSIQUES = [
+    // where a person can be today (start only): heavier builds, for men
+    { key: "veryheavy", label: { male: "Very heavy", female: "Very heavy" }, ffmi: { male: 23, female: 19 }, bf: { male: 0.42, female: 0.48 }, start: true, days: 0, level: 0, blurb: "A lot of extra weight." },
+    { key: "heavy", label: { male: "Heavy", female: "Heavy" }, ffmi: { male: 21.5, female: 18 }, bf: { male: 0.36, female: 0.42 }, start: true, days: 0, level: 0, blurb: "Clearly above a healthy weight." },
+    { key: "overweight", label: { male: "Overweight", female: "Overweight" }, ffmi: { male: 20, female: 17 }, bf: { male: 0.3, female: 0.36 }, start: true, days: 0, level: 0, blurb: "Some extra weight around the middle." },
+    { key: "average", label: { male: "Average", female: "Average" }, ffmi: { male: 18.5, female: 15.5 }, bf: { male: 0.22, female: 0.3 }, start: true, days: 0, level: 0, blurb: "An ordinary build with a soft belly." },
+    { key: "skinny", label: { male: "Skinny", female: "Skinny" }, ffmi: { male: 15.5, female: 13.5 }, bf: { male: 0.1, female: 0.18 }, start: true, days: 0, level: 0, blurb: "Very thin, with little muscle." },
     { key: "slim", label: { male: "Slim", female: "Slim" }, ffmi: { male: 17.5, female: 14.5 }, bf: { male: 0.14, female: 0.24 }, start: true, days: 0, level: 1, blurb: "Light frame, little muscle yet." },
     { key: "lean", label: { male: "Lean", female: "Toned" }, ffmi: { male: 19, female: 15.5 }, bf: { male: 0.15, female: 0.24 }, days: 4, level: 2, blurb: "Slim and firm with light definition." },
     { key: "athletic", label: { male: "Athletic", female: "Athletic" }, ffmi: { male: 21, female: 17 }, bf: { male: 0.12, female: 0.21 }, days: 5, level: 3, blurb: "Visible shoulders, chest and abs." },
@@ -22,7 +28,16 @@
   /* Targets offered to someone: the two biggest are held back under 18. */
   const targetsFor = (age) => TARGETS.filter((p) => !(age < 18 && p.level >= 4));
   /* Where a person probably is now, from height and weight. It is only a starting guess. */
-  function guessFrom(sex, cm, kg) { const b = kg / Math.pow(cm / 100, 2); return b < (sex === "female" ? 19.5 : 21) ? "slim" : "lean"; }
+  function guessFrom(sex, cm, kg) {
+    const b = kg / Math.pow(cm / 100, 2);
+    if (sex === "female") return b < 19.5 ? "slim" : "lean"; // the women's set has four figures
+    return b < 18.5 ? "skinny" : b < 21 ? "slim" : b < 23.5 ? "lean" : b < 27 ? "average" : b < 31 ? "overweight" : b < 36 ? "heavy" : "veryheavy";
+  }
+  /* The figures someone can pick as "how I look today", in two groups, for their sex. */
+  function fromGroups(sex) {
+    if (sex === "female") return [{ title: "Slim to muscular", keys: ["slim", "lean", "athletic", "muscular"] }];
+    return [{ title: "Slim to muscular", keys: ["skinny", "slim", "lean", "athletic", "muscular"] }, { title: "Carrying extra weight", keys: ["average", "overweight", "heavy", "veryheavy"] }];
+  }
 
   function goalWeightKg(sex, heightCm, key) {
     const p = byKey(key), s = sexKey(sex), h = heightCm / 100;
@@ -227,6 +242,6 @@
   const MEAL_SLOT = { Breakfast: "Breakfast", "Mid-morning": "Snack", Lunch: "Lunch", Evening: "Snack", Dinner: "Dinner" };
   const isBuild = (data) => !!(data && data.plan && data.plan.mode === "build");
 
-  const api = { PHYSIQUES, TARGETS, SESSIONS, SCHEDULE, DIETS, SLOTS, COMBOS, MEAL_SLOT, byKey, label, targetsFor, guessFrom, goalWeightKg, monthsToGain, program, programLoad, dowOf, dayOf, plan, adjust, mealPlan, food, isBuild };
+  const api = { PHYSIQUES, TARGETS, SESSIONS, SCHEDULE, DIETS, SLOTS, COMBOS, MEAL_SLOT, byKey, label, targetsFor, guessFrom, fromGroups, goalWeightKg, monthsToGain, program, programLoad, dowOf, dayOf, plan, adjust, mealPlan, food, isBuild };
   if (isNode) module.exports = api; else root.FT = Object.assign(root.FT || {}, { Physique: api });
 })(typeof self !== "undefined" ? self : this);
