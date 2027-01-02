@@ -1011,3 +1011,13 @@ body.fab-busy .fab, body.fab-hide .fab, body.fab-on.fab-busy .fab, body.fab-on.f
 .wiz-foot::before { content: ""; position: absolute; left: 0; right: 0; top: -22px; height: 22px; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
 /* Slide animations and edge-to-edge scrollers must never widen the page: a wider layout viewport pushes the fixed bars below the screen on phones. */
 html, body, #app { overflow-x: clip; }
+/* keep the Continue bar at the bottom of the screen even when a step is short */
+#app.setup-mode > #main > .wiz { flex: 1; display: flex; flex-direction: column; }
+#app.setup-mode .wiz > .wiz-body { flex: 1 0 auto; }
+/* v85: key/value rows keep the value on one line and let the label wrap instead; labels inside cards get breathing room */
+.kv { gap: 14px; align-items: baseline; }
+.kv > span { flex: 1 1 auto; min-width: 0; }
+.kv > b { flex: 0 1 auto; text-align: right; }
+.card .lbl { margin-top: 18px; }
+.kv > b.nw { white-space: nowrap; }
+.card .btn + p, .card .row-btns + p { margin-top: 12px; }
